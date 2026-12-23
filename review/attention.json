@@ -2196,17 +2196,17 @@
         "decided": {
           "value": "partly",
           "origin": "told",
-          "quote": "Yeah, form should be pre-populated with the values like any edit form ever made.",
+          "quote": "Yeah, form should be pre-populated with the values like any edit form ever made. And \"Yes\" to: each input optionally names the record field it prefills from, and unmapped inputs stay blank.",
           "date": "2026-12-23",
-          "why": "Pre-filling is as said; how values are matched and that all of them are resent are added"
+          "why": "Pre-filling tied inputs is as said; first-field and nested matching and resending unchanged values are added"
         },
         "uncertainty": {
-          "value": "medium",
-          "why": "Matching by name and type where nothing links a value is a guess, and it applies to any mutation on a record, not only edits"
+          "value": "low",
+          "why": "Matching follows the author's path, and sending what the form shows is how edit forms work"
         },
         "impact": {
-          "value": "high",
-          "why": "A wrong match or a resent stale value changes stored data the person did not mean to change"
+          "value": "medium",
+          "why": "The added matching detail only reaches inputs the author tied to a property"
         },
         "leverage": {
           "value": "high",
@@ -2214,9 +2214,9 @@
         }
       },
       "specialist": null,
-      "level": "review",
+      "level": "maybe",
       "route": "reviewer",
-      "step": 3
+      "step": 4
     },
     "ui.screens.mutation.rules.reads-the-record": {
       "factors": {

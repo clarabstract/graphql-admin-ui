@@ -335,6 +335,8 @@ ui.screens.mutation.rules.starts-as-the-record:
   quote: >
     Yeah, form should be pre-populated with the values like any edit
     form ever made.
+    And "Yes" to: each input optionally names the record field it
+    prefills from, and unmapped inputs stay blank.
   date: 2026-12-23
 ui.screens.mutation.rules.reads-the-record:
   origin: built-on

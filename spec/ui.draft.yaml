@@ -772,19 +772,19 @@ screens:
       starts-as-the-record:
         rule: >
           Once the form holds the ID of the record the mutation acts
-          on, however it got there, every other value in it that is
-          one of that record's properties starts as the record has it
-          now, as reads-the-record gives it. A value is matched with
-          the first field of the record that has the same `refersTo`.
-          One whose `refersTo` is null is matched with the field of
-          its own name and type, whether or not either can be null.
-          Inside a matched value, fields match by name. A link gives
-          its ID, a list all its items, and an enum the value of the
-          same name. An input object that may be left out is added
-          when a value in it is matched. The current value comes
-          before a default, and one that is null shows as no value. A
-          value with no match starts as filling-in says. What the form
-          shows is what is sent, changed or not.
+          on, however it got there, every other value in it that the
+          service's author tied to one of that record's properties
+          starts as the record has it now, as reads-the-record gives
+          it. A value is tied when its `refersTo` is a property of the
+          `actsOn` entity, and it takes the first field of the record
+          with the same `refersTo`. Nothing is guessed from a name:
+          one that isn't tied, such as an amount to add, starts as
+          filling-in says. Inside a tied value, fields match by name.
+          A link gives its ID, a list all its items, and an enum the
+          value of the same name. An input object that may be left out
+          is added when a value in it is tied. The current value comes
+          before a default, and one that is null shows as no value.
+          What the form shows is what is sent, changed or not.
         serves:
           - partly: framework-runtime:requirements.admin.actions-on-records
           - partly: framework-runtime:requirements.admin.no-unmeant-change
