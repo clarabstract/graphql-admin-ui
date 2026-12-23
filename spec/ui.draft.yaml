@@ -57,15 +57,17 @@ everywhere:
     rule: >
       When the service answers UNAUTHENTICATED, or 401 for the
       description, the person signs in again, by itself where
-      signs-in-by-itself allows it. Back at the same screen, the
-      form is as they had filled it in. A query then runs again. A
-      mutation isn't sent, and the screen says that it wasn't. One
-      whose outcome wasn't known still shows its unknown-outcome
-      state and is still the same submission. All of this comes back
-      only once the service has accepted the new token, in the same
-      tenant, and only to the same person: the new token has the
-      issuer and subject of the last one the service accepted. It is
-      dropped for anyone else, and when either can't be read.
+      signs-in-by-itself allows it. Back at the same screen, the form
+      holds what they entered or changed, and the rest starts as
+      starts-as-the-record says. A query then runs again. A mutation
+      isn't sent, and the screen says that it wasn't. Where an earlier
+      try's outcome wasn't known, the form shows with the message that
+      change-after-unknown gives. The page's own tries don't start
+      again, and an earlier try's answer no longer shows. All of this
+      comes back only once the service has accepted the new token, in
+      the same tenant, and only to the same person: the new token has
+      the issuer and subject of the last one the service accepted. It
+      is dropped for anyone else, and when either can't be read.
     serves:
       - partly: framework-runtime:requirements.admin.no-unmeant-change
       - partly: framework-runtime:requirements.deploy.stays-signed-in
@@ -85,17 +87,18 @@ everywhere:
       label is in an address, the browser's history, a tab's title,
       the browser's storage or its console, and the browser isn't
       offered it to remember. None of it is sent anywhere but to the
-      service, in the call it belongs to. Two things are let
-      through. An address can hold a record's ID and a tenant's.
-      What sign-in-ends-midway brings back is stored while the
-      person is at the issuer: the typed values, the submission's
-      key, and the issuer, subject and tenant. No label is stored,
-      and nothing the service answered. Only that tab can get it
-      back. It is removed as soon as the page opens in that tab
-      again, whoever is back, and when they sign out in any tab,
-      also for a tab still at the issuer. After 15 minutes it isn't
-      brought back, and it is removed the next time the page is open
-      in the browser.
+      service, in the call it belongs to. Two things are let through.
+      An address can hold a record's ID and a tenant's. What
+      sign-in-ends-midway brings back is stored while the person is at
+      the issuer: the values the person entered or changed, whether an
+      earlier try's outcome wasn't known, and the issuer, subject and
+      tenant. No label is stored, and nothing the service answered: a
+      value the form started with and the person left alone is read
+      again. Only that tab can get it back. It is removed as soon as
+      the page opens in that tab again, whoever is back, and when they
+      sign out in any tab, also for a tab still at the issuer. After
+      15 minutes it isn't brought back, and it is removed the next
+      time the page is open in the browser.
     serves:
       partly: framework-runtime:requirements.admin.sign-in-not-borrowed
   stored-text-is-text:
@@ -161,11 +164,14 @@ everywhere:
     rule: >
       The description is read again whenever the page is opened or
       reloaded, someone signs in, or the tenant changes, and when a
-      call is answered with BAD_USER_INPUT or FORBIDDEN. When the
-      operation on the screen has changed since, its form follows
-      and keeps what was typed where that still fits, with a message
-      that the service has changed. When it is gone, the screen says
-      so, as only-what-is-offered does.
+      call is answered with BAD_USER_INPUT or FORBIDDEN. After such
+      an answer its message and what was typed stay on the screen
+      whatever the description now says. When the operation has
+      changed, the form follows, with a message that the service has
+      changed, and names each value that no longer fits. When the
+      operation is gone, a message says that it can't be run any
+      more. When reading it after such an answer fails other than
+      by a refusal, the screen stays as it is.
     serves:
       partly: framework-runtime:requirements.admin.generated-from-contract
   one-tenant-at-a-time:
@@ -413,8 +419,9 @@ screens:
       sign-out:
         does: >
           The person signs out. When a mutation is being sent or its
-          outcome is unknown, in any tab the page is open in, they
-          are told so and asked first.
+          outcome is unknown, in any tab the page is open in or
+          that is at the issuer to sign in again, they are told so
+          and asked first.
         calls: contracts.admin-ui-surface
         then: >
           The page has let go of the token, and of everything it
@@ -466,7 +473,8 @@ screens:
           What the query answered, each value at its field among the
           fields that come back, and each record as the rules for
           every screen say. The items of a list are in the order
-          they came.
+          they came, as blocks or as a table, as switch-list-view
+          says.
         from: contracts.graphql-surface
         serves:
           - partly: framework-runtime:requirements.admin.generated-from-contract
@@ -537,15 +545,47 @@ screens:
           The person picks an operation offered on a record in the
           answer.
         then: >
-          The operation's screen opens with the record's ID filled
-          in and its label beside it. Nothing else is filled in, and
-          a mutation isn't sent.
+          The operation's screen opens with the record's ID filled in
+          and its label beside it, and a mutation with the record's
+          current values too, as its starts-as-the-record rule says.
+          Nothing is sent. A mutation that destroys and takes no value
+          but the ID, `idempotencyKey` aside, opens its confirm screen
+          at once.
         goes-to:
           - screens.query
           - screens.mutation
+          - screens.confirm
         serves:
           partly: framework-runtime:requirements.admin.actions-on-records
+      switch-list-view:
+        does: >
+          The person switches a list in the answer between blocks
+          and a table. Offered on each list that isn't empty and
+          whose items are all of one type with fields, one inside
+          another item included. The same list inside each item of
+          another switches in all of them together. A list of
+          declared errors isn't one of these, and shows as blocks.
+        then: >
+          As blocks, each item shows its fields nested as the schema
+          has them. As a table, each item is a row and each of its
+          fields a column, by the schema's names and in its order,
+          and what is nested in a field shows inside its cell. The
+          same values and records show either way, with the same
+          operations offered. The query doesn't run again.
+        serves:
+          partly: framework-runtime:requirements.admin.forms-like-graphql
     rules:
+      list-view-kept:
+        rule: >
+          Each list keeps the view the person gave it until the page
+          is reloaded, and items added by next-page show the same
+          way. A list they haven't switched shows the way they last
+          chose for any list, and as blocks before they ever chose.
+          That one last choice, and nothing of which list it was
+          for, is kept in the browser through reloads until they
+          sign out.
+        serves:
+          partly: framework-runtime:requirements.admin.forms-like-graphql
       filling-in:
         rule: >
           The controls work as the mutation screen's rules filling-in
@@ -556,18 +596,17 @@ screens:
         rule: >
           Going back to a query within the page shows it with the
           arguments it had, and its answer if nothing was sent that
-          could have changed something. Otherwise it runs again from
-          its first page. After a reload only what the address holds
-          is filled in.
+          could have changed something. Otherwise it runs again, for
+          as many pages as were shown. After a reload only what the
+          address holds is filled in.
         serves:
           partly: framework-runtime:requirements.admin.no-unmeant-change
   mutation:
     url: /admin/mutations/:mutation?tenant=<id>&record=<id>
     description: >
       One mutation, with its form and what came of it. `:mutation`
-      is its name. `tenant` and
-      `record` are as on the query screen. Opening an
-      address never sends anything.
+      is its name. `tenant` and `record` are as on the query screen.
+      Opening an address never sends anything.
     serves:
       partly: framework-runtime:requirements.admin.generated-from-contract
     shows:
@@ -599,20 +638,27 @@ screens:
         when: the description can't be fetched
         shows: as on the start screen
       sending:
-        when: it was sent and hasn't been answered
+        when: >
+          it was sent and hasn't been answered, the waits between
+          the page's own tries included
         shows: >
           the values that were sent, which can't be changed or sent
-          again meanwhile, and that it is running
+          again meanwhile, and that it is running, or that the page
+          is trying again
       unknown-outcome:
         when: >
-          no answer came within 60 seconds, the connection broke, or
-          the answer was INTERNAL_SERVER_ERROR or none of the
-          service's own
+          a try got no answer within 60 seconds, its connection
+          broke, or its answer was INTERNAL_SERVER_ERROR or none of
+          the service's own, and the page makes no further try by
+          itself
         shows: >
-          that it isn't known whether anything changed, the values
-          that were sent, and a way to try the same submission
-          again. An answer to any of its tries that comes after all
-          shows as if it had come in time.
+          that it isn't known whether anything changed, and the
+          values that were sent. A mutation declared idempotent has
+          a way to try again. Any other has none, and the screen
+          says that the change may have been made and to check
+          before sending it again. An answer that comes after all
+          shows as if it had come in time. A late refusal does so
+          only once no other try of that submission is unanswered.
       not-found:
         when: >
           a mutation that returns a record directly, not in a
@@ -649,13 +695,16 @@ screens:
             The form stays as filled in, with the service's message
             that they may not run it, and that nothing was changed.
           UNAUTHENTICATED: As sign-in-ends-midway says.
-          otherwise: The screen shows its unknown-outcome state.
+          otherwise: >
+            The page tries again as retries-idempotent says. When it
+            doesn't, the screen shows its unknown-outcome state.
         serves:
           partly: framework-runtime:requirements.admin.no-unmeant-change
       try-again:
         does: >
           The person sends a submission of unknown outcome again.
-          They aren't asked to confirm again.
+          Only a mutation declared idempotent offers this. They
+          aren't asked to confirm again.
         calls: contracts.graphql-surface
         then: >
           The screen shows its worked state, whichever of the tries
@@ -668,7 +717,7 @@ screens:
           BAD_USER_INPUT: As for a declared error here.
           FORBIDDEN: As for a declared error here.
           UNAUTHENTICATED: As sign-in-ends-midway says.
-          otherwise: The screen shows its unknown-outcome state.
+          otherwise: As for send.
         serves:
           partly: framework-runtime:requirements.admin.no-unmeant-change
       change-after-unknown:
@@ -677,9 +726,10 @@ screens:
           unknown outcome, to change it or leave it.
         then: >
           The form is as filled in, with a message that the earlier
-          submission may have gone through. If its answer comes after
-          all, the message says what it was. What they send next is
-          a new submission.
+          submission may have gone through and, unless the mutation
+          is declared idempotent, that sending it again may make the
+          change twice. If its answer comes after all, the message
+          says what it was. What they send next is a new submission.
         serves:
           partly: framework-runtime:requirements.admin.no-unmeant-change
       act-on-record:
@@ -690,13 +740,24 @@ screens:
         goes-to:
           - screens.query
           - screens.mutation
+          - screens.confirm
         serves:
           partly: framework-runtime:requirements.admin.actions-on-records
+      switch-list-view:
+        does: >
+          The person switches a list in the outcome between blocks
+          and a table, as on the query screen.
+        then: >
+          As on the query screen, the choice kept the same way.
+          Nothing is sent.
+        serves:
+          partly: framework-runtime:requirements.admin.forms-like-graphql
     rules:
       filling-in:
         rule: >
-          An argument or field that may be left out starts left out.
-          One with a default shows it, and leaving it out sends
+          An argument or field that may be left out starts left out,
+          unless starts-as-the-record fills it in. One with a
+          default shows it, and leaving it out sends
           nothing for it. One that can be null can be set to no
           value, which is sent as null. Left out, no value and an
           empty text can be told apart. An input object that may be
@@ -708,6 +769,45 @@ screens:
           filled in already.
         serves:
           partly: framework-runtime:requirements.admin.forms-like-graphql
+      starts-as-the-record:
+        rule: >
+          Once the form holds the ID of the record the mutation acts
+          on, however it got there, every other value in it that is
+          one of that record's properties starts as the record has it
+          now, as reads-the-record gives it. A value is matched with
+          the first field of the record that has the same `refersTo`.
+          One whose `refersTo` is null is matched with the field of
+          its own name and type, whether or not either can be null.
+          Inside a matched value, fields match by name. A link gives
+          its ID, a list all its items, and an enum the value of the
+          same name. An input object that may be left out is added
+          when a value in it is matched. The current value comes
+          before a default, and one that is null shows as no value. A
+          value with no match starts as filling-in says. What the form
+          shows is what is sent, changed or not.
+        serves:
+          - partly: framework-runtime:requirements.admin.actions-on-records
+          - partly: framework-runtime:requirements.admin.no-unmeant-change
+      reads-the-record:
+        rule: >
+          The current values are read with the entity's `findById`
+          query, or without one with the first query in the
+          description that has the entity in its `actsOn` and needs no
+          value but the ID. An answer is used only when its `id` is
+          the ID asked for, and so is the record they started from. A
+          property the answer doesn't hold, or all of them when there
+          is no such query, it fails or it takes over 10 seconds,
+          comes from the record the person started from. An answer
+          that comes later than that is dropped. One that isn't there
+          either starts as filling-in says, and the form says that its
+          current value isn't known. When the query finds nothing, the
+          form says that there is no such record. Until the values are
+          there, the form can't be sent. A value the person has
+          entered or changed is never replaced, and another ID fills
+          the others again.
+        serves:
+          - partly: framework-runtime:requirements.admin.actions-on-records
+          - partly: framework-runtime:requirements.admin.no-unmeant-change
       checked-before-sending:
         rule: >
           Values that don't fit the operation's `argumentsSchema`
@@ -718,28 +818,54 @@ screens:
       one-submission-once:
         rule: >
           Sending makes one submission, however often the person
-          presses. Where the operation takes an `idempotencyKey`,
-          the page gives each submission a key of its own and sends
-          that same key with every try. The page never tries again
-          by itself.
+          presses. A mutation is declared idempotent when it takes
+          no `idempotencyKey`. For any other, the page gives each
+          submission a fresh random key, never made from the values,
+          and sends it once.
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
+      retries-idempotent:
+        rule: >
+          When it isn't known what came of a try, the page sends a
+          mutation declared idempotent again by itself, with the
+          same values and without asking. It makes up to three more
+          tries, waiting 1, 2 and then 4 seconds before them, and
+          starts none later than 60 seconds after the first try was
+          sent, so none after a try that timed out. Trying again by
+          hand starts this over. An answer to any try that worked,
+          and a refusal, end it. What comes of a try after the first
+          shows as try-again's then and fails say. Each try is sent
+          with the token and tenant of the first. Signing out in any
+          tab, leaving the screen or a changed tenant ends them, and
+          no try starts afterwards. The submission is then of
+          unknown outcome. The page never sends any other mutation
+          again by itself.
         serves:
           partly: framework-runtime:requirements.admin.no-unmeant-change
       as-it-was-on-return:
         rule: >
           Going back to a mutation within the page shows its form as
-          filled in and what came of it. Nothing is sent. After a
-          reload only what the address holds is filled in.
+          filled in and what came of it. Nothing is sent. A form is
+          kept for one mutation and one record: opened for another
+          record, it starts fresh. The record isn't read again for it.
+          After a reload the form starts again from what the address
+          holds.
         serves:
           partly: framework-runtime:requirements.admin.no-unmeant-change
       asks-before-losing-track:
         rule: >
-          While a submission is being sent, or its outcome is
-          unknown, leaving the screen or the page is asked about
-          first. The trip to sign in again isn't.
+          While a submission is being sent, or its outcome is unknown,
+          leaving the screen or the page is asked about first. So is
+          reloading or closing the page while a form holds something
+          the person entered and hasn't sent. The trip to sign in
+          again isn't.
         serves:
           partly: framework-runtime:requirements.admin.no-unmeant-change
   confirm:
-    opened-by: screens.mutation.actions.send
+    opened-by:
+      - screens.mutation.actions.send
+      - screens.query.actions.act-on-record
+      - screens.mutation.actions.act-on-record
     description: >
       Asks before a mutation that destroys is sent. It has no
       address: a reload, or going back, sends nothing.

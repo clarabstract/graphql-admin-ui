@@ -43,8 +43,8 @@ ui.everywhere.comes-back-from-sign-in:
 ui.everywhere.sign-in-ends-midway:
   origin: specialist
   specialist: security
-  decision: the same person is told by tokens the service has accepted
-  why: the page cannot verify a token, and the service does
+  decision: the same person is told by tokens the service has accepted, the unknown-outcome warning survives sign-in, and automatic tries, the values sent and the submission do not
+  why: the page cannot verify a token and the service does, and a new token must not send a mutation without the person asking
   checked:
     - spec/ui.draft.yaml
     - spec/conventions/security-conditions.md
@@ -63,7 +63,7 @@ ui.everywhere.token-in-memory-only:
 ui.everywhere.leaves-nothing-behind:
   origin: specialist
   specialist: security
-  decision: storing the form for the trip to the issuer is acceptable with these bounds; labels never
+  decision: storing the form for the trip to the issuer is acceptable with these bounds; labels never; only what the person entered or changed is stored, with whether an outcome was unknown, and no key
   why: no other site, frame or record author can read it, and sign-out and time remove it
   checked:
     - spec/ui.draft.yaml
@@ -272,9 +272,20 @@ ui.screens.query.actions.run:
 ui.screens.query.actions.next-page:
   origin: own
 ui.screens.query.actions.act-on-record:
-  origin: from-solution
-  requirements:
-    - framework-runtime:requirements.admin.actions-on-records
+  origin: built-on
+  on: ui.screens.mutation.rules.starts-as-the-record
+  added: >
+    that the label shows beside the ID, and that a mutation that
+    destroys and takes only the ID goes straight to the confirm
+    screen. The offer itself and the ID filled in are the plan's
+ui.screens.query.actions.switch-list-view:
+  origin: told
+  quote: "I would actually love a toggle for that so I can see a result either as a list of blocks or as a table."
+  date: 2026-12-23
+ui.screens.query.rules.list-view-kept:
+  origin: built-on
+  on: ui.screens.query.actions.switch-list-view
+  added: blocks come first, each list keeps its view until a reload, and the last choice is the start for the others until sign-out
 ui.screens.query.rules.filling-in:
   origin: own
 ui.screens.query.rules.as-it-was-on-return:
@@ -292,7 +303,9 @@ ui.screens.mutation.states.error:
 ui.screens.mutation.states.sending:
   origin: own
 ui.screens.mutation.states.unknown-outcome:
-  origin: own
+  origin: built-on
+  on: ui.screens.mutation.actions.try-again
+  added: which answers count as unknown, the 60 seconds, what a late answer does, and the advice to check first
 ui.screens.mutation.states.not-found:
   origin: own
 ui.screens.mutation.states.worked:
@@ -300,19 +313,67 @@ ui.screens.mutation.states.worked:
 ui.screens.mutation.actions.send:
   origin: own
 ui.screens.mutation.actions.try-again:
-  origin: own
+  origin: told
+  quote: It sounds like it would not be safe to apply except for commands marked as idempotent.
+  date: 2026-12-23
 ui.screens.mutation.actions.change-after-unknown:
-  origin: own
+  origin: built-on
+  on: ui.screens.mutation.actions.try-again
+  added: the way back to the form, its warning, and that the next send is a new submission
 ui.screens.mutation.actions.act-on-record:
   origin: from-solution
   requirements:
     - framework-runtime:requirements.admin.actions-on-records
+ui.screens.mutation.actions.switch-list-view:
+  origin: built-on
+  on: ui.screens.query.actions.switch-list-view
+  added: the same switch on lists in a mutation's outcome
 ui.screens.mutation.rules.filling-in:
   origin: own
+ui.screens.mutation.rules.starts-as-the-record:
+  origin: told
+  quote: >
+    Yeah, form should be pre-populated with the values like any edit
+    form ever made.
+  date: 2026-12-23
+ui.screens.mutation.rules.reads-the-record:
+  origin: built-on
+  on: ui.screens.mutation.rules.starts-as-the-record
+  added: >
+    where the current values come from, the 10 seconds, what shows
+    when one isn't known, and that nothing entered is replaced
+  specialist-review:
+    specialist: security
+    outcome: decided
+    decision: an answer or a starting record is used only when its ID is the one asked for
+    why: the query can return another record, whose values would be written into this one
+    checked:
+      - spec/ui.draft.yaml
+      - spec/contracts/admin-ui-surface/api.d.ts
+    date: 2026-12-23
 ui.screens.mutation.rules.checked-before-sending:
   origin: own
 ui.screens.mutation.rules.one-submission-once:
-  origin: own
+  origin: built-on
+  on: ui.screens.mutation.actions.try-again
+  added: how the page tells that a mutation is declared idempotent, and one key for each submission
+ui.screens.mutation.rules.retries-idempotent:
+  origin: built-on
+  on: ui.screens.mutation.actions.try-again
+  added: >
+    Clara, 2026-12-23, asked whether to retry by itself with a few
+    spaced-out tries: "Yeah. Retries should always debounce." Added
+    beyond that: three tries, the 1, 2 and 4 second waits, the
+    60-second limit, and that trying by hand starts it over
+  specialist-review:
+    specialist: security
+    outcome: decided
+    decision: each try has the token and tenant of the first, and signing out, leaving or a changed tenant ends them
+    why: a timer could otherwise send a mutation after sign-out or in another tenant
+    checked:
+      - spec/ui.draft.yaml
+      - spec/conventions/security-conditions.md
+    date: 2026-12-23
 ui.screens.mutation.rules.as-it-was-on-return:
   origin: own
 ui.screens.mutation.rules.asks-before-losing-track:

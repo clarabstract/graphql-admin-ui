@@ -110,7 +110,7 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided the new wording and the text matches the recorded decision"
         },
         "uncertainty": {
           "value": "low",
@@ -160,7 +160,7 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided the new wording and the text matches the recorded decision"
         },
         "uncertainty": {
           "value": "low",
@@ -314,14 +314,14 @@
         },
         "uncertainty": {
           "value": "low",
-          "why": "Re-reading on these events is a sound choice with no rival that matters"
+          "why": "Refusals are now excepted, so it no longer clashes with description-refused"
         },
         "impact": {
           "value": "low",
-          "why": "Refresh timing is internal and easy to change"
+          "why": "Behaviour after a service change, easy to adjust"
         },
         "leverage": {
-          "value": "low",
+          "value": "high",
           "why": "Functionality and usability of the page are the reviewer's"
         }
       },
@@ -1070,17 +1070,17 @@
     "ui.screens.start.actions.sign-out": {
       "factors": {
         "decided": {
-          "value": "yes",
+          "value": "partly",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided the sign-out; also asking when a tab is away at the issuer was added after"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "Sign-out already removes what such a tab stored, so warning first follows"
         },
         "impact": {
-          "value": "high",
-          "why": "An incomplete sign-out leaves the session to the next browser user"
+          "value": "medium",
+          "why": "The added part is a warning before a pending change is lost track of"
         },
         "leverage": {
           "value": "low",
@@ -1090,7 +1090,7 @@
       "specialist": null,
       "level": "skip",
       "route": "reviewer",
-      "step": 1
+      "step": 4
     },
     "ui.screens.query": {
       "factors": {
@@ -1154,15 +1154,15 @@
             "framework-runtime:requirements.admin.forms-like-graphql",
             "framework-runtime:requirements.admin.generated-from-contract"
           ],
-          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+          "why": "The requirement gives the structure; offering blocks or a table is detail beyond it"
         },
         "uncertainty": {
-          "value": "medium",
-          "why": "Places values in the form's nesting, lists included; a table for lists was not considered and no source picks either"
+          "value": "low",
+          "why": "The table alternative is now offered by the list view toggle, rated on its own items"
         },
         "impact": {
-          "value": "high",
-          "why": "Decides how every answer and list reads and is built on by record actions"
+          "value": "medium",
+          "why": "Decides how answers read, with the list layout now switchable"
         },
         "leverage": {
           "value": "high",
@@ -1170,9 +1170,9 @@
         }
       },
       "specialist": null,
-      "level": "review",
+      "level": "maybe",
       "route": "reviewer",
-      "step": 3
+      "step": 4
     },
     "ui.screens.query.states.loading": {
       "factors": {
@@ -1353,19 +1353,17 @@
       "factors": {
         "decided": {
           "value": "partly",
-          "origin": "from-solution",
-          "requirements": [
-            "framework-runtime:requirements.admin.actions-on-records"
-          ],
-          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+          "origin": "built-on",
+          "on": "ui.screens.mutation.rules.starts-as-the-record",
+          "why": "The label beside the ID and going straight to confirm for some destructive mutations are added"
         },
         "uncertainty": {
-          "value": "low",
-          "why": "Requirement fixes the prefilled ID; not sending follows from the no-unmeant-change rule"
+          "value": "medium",
+          "why": "Skipping the form for a destructive mutation that takes only the ID was not asked for, and showing the form first is an alternative"
         },
         "impact": {
-          "value": "low",
-          "why": "Plain navigation to a form"
+          "value": "medium",
+          "why": "Changes how close one click is to destroying a record, with confirmation still required"
         },
         "leverage": {
           "value": "high",
@@ -1373,9 +1371,9 @@
         }
       },
       "specialist": null,
-      "level": "skip",
+      "level": "review",
       "route": "reviewer",
-      "step": 4
+      "step": 3
     },
     "ui.screens.query.rules.filling-in": {
       "factors": {
@@ -1561,15 +1559,15 @@
         },
         "uncertainty": {
           "value": "low",
-          "why": "Locking the form while sending follows one submission once"
+          "why": "Counting the waits between tries as sending follows from retrying by itself"
         },
         "impact": {
           "value": "low",
-          "why": "Easy to change"
+          "why": "A progress state that is easy to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
         }
       },
       "specialist": null,
@@ -1580,13 +1578,14 @@
     "ui.screens.mutation.states.unknown-outcome": {
       "factors": {
         "decided": {
-          "value": "no",
-          "origin": "own",
-          "why": "The writing agent chose this"
+          "value": "partly",
+          "origin": "built-on",
+          "on": "ui.screens.mutation.actions.try-again",
+          "why": "What counts as unknown, the time limit, late answers and the advice to check are added"
         },
         "uncertainty": {
           "value": "medium",
-          "why": "The 60 second limit has no source, and which answers count as unknown is the page's own call"
+          "why": "The 60 second limit, now also bounding retries, has no source, and which answers count as unknown is the page's own call"
         },
         "impact": {
           "value": "high",
@@ -1661,7 +1660,7 @@
         },
         "uncertainty": {
           "value": "low",
-          "why": "Follows the codes in the contracts and the confirm requirement"
+          "why": "Follows the codes in the contracts, with retrying left to its own rule"
         },
         "impact": {
           "value": "medium",
@@ -1680,17 +1679,19 @@
     "ui.screens.mutation.actions.try-again": {
       "factors": {
         "decided": {
-          "value": "no",
-          "origin": "own",
-          "why": "The writing agent chose this"
+          "value": "partly",
+          "origin": "told",
+          "quote": "It sounds like it would not be safe to apply except for commands marked as idempotent.",
+          "date": "2026-12-23",
+          "why": "Limiting it to idempotent ones is as said; no second confirm and what each result says are added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "A refused retry now says only that this try changed nothing, which the runner's repeat rules bear out"
+          "why": "The added wording claims only what one try can know"
         },
         "impact": {
           "value": "medium",
-          "why": "Decides what the person is told about a change that may already have happened"
+          "why": "What the person is told about a change that may already have happened"
         },
         "leverage": {
           "value": "high",
@@ -1705,13 +1706,14 @@
     "ui.screens.mutation.actions.change-after-unknown": {
       "factors": {
         "decided": {
-          "value": "no",
-          "origin": "own",
-          "why": "The writing agent chose this"
+          "value": "partly",
+          "origin": "built-on",
+          "on": "ui.screens.mutation.actions.try-again",
+          "why": "The way back to the form, its warning and the new submission are added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Warns first and then treats the next send as new, which is the reasonable trade"
+          "why": "Warning before a new submission is the plain way once no retry is offered"
         },
         "impact": {
           "value": "medium",
@@ -1735,15 +1737,15 @@
           "requirements": [
             "framework-runtime:requirements.admin.actions-on-records"
           ],
-          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+          "why": "Offering it is the requirement; behaving as on the query screen is added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Same as on the query screen"
+          "why": "Only points at the query screen's behaviour"
         },
         "impact": {
           "value": "low",
-          "why": "Plain navigation"
+          "why": "Rated on the query screen's item"
         },
         "leverage": {
           "value": "high",
@@ -1764,7 +1766,7 @@
         },
         "uncertainty": {
           "value": "low",
-          "why": "Left out, null and empty follow GraphQL semantics; controls are conventional"
+          "why": "Left out, null and empty follow GraphQL semantics, with filled values deferred to their own rule"
         },
         "impact": {
           "value": "medium",
@@ -1808,25 +1810,26 @@
     "ui.screens.mutation.rules.one-submission-once": {
       "factors": {
         "decided": {
-          "value": "no",
-          "origin": "own",
-          "why": "The writing agent chose this"
+          "value": "partly",
+          "origin": "built-on",
+          "on": "ui.screens.mutation.actions.try-again",
+          "why": "How idempotent is told and one key for each submission are added; not retrying keyed ones is decided"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The plan has one key per submission kept for retries, and the runner defines repeats"
+          "why": "The runner gives a key to every mutation not declared idempotent, and the reviewer's answer settles which are resent"
         },
         "impact": {
-          "value": "high",
-          "why": "A fault doubles changes"
+          "value": "medium",
+          "why": "The added part is internal: how a mutation is recognised and how its key is made"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Settled by the requirement and runner contract, so review adds little"
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
         }
       },
       "specialist": null,
-      "level": "skip",
+      "level": "maybe",
       "route": "reviewer",
       "step": 4
     },
@@ -1839,11 +1842,11 @@
         },
         "uncertainty": {
           "value": "low",
-          "why": "Conventional history behaviour with nothing sent"
+          "why": "Keeping the form as it was is conventional history behaviour"
         },
         "impact": {
-          "value": "low",
-          "why": "Easy to change"
+          "value": "medium",
+          "why": "A kept form can hold values older than the record, and sends them"
         },
         "leverage": {
           "value": "high",
@@ -1851,7 +1854,7 @@
         }
       },
       "specialist": null,
-      "level": "skip",
+      "level": "maybe",
       "route": "reviewer",
       "step": 4
     },
@@ -1864,7 +1867,7 @@
         },
         "uncertainty": {
           "value": "low",
-          "why": "A conventional leave warning"
+          "why": "A conventional warning for a pending change or unsent entry"
         },
         "impact": {
           "value": "low",
@@ -1889,7 +1892,7 @@
         },
         "uncertainty": {
           "value": "low",
-          "why": "The requirement calls for confirming; having no address follows from it"
+          "why": "The requirement calls for confirming, also when opened straight from a record"
         },
         "impact": {
           "value": "low",
@@ -2082,6 +2085,164 @@
       "level": "skip",
       "route": "reviewer",
       "step": 4
+    },
+    "ui.screens.query.actions.switch-list-view": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "told",
+          "quote": "I would actually love a toggle for that so I can see a result either as a list of blocks or as a table.",
+          "date": "2026-12-23",
+          "why": "The toggle is asked for; which lists get it and how a table holds nested fields are added"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Nesting inside cells and switching a repeated list together follow the schema structure the requirement asks for"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "How every list reads, changeable inside the page"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.query.rules.list-view-kept": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "built-on",
+          "on": "ui.screens.query.actions.switch-list-view",
+          "why": "Default view, how long each choice lasts and what the browser keeps are added"
+        },
+        "uncertainty": {
+          "value": "medium",
+          "why": "No source for blocks first or for keeping one last choice for all lists rather than per list or not at all"
+        },
+        "impact": {
+          "value": "low",
+          "why": "One stored preference that is easy to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "review",
+      "route": "reviewer",
+      "step": 3
+    },
+    "ui.screens.mutation.actions.switch-list-view": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "built-on",
+          "on": "ui.screens.query.actions.switch-list-view",
+          "why": "Extends the toggle to lists in a mutation outcome"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Treating outcome lists like query lists is the consistent choice"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Easy to add or remove"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.retries-idempotent": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "built-on",
+          "on": "ui.screens.mutation.actions.try-again",
+          "why": "Count, waits, time limit and restart by hand are added; security decided what ends the tries"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "A short doubling backoff inside the time limit is conventional"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Changes how failures feel and repeats writes, with numbers that are easy to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.starts-as-the-record": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "told",
+          "quote": "Yeah, form should be pre-populated with the values like any edit form ever made.",
+          "date": "2026-12-23",
+          "why": "Pre-filling is as said; how values are matched and that all of them are resent are added"
+        },
+        "uncertainty": {
+          "value": "medium",
+          "why": "Matching by name and type where nothing links a value is a guess, and it applies to any mutation on a record, not only edits"
+        },
+        "impact": {
+          "value": "high",
+          "why": "A wrong match or a resent stale value changes stored data the person did not mean to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "review",
+      "route": "reviewer",
+      "step": 3
+    },
+    "ui.screens.mutation.rules.reads-the-record": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "built-on",
+          "on": "ui.screens.mutation.rules.starts-as-the-record",
+          "why": "Where values come from, the time limit, unknown values and keeping entries are added"
+        },
+        "uncertainty": {
+          "value": "medium",
+          "why": "When the read fails or is slow, values from the starting record are used unmarked; neither that nor the 10 seconds has a source"
+        },
+        "impact": {
+          "value": "high",
+          "why": "Older values could be written back over newer ones"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "review",
+      "route": "reviewer",
+      "step": 3
     }
   }
 }
