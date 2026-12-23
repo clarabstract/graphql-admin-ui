@@ -242,8 +242,8 @@ screens:
       failed:
         when: >
           the issuer sent the tab back with an error, the token
-          couldn't be fetched, or the issuer's discovery document
-          couldn't be, or isn't as `SignInDetails` requires
+          couldn't be fetched, or the issuer or its ID token isn't
+          as `SignInDetails` requires
         shows: >
           that signing in didn't work, in the page's own words and
           none of the issuer's, and the ways to sign in
@@ -426,22 +426,19 @@ screens:
         then: >
           The page has let go of the token, and of everything it
           showed or kept, in every tab, before anything else
-          happens. Then the tab goes to the `end_session_endpoint`
-          of the issuer's discovery document, read and checked as
-          for signing in, when it has one on the issuer's own
-          origin. It sends the app's client ID, the return address
-          and a fresh `state`, and nothing else. The issuer may ask
-          them to confirm. Signing out there counts as done only
-          when the tab is back with that `state`.
+          happens. Then the tab goes to the issuer's sign-out
+          address, as `SignInDetails` says. It sends the app's
+          client ID, the return address with a fresh `state` in it,
+          and the name and version of the sign-in library, and
+          nothing else. Signing out there counts as done only when
+          the tab is back with that `state`.
         goes-to: screens.sign-in
         fails:
           otherwise: >
             They are signed out of the page all the same. When the
-            discovery document can't be fetched, isn't as
-            `SignInDetails` requires or has no such endpoint, or the
-            tab doesn't come back from the issuer, the sign-in
-            screen says that the issuer may still know them in this
-            browser.
+            issuer isn't as `SignInDetails` requires, or the tab
+            doesn't come back from it, the sign-in screen says that
+            the issuer may still know them in this browser.
         serves:
           partly: framework-runtime:requirements.admin.sign-in-not-borrowed
   query:
