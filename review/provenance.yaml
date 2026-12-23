@@ -1,0 +1,337 @@
+# Where each item of the contract came from. See spec-component's
+# SKILL.md, "Provenance record".
+ui.everywhere.signed-in-only:
+  origin: specialist
+  specialist: security
+  decision: approved as written
+  why: the service checks every call again, an unknown address tells nothing, and a tenant ID is not a secret
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.everywhere.signs-in-by-itself:
+  origin: specialist
+  specialist: security
+  decision: signing in unasked is fine; not after a token refused within a minute
+  why: without an exact bound a token refused later on a query that runs by itself would loop
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.everywhere.signed-out-stays-out:
+  origin: specialist
+  specialist: security
+  decision: a sign-in begun before the sign-out is dropped
+  why: a tab away at the issuer would otherwise come back signed in
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.everywhere.comes-back-from-sign-in:
+  origin: specialist
+  specialist: security
+  decision: what a sign-in keeps is in one tab, used once, and the issuer is not told the address
+  why: the state, the PKCE verifier and the return address have to survive the trip
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.everywhere.sign-in-ends-midway:
+  origin: specialist
+  specialist: security
+  decision: the same person is told by tokens the service has accepted
+  why: the page cannot verify a token, and the service does
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.everywhere.token-in-memory-only:
+  origin: specialist
+  specialist: security
+  decision: no passing between tabs, no history, and not offered to the browser to remember
+  why: these were not ruled out
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.everywhere.leaves-nothing-behind:
+  origin: specialist
+  specialist: security
+  decision: storing the form for the trip to the issuer is acceptable with these bounds; labels never
+  why: no other site, frame or record author can read it, and sign-out and time remove it
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.everywhere.stored-text-is-text:
+  origin: specialist
+  specialist: security
+  decision: approved as written
+  why: no markup, link target or template, and every text is treated as untrusted
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.everywhere.values-as-shown:
+  origin: own
+ui.everywhere.records-by-label:
+  origin: own
+ui.everywhere.offers-on-records:
+  origin: own
+ui.everywhere.only-what-is-offered:
+  origin: specialist
+  specialist: security
+  decision: approved as written
+  why: the service checks every call again, an unknown address tells nothing, and a tenant ID is not a secret
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.everywhere.follows-the-service:
+  origin: own
+ui.everywhere.one-tenant-at-a-time:
+  origin: specialist
+  specialist: security
+  decision: approved as written
+  why: the service checks every call again, an unknown address tells nothing, and a tenant ID is not a secret
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.everywhere.description-refused:
+  origin: own
+ui.everywhere.account-on-every-screen:
+  origin: own
+ui.screens.sign-in:
+  origin: specialist
+  specialist: security
+  decision: approved as written
+  why: the paste box follows tokenByHand, nothing shows the words of the issuer, and the service still checks a pasted token
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.screens.sign-in.shows.ways-in:
+  origin: specialist
+  specialist: security
+  decision: approved as written
+  why: the paste box follows tokenByHand, nothing shows the words of the issuer, and the service still checks a pasted token
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.screens.sign-in.states.loading:
+  origin: own
+ui.screens.sign-in.states.error:
+  origin: own
+ui.screens.sign-in.states.leaving:
+  origin: own
+ui.screens.sign-in.states.ended:
+  origin: specialist
+  specialist: security
+  decision: approved as written
+  why: the paste box follows tokenByHand, nothing shows the words of the issuer, and the service still checks a pasted token
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.screens.sign-in.states.failed:
+  origin: specialist
+  specialist: security
+  decision: approved as written
+  why: the paste box follows tokenByHand, nothing shows the words of the issuer, and the service still checks a pasted token
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.screens.sign-in.states.signed-out:
+  origin: specialist
+  specialist: security
+  decision: the warning shows until the sign-out at the issuer is seen to finish
+  why: the person can leave the confirmation of the issuer, and the page cannot otherwise tell
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.screens.sign-in.states.token-refused:
+  origin: specialist
+  specialist: security
+  decision: the same one-minute bound as signs-in-by-itself
+  why: the two have to agree
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.screens.sign-in.actions.sign-in:
+  origin: specialist
+  specialist: security
+  decision: after a sign-out not known to be done at the issuer, the next sign-in is asked for afresh
+  why: it stops the next user of the browser getting in through a session still held there
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.screens.sign-in.actions.paste-token:
+  origin: specialist
+  specialist: security
+  decision: approved as written
+  why: the paste box follows tokenByHand, nothing shows the words of the issuer, and the service still checks a pasted token
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.screens.choose-tenant:
+  origin: own
+ui.screens.choose-tenant.shows.tenants:
+  origin: own
+ui.screens.choose-tenant.states.loading:
+  origin: own
+ui.screens.choose-tenant.states.error:
+  origin: own
+ui.screens.choose-tenant.actions.choose:
+  origin: own
+ui.screens.start:
+  origin: from-solution
+  requirements:
+    - framework-runtime:requirements.admin.generated-from-contract
+ui.screens.start.shows.service:
+  origin: own
+ui.screens.start.shows.operations:
+  origin: from-solution
+  requirements:
+    - framework-runtime:requirements.admin.generated-from-contract
+ui.screens.start.states.loading:
+  origin: own
+ui.screens.start.states.error:
+  origin: own
+ui.screens.start.states.not-allowed:
+  origin: own
+ui.screens.start.states.empty:
+  origin: own
+ui.screens.start.actions.open-query:
+  origin: from-solution
+  requirements:
+    - framework-runtime:requirements.admin.generated-from-contract
+ui.screens.start.actions.open-mutation:
+  origin: from-solution
+  requirements:
+    - framework-runtime:requirements.admin.generated-from-contract
+ui.screens.start.actions.change-tenant:
+  origin: own
+ui.screens.start.actions.sign-out:
+  origin: specialist
+  specialist: security
+  decision: approved, with what is sent, how the endpoint is checked and when it counts as done
+  why: without the endpoint a session at the issuer would outlive the sign-out
+  checked:
+    - spec/ui.draft.yaml
+    - spec/conventions/security-conditions.md
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-23
+ui.screens.query:
+  origin: own
+ui.screens.query.shows.form:
+  origin: from-solution
+  requirements:
+    - framework-runtime:requirements.admin.forms-like-graphql
+ui.screens.query.shows.answer:
+  origin: from-solution
+  requirements:
+    - framework-runtime:requirements.admin.forms-like-graphql
+    - framework-runtime:requirements.admin.generated-from-contract
+ui.screens.query.states.loading:
+  origin: own
+ui.screens.query.states.error:
+  origin: own
+ui.screens.query.states.waiting:
+  origin: own
+ui.screens.query.states.not-found:
+  origin: own
+ui.screens.query.states.empty:
+  origin: own
+ui.screens.query.actions.run:
+  origin: own
+ui.screens.query.actions.next-page:
+  origin: own
+ui.screens.query.actions.act-on-record:
+  origin: from-solution
+  requirements:
+    - framework-runtime:requirements.admin.actions-on-records
+ui.screens.query.rules.filling-in:
+  origin: own
+ui.screens.query.rules.as-it-was-on-return:
+  origin: own
+ui.screens.mutation:
+  origin: own
+ui.screens.mutation.shows.form:
+  origin: own
+ui.screens.mutation.shows.outcome:
+  origin: own
+ui.screens.mutation.states.loading:
+  origin: own
+ui.screens.mutation.states.error:
+  origin: own
+ui.screens.mutation.states.sending:
+  origin: own
+ui.screens.mutation.states.unknown-outcome:
+  origin: own
+ui.screens.mutation.states.not-found:
+  origin: own
+ui.screens.mutation.states.worked:
+  origin: own
+ui.screens.mutation.actions.send:
+  origin: own
+ui.screens.mutation.actions.try-again:
+  origin: own
+ui.screens.mutation.actions.change-after-unknown:
+  origin: own
+ui.screens.mutation.actions.act-on-record:
+  origin: from-solution
+  requirements:
+    - framework-runtime:requirements.admin.actions-on-records
+ui.screens.mutation.rules.filling-in:
+  origin: own
+ui.screens.mutation.rules.checked-before-sending:
+  origin: own
+ui.screens.mutation.rules.one-submission-once:
+  origin: own
+ui.screens.mutation.rules.as-it-was-on-return:
+  origin: own
+ui.screens.mutation.rules.asks-before-losing-track:
+  origin: own
+ui.screens.confirm:
+  origin: own
+ui.screens.confirm.shows.operation:
+  origin: own
+ui.screens.confirm.shows.record:
+  origin: own
+ui.screens.confirm.shows.values:
+  origin: own
+ui.screens.confirm.states.loading:
+  origin: own
+ui.screens.confirm.states.error:
+  origin: own
+ui.screens.confirm.actions.confirm:
+  origin: own
+ui.screens.confirm.actions.cancel:
+  origin: from-solution
+  requirements:
+    - framework-runtime:requirements.admin.no-unmeant-change

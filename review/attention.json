@@ -1,0 +1,2087 @@
+{
+  "version": 1,
+  "reviewer": "clara",
+  "skill": "spec-component",
+  "scope": "graphql-admin-ui",
+  "rated": "2026-12-23",
+  "items": {
+    "ui.everywhere.signed-in-only": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "high",
+          "why": "A gap here shows the service to someone not signed in"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.everywhere.signs-in-by-itself": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "high",
+          "why": "Signing in unasked at the wrong time hands a session to the wrong person"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.everywhere.signed-out-stays-out": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "high",
+          "why": "A sign-out that does not hold lets the next browser user in"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.everywhere.comes-back-from-sign-in": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "high",
+          "why": "A fault here lets another site plant or take a sign-in"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.everywhere.sign-in-ends-midway": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "high",
+          "why": "A wrong match shows one person's typed data or pending change to another"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.everywhere.token-in-memory-only": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "high",
+          "why": "A leaked token carries every role the person has, across later services too"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.everywhere.leaves-nothing-behind": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "high",
+          "why": "Stored form values can be read by whoever uses the browser next"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.everywhere.stored-text-is-text": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "high",
+          "why": "Markup followed from stored text runs inside a signed-in session"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.everywhere.values-as-shown": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "A conventional display choice; the label half is set by the entity spec format"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Display formatting is easy to change later"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.everywhere.records-by-label": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Requirement and admin contract settle the lookup and the fallback to the ID"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Lookup behaviour decides how every record reads, but can be changed inside the page"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.everywhere.offers-on-records": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The description contract settles state gating; only leaving out the current query is new"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Which actions appear on a record shapes daily use and is changeable"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.everywhere.only-what-is-offered": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "A difference would tell a caller what else the service has"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.everywhere.follows-the-service": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Re-reading on these events is a sound choice with no rival that matters"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Refresh timing is internal and easy to change"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.everywhere.one-tenant-at-a-time": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "high",
+          "why": "A mixed-up tenant shows or changes another household's data"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.everywhere.description-refused": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Follows the refusal answers the admin contract lists"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Decides whether a refused person has a way out"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.everywhere.account-on-every-screen": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Offering sign-out and tenant change everywhere is conventional"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Placement of two controls is easy to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.sign-in": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "It is the only door to the page"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.screens.sign-in.shows.ways-in": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "high",
+          "why": "A token box in production would be a way in that should not exist"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.screens.sign-in.states.loading": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Ordinary loading state"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Cosmetic and easy to change"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.sign-in.states.error": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Ordinary retry state"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Easy to change"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.sign-in.states.leaving": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Ordinary progress state"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Cosmetic and easy to change"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.sign-in.states.ended": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Wording of a prompt to sign in again"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.screens.sign-in.states.failed": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Showing issuer text would let a crafted address put words on the page"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.screens.sign-in.states.signed-out": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "A person told nothing may leave a shared browser still known"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.screens.sign-in.states.token-refused": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Affects development and fresh sign-in refusals only"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.screens.sign-in.actions.sign-in": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "high",
+          "why": "This is the path every token comes through"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.screens.sign-in.actions.paste-token": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Development and test only, but it takes a real token"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.screens.choose-tenant": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The admin contract requires a choice when no tenant can be told"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Every person with no default passes through it"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.choose-tenant.shows.tenants": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The contract gives only IDs and says none is picked for them"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Nothing else to show, and easy to change if names appear"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.choose-tenant.states.loading": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Ordinary loading state"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Cosmetic"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.choose-tenant.states.error": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Ordinary retry state"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Easy to change"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.choose-tenant.actions.choose": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Follows the refusal rules already stated"
+        },
+        "impact": {
+          "value": "low",
+          "why": "A small flow that is easy to change"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.start": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "from-solution",
+          "requirements": [
+            "framework-runtime:requirements.admin.generated-from-contract"
+          ],
+          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "One list at the fixed admin address; the tenant parameter follows the tenant rule"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Address scheme is what bookmarks depend on"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.start.shows.service": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Name and purpose are what the description gives"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Trivial to change"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.start.shows.operations": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "from-solution",
+          "requirements": [
+            "framework-runtime:requirements.admin.generated-from-contract"
+          ],
+          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Flat list in schema order with queries first, matching the description order"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "The main way in, but layout is easy to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.start.states.loading": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Ordinary loading state"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Cosmetic"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.start.states.error": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The admin contract says not to sign in again after a server failure"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Easy to change"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.start.states.not-allowed": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Refers to the shared refusal rule"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Adds no behaviour of its own"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.start.states.empty": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Follows from the description holding no operations"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Easy to change"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.start.actions.open-query": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "from-solution",
+          "requirements": [
+            "framework-runtime:requirements.admin.generated-from-contract"
+          ],
+          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Opening an empty form is the only reasonable way"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Plain navigation"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.start.actions.open-mutation": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "from-solution",
+          "requirements": [
+            "framework-runtime:requirements.admin.generated-from-contract"
+          ],
+          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Opening an empty form is the only reasonable way"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Plain navigation"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.start.actions.change-tenant": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Returning to the start screen avoids carrying records across tenants"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Easy to change later"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.start.actions.sign-out": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the item and the text matches the recorded decision"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The security decision settles the choices the item makes"
+        },
+        "impact": {
+          "value": "high",
+          "why": "An incomplete sign-out leaves the session to the next browser user"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides this alone under the profile"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.screens.query": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Address shape with a record parameter is the plain way to open a prefilled query"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Addresses are what bookmarks and record actions build on"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.query.shows.form": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "from-solution",
+          "requirements": [
+            "framework-runtime:requirements.admin.forms-like-graphql"
+          ],
+          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The requirement and description contract dictate the structure; little is added"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "The central layout, but largely fixed by the requirement already"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.query.shows.answer": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "from-solution",
+          "requirements": [
+            "framework-runtime:requirements.admin.forms-like-graphql",
+            "framework-runtime:requirements.admin.generated-from-contract"
+          ],
+          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+        },
+        "uncertainty": {
+          "value": "medium",
+          "why": "Places values in the form's nesting, lists included; a table for lists was not considered and no source picks either"
+        },
+        "impact": {
+          "value": "high",
+          "why": "Decides how every answer and list reads and is built on by record actions"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "review",
+      "route": "reviewer",
+      "step": 3
+    },
+    "ui.screens.query.states.loading": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Ordinary loading state"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Cosmetic"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.query.states.error": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Same as the start screen"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Adds no behaviour"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.query.states.waiting": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Hiding the earlier answer avoids reading a stale one as current"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Easy to change"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.query.states.not-found": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Follows the contract's null answer for a single record"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Copy only"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.query.states.empty": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Ordinary empty state"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Copy only"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.query.actions.run": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Running by itself when nothing is needed is safe for reads and matches record actions"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Shapes how queries feel, and is easy to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.query.actions.next-page": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The operation spec format defines the paging shape"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Appending pages is easy to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.query.actions.act-on-record": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "from-solution",
+          "requirements": [
+            "framework-runtime:requirements.admin.actions-on-records"
+          ],
+          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Requirement fixes the prefilled ID; not sending follows from the no-unmeant-change rule"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Plain navigation to a form"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.query.rules.filling-in": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Only points at the mutation screen's rules"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Rated on those rules"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.query.rules.as-it-was-on-return": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "medium",
+          "why": "What counts as able to have changed something is left vague"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Cache behaviour on going back is easy to change"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "General UI behaviour within the reviewer's React specialty"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 3
+    },
+    "ui.screens.mutation": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Never sending on opening an address is the only safe way; the address mirrors the query screen"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Addresses are built on by record actions"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.shows.form": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Same as the query form, with the key hidden as the plan has the page fill it"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Adds little beyond the query form"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.shows.outcome": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Declared errors are shown as the schema has them; layout follows the query answer"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "How results and refusals read, changeable inside the page"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.states.loading": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Ordinary loading state"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Cosmetic"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.states.error": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Same as the start screen"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Adds no behaviour"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.states.sending": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Locking the form while sending follows one submission once"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Easy to change"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.states.unknown-outcome": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "medium",
+          "why": "The 60 second limit has no source, and which answers count as unknown is the page's own call"
+        },
+        "impact": {
+          "value": "high",
+          "why": "Calling a live or done change failed or unknown leads to doubled or missed changes"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "review",
+      "route": "reviewer",
+      "step": 3
+    },
+    "ui.screens.mutation.states.not-found": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "A record not found is not committed by the runner, so saying nothing changed holds"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Narrow case and copy"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Routine state with little for a review to change"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.states.worked": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Requiring an explicit run again is a sound guard against repeats"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Affects every successful change, easy to adjust"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.actions.send": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Follows the codes in the contracts and the confirm requirement"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "The main write path, though its outcomes are largely fixed by requirements"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.actions.try-again": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "A refused retry now says only that this try changed nothing, which the runner's repeat rules bear out"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Decides what the person is told about a change that may already have happened"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.actions.change-after-unknown": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Warns first and then treats the next send as new, which is the reasonable trade"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Could lead to a second change, after an explicit warning"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.actions.act-on-record": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "from-solution",
+          "requirements": [
+            "framework-runtime:requirements.admin.actions-on-records"
+          ],
+          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Same as on the query screen"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Plain navigation"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.filling-in": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Left out, null and empty follow GraphQL semantics; controls are conventional"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Wrong omission handling changes data, though controls are easy to revise"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.checked-before-sending": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The description contract supplies the schema for exactly this"
+        },
+        "impact": {
+          "value": "low",
+          "why": "The service checks again"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Settled by the contract, so review adds little"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.one-submission-once": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The plan has one key per submission kept for retries, and the runner defines repeats"
+        },
+        "impact": {
+          "value": "high",
+          "why": "A fault doubles changes"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Settled by the requirement and runner contract, so review adds little"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.as-it-was-on-return": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Conventional history behaviour with nothing sent"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Easy to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.asks-before-losing-track": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "A conventional leave warning"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Easy to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.confirm": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The requirement calls for confirming; having no address follows from it"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Structure is small and contained"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Required by the requirement, so review adds little"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.confirm.shows.operation": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Name, description and destroys are what there is to show"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Copy and layout"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.confirm.shows.record": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Label with kind and ID follows the requirement and label condition L2"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "What the person checks before destroying something"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.confirm.shows.values": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The requirement asks for the values to be seen"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "What the person agrees to before destroying something"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.confirm.states.loading": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The 10 second limit is unsourced but any short bound works"
+        },
+        "impact": {
+          "value": "low",
+          "why": "A number that is trivial to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.confirm.states.error": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Falling back to the ID is what the label requirement says"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Easy to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.confirm.actions.confirm": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Sending exactly what was shown is the only safe way"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Fixed by the requirement"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Settled by the requirement, so review adds little"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.confirm.actions.cancel": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "from-solution",
+          "requirements": [
+            "framework-runtime:requirements.admin.no-unmeant-change"
+          ],
+          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Nothing sent and form kept is the only reasonable way"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Trivial"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "Settled by the requirement, so review adds little"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    }
+  }
+}
