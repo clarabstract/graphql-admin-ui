@@ -780,11 +780,14 @@ screens:
           with the same `refersTo`. Nothing is guessed from a name:
           one that isn't tied, such as an amount to add, starts as
           filling-in says. Inside a tied value, fields match by name.
-          A link gives its ID, a list all its items, and an enum the
-          value of the same name. An input object that may be left out
-          is added when a value in it is tied. The current value comes
-          before a default, and one that is null shows as no value.
-          What the form shows is what is sent, changed or not.
+          A link gives its ID to a value of type `ID`, and to any
+          other its current value counts as not known. A list gives
+          all its items, and an enum the value of the same name. An
+          input object that may be left out is added when a value in
+          it is tied. The current value comes before a default, and
+          one that is null shows as no value. What the form shows is
+          what is sent, changed or not, and nothing checks whether the
+          record was changed by someone else since it was read.
         serves:
           - partly: framework-runtime:requirements.admin.actions-on-records
           - partly: framework-runtime:requirements.admin.no-unmeant-change
@@ -796,15 +799,20 @@ screens:
           value but the ID. An answer is used only when its `id` is
           the ID asked for, and so is the record they started from. A
           property the answer doesn't hold, or all of them when there
-          is no such query, it fails or it takes over 10 seconds,
-          comes from the record the person started from. An answer
-          that comes later than that is dropped. One that isn't there
-          either starts as filling-in says, and the form says that its
+          is no such query, it fails, its answer isn't used or it
+          takes over 10 seconds, comes from the record the person
+          started from. The form then says which values may be out of
+          date, with a way to read the record again. An answer that
+          comes later than the 10 seconds is dropped. A property
+          neither of them holds starts left out, or blank when it is
+          needed, never at its default, and the form says that its
           current value isn't known. When the query finds nothing, the
-          form says that there is no such record. Until the values are
-          there, the form can't be sent. A value the person has
-          entered or changed is never replaced, and another ID fills
-          the others again.
+          form says that there is no such record. While the record is
+          being read, the first time or again, the form can't be sent,
+          and what it then answers takes the place of every value the
+          person hasn't touched. A value the person has entered or
+          changed is never replaced. Another ID has its record read in
+          the same way.
         serves:
           - partly: framework-runtime:requirements.admin.actions-on-records
           - partly: framework-runtime:requirements.admin.no-unmeant-change

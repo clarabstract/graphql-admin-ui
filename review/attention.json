@@ -2196,13 +2196,13 @@
         "decided": {
           "value": "partly",
           "origin": "told",
-          "quote": "Yeah, form should be pre-populated with the values like any edit form ever made. And \"Yes\" to: each input optionally names the record field it prefills from, and unmapped inputs stay blank.",
+          "quote": "Yeah, form should be pre-populated with the values like any edit form ever made. And \"Yes\" to: each input optionally names the record field it prefills from, and unmapped inputs stay blank. On edits by someone else being overwritten: \"for the first pass on the admin UI, that's okay because it's probably just going to be me using it.\"",
           "date": "2026-12-23",
-          "why": "Pre-filling tied inputs is as said; first-field and nested matching and resending unchanged values are added"
+          "why": "Pre-filling tied inputs and not checking for other edits are as said; first-field and nested matching are added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Matching follows the author's path, and sending what the form shows is how edit forms work"
+          "why": "Matching follows the author's path, and the unchecked overwrite is accepted for this version"
         },
         "impact": {
           "value": "medium",
@@ -2224,15 +2224,15 @@
           "value": "partly",
           "origin": "built-on",
           "on": "ui.screens.mutation.rules.starts-as-the-record",
-          "why": "Where values come from, the time limit, unknown values and keeping entries are added"
+          "why": "Warning about values that may be out of date is as said; the source query, time limit, read-again and unknown values are added"
         },
         "uncertainty": {
-          "value": "medium",
-          "why": "When the read fails or is slow, values from the starting record are used unmarked; neither that nor the 10 seconds has a source"
+          "value": "low",
+          "why": "Out of date values are now flagged as decided; the 10 second limit and reading again are ordinary choices"
         },
         "impact": {
-          "value": "high",
-          "why": "Older values could be written back over newer ones"
+          "value": "medium",
+          "why": "The added query choice and limit are easy to change, and doubtful values are flagged"
         },
         "leverage": {
           "value": "high",
@@ -2240,9 +2240,9 @@
         }
       },
       "specialist": null,
-      "level": "review",
+      "level": "maybe",
       "route": "reviewer",
-      "step": 3
+      "step": 4
     }
   }
 }

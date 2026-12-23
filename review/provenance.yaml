@@ -337,13 +337,19 @@ ui.screens.mutation.rules.starts-as-the-record:
     form ever made.
     And "Yes" to: each input optionally names the record field it
     prefills from, and unmapped inputs stay blank.
+    On edits by someone else being overwritten: "for the first pass
+    on the admin UI, that's okay because it's probably just going to
+    be me using it."
   date: 2026-12-23
 ui.screens.mutation.rules.reads-the-record:
   origin: built-on
   on: ui.screens.mutation.rules.starts-as-the-record
   added: >
     where the current values come from, the 10 seconds, what shows
-    when one isn't known, and that nothing entered is replaced
+    when one isn't known, and that nothing entered is replaced.
+    Clara, 2026-12-23, said "yes, and you should" to a warning in
+    place of silently using values that may be out of date. The way
+    to read the record again is added to that
   specialist-review:
     specialist: security
     outcome: decided
