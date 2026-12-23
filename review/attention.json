@@ -1384,15 +1384,15 @@
         },
         "uncertainty": {
           "value": "low",
-          "why": "Only points at the mutation screen's rules"
+          "why": "Only points at the mutation screen's rules, the two control rules included"
         },
         "impact": {
           "value": "low",
-          "why": "Rated on those rules"
+          "why": "Changes nothing of its own"
         },
         "leverage": {
           "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "why": "Rated on the rules it points to"
         }
       },
       "specialist": null,
@@ -2237,6 +2237,56 @@
         "leverage": {
           "value": "high",
           "why": "Functionality and usability of the page are the reviewer's"
+        }
+      },
+      "specialist": null,
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.control-for-each-type": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this; the reviewer raised the subject without settling it"
+        },
+        "uncertainty": {
+          "value": "high",
+          "why": "Whether money gets its own control was asked about and is still unanswered; the text leaves it as separate fields"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Controls are easy to change, though a money control would need the description to say which types are money"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Usability of forms in React, which the reviewer raised"
+        }
+      },
+      "specialist": null,
+      "level": "review",
+      "route": "reviewer",
+      "step": 2
+    },
+    "ui.screens.mutation.rules.what-a-control-sends": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose this"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Null for a value from the record and left out otherwise follows what each means, and the form shows which and lets it be switched"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Left out and null change stored data differently, though the choice is shown and easy to revise"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Usability of forms, and what an emptied field does to data"
         }
       },
       "specialist": null,

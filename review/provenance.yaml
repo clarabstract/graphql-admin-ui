@@ -330,6 +330,20 @@ ui.screens.mutation.actions.switch-list-view:
   added: the same switch on lists in a mutation's outcome
 ui.screens.mutation.rules.filling-in:
   origin: own
+ui.screens.mutation.rules.control-for-each-type:
+  origin: own
+  added: >
+    Which control each type has, that decimals are never rounded,
+    that yes or no starts unchosen, that typing always works, and
+    that an amount with a currency shows as its separate fields.
+    Clara, 2026-12-23, asked for this without settling it: "one thing
+    that wasnt 100% clear is if typed values have type specific
+    inputs - e.g. numeric values get number inputs, currency gets a
+    special currency input, dates get a calendar etc etc." The
+    currency input isn't in it: nothing in the description says that
+    a type is money
+ui.screens.mutation.rules.what-a-control-sends:
+  origin: own
 ui.screens.mutation.rules.starts-as-the-record:
   origin: told
   quote: >

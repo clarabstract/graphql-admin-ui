@@ -588,8 +588,9 @@ screens:
           partly: framework-runtime:requirements.admin.forms-like-graphql
       filling-in:
         rule: >
-          The controls work as the mutation screen's rules filling-in
-          and checked-before-sending say.
+          The controls work as the mutation screen's rules filling-in,
+          control-for-each-type, what-a-control-sends and
+          checked-before-sending say.
         serves:
           partly: framework-runtime:requirements.admin.forms-like-graphql
       as-it-was-on-return:
@@ -769,6 +770,38 @@ screens:
           filled in already.
         serves:
           partly: framework-runtime:requirements.admin.forms-like-graphql
+      control-for-each-type:
+        rule: >
+          The type in the description decides the control. `Int`,
+          `Float` and `Decimal` have a number input, and a `Decimal`
+          keeps every digit as typed and is never rounded. `Date` has
+          a calendar, and `DateTime` a calendar and a time, to the
+          second or finer when the value is, with its offset beside
+          it. `Boolean` is a choice of yes and no, with neither
+          chosen unless a default or the record gives one. An enum is
+          a list to pick from, and an `ID` a box of one line. Any
+          other type is a text box that keeps line breaks, a large
+          one for a `String` tied to a `long-text` property. An
+          amount with a currency has a control for each of its
+          fields, like any input object. A date, a time or a number
+          can always be typed too. No control changes or drops what
+          was typed, except that a `Float` is sent as the nearest
+          number it can hold and an `ID` without white space around
+          it.
+        serves:
+          partly: framework-runtime:requirements.admin.forms-like-graphql
+      what-a-control-sends:
+        rule: >
+          A value from the record that the person leaves alone is
+          sent as it was read, a date and time as the same instant.
+          A time that happens twice when the clocks change asks which
+          one is meant, and one that doesn't happen isn't sent and
+          says so. When the person empties a control that isn't text,
+          a value that came from the record becomes null if it can
+          be, and any other is left out if it can be. The form shows
+          which, and they can still switch it as filling-in says.
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
       starts-as-the-record:
         rule: >
           Once the form holds the ID of the record the mutation acts
