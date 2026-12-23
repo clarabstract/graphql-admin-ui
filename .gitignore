@@ -10,3 +10,6 @@ review/*
 !review/attention.json
 !review/ticks.yaml
 findings/
+
+test-results/
+playwright-report/

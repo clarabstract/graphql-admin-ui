@@ -1,0 +1,48 @@
+# How the page is put together
+
+`spec/ui.yaml` says what the page does. This says where each part of it
+lives. A single React app, built by Vite into files a host serves under
+`/admin/` with a strict Content Security Policy: no inline script or
+style, no `eval` or `new Function`, no `data:` URL, no other origin but
+the issuer's.
+
+| Folder | Holds | React? |
+| --- | --- | --- |
+| `src/service` | The description's types, addresses, type references | no |
+| `src/session` | Signing in and out, the token, what's kept for the trip to the issuer, what tabs tell each other | no |
+| `src/calls` | Apollo Client, its one link, submissions with their tries | no |
+| `src/forms` | A form's value, how it starts, what it sends, what's wrong with it | model no, `controls/` yes |
+| `src/records` | Which values are records, their labels, states and offers, how a value reads | no |
+| `src/app` | The router, the screens and what is kept per visit | yes |
+
+Everything outside `src/app` and `src/forms/controls` is plain
+TypeScript with no DOM rendering, and takes its clock, storage, fetch
+and random source as arguments where a test needs to replace them.
+
+## State
+
+- **What comes from the service** goes through Apollo Client. The
+  description is a query too (`calls/description-query.ts`): the link
+  answers it from `/admin/description.json`. Query answers live in the
+  Apollo cache with normalising off, since an answer shows what the
+  service said then. A mutation's outcome is kept with its visit.
+- **A visit** is one history entry, by React Router's `location.key`. Its
+  form, last run or submission are kept in `useState` in the component
+  above the screens, never in `history.state`: the spec keeps values out
+  of the browser's history. A reload forgets them.
+- **The token** is in the session object's closure and nowhere else.
+- **Browser storage** holds only what `session/kept.ts` lists, and the
+  last list view chosen (`use-local-storage-state`).
+
+## Forms
+
+A `FormState` is a tree with the shape of the arguments. Each place in it
+is left out, null, blank (needed and not given yet) or has a value, and
+knows who gave it: nobody, the record or the person. Text is kept exactly
+as typed; turning it into what is sent happens in `toVariables`.
+
+## Submissions
+
+`calls/submission.ts` runs one submission: its tries, the waits, the 60
+seconds, late answers. It knows nothing of React and reports each change
+as a new `SubmissionState`.

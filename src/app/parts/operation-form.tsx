@@ -1,0 +1,80 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { OperationFormFields } from '../../forms/controls/index.ts';
+import type { FormProblem, FormState } from '../../forms/form-state.ts';
+import { argumentPlaces } from '../../forms/places.ts';
+import type { LabelReader } from '../../records/labels.ts';
+import { sameId } from '../../records/records-in-answer.ts';
+import { RecordName } from '../record/index.ts';
+import type { Visit } from '../visits/visit.ts';
+import { usePressOnce } from './use-press-once.ts';
+
+interface OperationFormProps {
+  readonly visit: Visit;
+  /** Whose labels show beside the IDs in it. */
+  readonly labels: LabelReader;
+  readonly notes?: readonly FormProblem[];
+  readonly disabled: boolean;
+  readonly onChange: (change: (form: FormState) => FormState) => void;
+  /** What one press can do, at most. */
+  readonly turn: string | number;
+  /** Says whether the press used the turn. */
+  readonly onPress: () => boolean;
+  /** The button and what else is below the fields. */
+  readonly children: ReactNode;
+}
+
+/** The arguments of an operation as a form, whose button does one thing. */
+export function OperationForm({ visit, labels, notes, disabled, onChange, turn, onPress, children }: OperationFormProps) {
+  const element = useRef<HTMLFormElement>(null);
+  const { context, startedFrom, refusals } = visit;
+  const press = usePressOnce(turn, onPress);
+  useFocusOnFirstProblem(element, refusals);
+  const labelFor = useCallback(
+    (entity: string, id: string) => {
+      const isIt = startedFrom?.entity === entity && sameId(startedFrom.id, id);
+      return <RecordName entity={entity} id={id} labels={labels} holding={isIt ? startedFrom : undefined} idIsBeside />;
+    },
+    [labels, startedFrom],
+  );
+  return (
+    <form
+      ref={element}
+      noValidate
+      autoComplete="off"
+      // Not `action`: React would then reset the form after each press, and
+      // a select or a radio that it controls goes back to how it was drawn first.
+      onSubmit={(event) => {
+        event.preventDefault();
+        press();
+      }}
+    >
+      {argumentPlaces(context).length === 0 ? (
+        <p className="no-arguments">It takes no arguments.</p>
+      ) : (
+        <OperationFormFields
+          context={context}
+          form={visit.form}
+          onChange={onChange}
+          problems={visit.problems}
+          notes={notes ?? []}
+          labelFor={labelFor}
+          disabled={disabled}
+        />
+      )}
+      {children}
+    </form>
+  );
+}
+
+function useFocusOnFirstProblem(form: { readonly current: HTMLFormElement | null }, refusals: number): void {
+  // What was wrong before the screen opened doesn't take the focus again.
+  const [before] = useState(refusals);
+  useEffect(() => {
+    if (refusals === before) return;
+    const field = form.current?.querySelector('.field-invalid');
+    const control =
+      field?.querySelector<HTMLElement>(':is(input, select, textarea)[aria-invalid="true"], [aria-invalid="true"] input') ??
+      field?.querySelector<HTMLElement>('input, select, textarea, button');
+    control?.focus();
+  }, [form, refusals, before]);
+}

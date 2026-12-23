@@ -1,0 +1,226 @@
+import { useEffect, useMemo, useRef } from 'react';
+import type { FormProblem } from '../../forms/form-state.ts';
+import { entryAt, recordIdIn } from '../../forms/record-id.ts';
+import { toVariables } from '../../forms/to-variables.ts';
+import { isTouched } from '../../forms/who-gave.ts';
+import { isDestructive } from '../../records/id-only.ts';
+import { ReturnedFields, type ListViews } from '../answer/index.ts';
+import { FormNotices } from '../parts/form-notices.tsx';
+import { OperationForm } from '../parts/operation-form.tsx';
+import { OperationHeading } from '../parts/operation-heading.tsx';
+import type { ActOnRecord } from '../record/index.ts';
+import { freshId } from '../visits/fresh-id.ts';
+import { withForm } from '../visits/start-visit.ts';
+import type { Filled, VisitActions } from '../visits/visit-actions.ts';
+import { isLocked, isUnsettled, type MutationVisit } from '../visits/visit.ts';
+import { ConfirmScreen } from './confirm-screen.tsx';
+import { EarlierSubmissions, Outcome } from './mutation-outcome.tsx';
+
+interface MutationScreenProps {
+  readonly visitKey: string;
+  readonly visit: MutationVisit;
+  readonly actions: VisitActions;
+  readonly listViews: ListViews;
+  readonly onAct: ActOnRecord;
+  /** The question whether to send that this history entry asks, if it does. */
+  readonly confirmId: string | null;
+  /** Adds the history entry that asks it. */
+  readonly onAsk: (confirmId: string) => void;
+  /** Leaves that entry for the form's. */
+  readonly onAnswered: () => void;
+}
+
+export function MutationScreen(props: MutationScreenProps) {
+  const { visitKey, visit, actions, confirmId, onAsk, onAnswered } = props;
+  const { opensConfirm, confirming } = visit;
+  const handle = visit.submission?.handle;
+
+  // Leaving the screen ends the page's own tries, going to the question
+  // and back doesn't.
+  useEffect(() => () => handle?.stopTrying(), [handle]);
+
+  function ask({ context, form, variables }: Filled): void {
+    const id = freshId();
+    actions.changeMutation(visitKey, (now) => ({ ...now, problems: [], opensConfirm: false, confirming: { id, context, form, variables } }));
+    onAsk(id);
+  }
+
+  useEffect(() => {
+    if (!opensConfirm) return;
+    const { context, form } = visit;
+    const sent = toVariables(context, form);
+    if ('variables' in sent) ask({ context, form, variables: sent.variables });
+    else actions.changeMutation(visitKey, (now) => ({ ...now, opensConfirm: false }));
+    // Once, as the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (opensConfirm) return null;
+  if (confirming && confirming.id === confirmId) {
+    return (
+      <ConfirmScreen
+        visit={visit}
+        confirming={confirming}
+        actions={actions}
+        onConfirm={() => {
+          actions.send(visitKey, confirming);
+          onAnswered();
+        }}
+        onCancel={() => {
+          actions.changeMutation(visitKey, (now) => ({ ...now, confirming: null, turn: now.turn + 1 }));
+          onAnswered();
+        }}
+      />
+    );
+  }
+  return <MutationForm {...props} onSend={(filled) => (isDestructive(filled.context.operation) ? ask(filled) : actions.send(visitKey, filled))} />;
+}
+
+function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: MutationScreenProps & { readonly onSend: (filled: Filled) => void }) {
+  const { submission, reading, gone, turn, toPutBack } = visit;
+  const locked = isLocked(visit);
+  // What was sent stays as it was sent, whatever the service says of the operation by now.
+  const shown = locked && submission ? { ...visit, context: submission.context, form: submission.form, problems: [] } : visit;
+  const { context, form } = shown;
+  const { description, operation } = context;
+  const labels = useMemo(() => actions.newLabels(description), [actions, description]);
+  const button = useRef<HTMLButtonElement>(null);
+
+  const recordId = locked ? null : recordIdIn(context, form);
+  const isToRead = recordId !== null && reading?.id !== recordId;
+  const isReading = isToRead || (!locked && reading?.is === 'reading');
+  useEffect(() => {
+    if (isToRead) actions.readRecord(visitKey, context, recordId);
+  }, [actions, visitKey, context, isToRead, recordId]);
+
+  // A control that had the focus loses it by being disabled.
+  useEffect(() => {
+    if (locked && document.activeElement === document.body) button.current?.focus();
+  }, [locked]);
+
+  const state = submission?.state;
+  const toForm = () =>
+    actions.changeMutation(visitKey, (now) => ({
+      ...now,
+      submission: null,
+      earlier: now.submission && isUnsettled(now.submission.state) ? [...now.earlier, now.submission] : now.earlier,
+      turn: now.turn + 1,
+    }));
+  const main = !locked ? 'Send' : state?.is === 'unknown' ? (state.canTryAgain ? 'Try again' : 'Change it') : state?.is === 'settled' ? 'Run it again' : 'Send';
+  const isIdle = state?.is === 'sending' || (!locked && (gone || isReading)) || (main === 'Try again' && gone);
+
+  function press(): boolean {
+    if (isIdle) return false;
+    if (main === 'Try again') submission?.handle?.tryAgain();
+    else if (locked) toForm();
+    else {
+      const sent = toVariables(context, form);
+      if ('problems' in sent) {
+        actions.changeMutation(visitKey, (now) => ({ ...now, problems: sent.problems, refusals: now.refusals + 1 }));
+        return false;
+      }
+      onSend({ context, form, variables: sent.variables });
+    }
+    return true;
+  }
+
+  const outcome = state?.is === 'settled' ? state.outcome : null;
+  const answer = outcome?.is === 'worked' || outcome?.is === 'declared-errors' ? outcome.value : undefined;
+  const from = answer !== undefined && submission ? submission : { context, labels };
+  return (
+    <>
+      <OperationHeading operation={operation} />
+      <FormNotices visit={visit} />
+      <div role="status">
+        <EarlierSubmissions visit={visit} />
+      </div>
+      {!locked && <RecordNotice visit={visit} isReading={isReading} onReadAgain={(id) => actions.readRecord(visitKey, context, id)} />}
+      <OperationForm
+        visit={shown}
+        labels={labels}
+        notes={locked ? [] : notesOf(visit)}
+        disabled={locked || toPutBack !== null}
+        onChange={(change) => actions.changeMutation(visitKey, (now) => withForm(now, change))}
+        turn={turn}
+        onPress={press}
+      >
+        <div className="buttons">
+          <button ref={button} type="submit" className="button button-main" aria-disabled={isIdle}>
+            {main}
+          </button>
+          {main === 'Try again' && (
+            <button type="button" className="button" onClick={toForm}>
+              Change it
+            </button>
+          )}
+        </div>
+      </OperationForm>
+      <div role="status">{submission && <Outcome submission={submission} />}</div>
+      <section className="comes-back" aria-labelledby="comes-back">
+        <h2 id="comes-back">{answer === undefined ? 'What comes back' : 'What came back'}</h2>
+        <ReturnedFields
+          operation={from.context.operation}
+          description={from.context.description}
+          answer={answer}
+          labels={from.labels}
+          listViews={listViews}
+          onAct={onAct}
+          shown={null}
+        />
+      </section>
+    </>
+  );
+}
+
+interface RecordNoticeProps {
+  readonly visit: MutationVisit;
+  readonly isReading: boolean;
+  readonly onReadAgain: (id: string) => void;
+}
+
+/** Whether the form holds the record's values as they are now. */
+function RecordNotice({ visit, isReading, onReadAgain }: RecordNoticeProps) {
+  const { reading } = visit;
+  const notes = notesOf(visit);
+  const isInDoubt = !isReading && reading !== null && (reading.is === 'not-found' || notes.length > 0);
+  return (
+    <>
+      <div role="status">
+        {isReading && <p className="is-running">Reading the record…</p>}
+        {isInDoubt && (
+          <p className="notice notice-warn">
+            {reading.is === 'not-found'
+              ? 'There is no such record.'
+              : `${reading.is === 'not-read' ? 'The record couldn’t be read just now.' : 'Not all of the record could be read.'} Some values below may be out of date or aren’t known. Each says so.`}
+          </p>
+        )}
+      </div>
+      {isInDoubt && (
+        <div className="buttons">
+          <button type="button" className="button" onClick={() => onReadAgain(reading.id)}>
+            Read the record again
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** What to know of each value the person has left alone. */
+function notesOf({ reading, form }: MutationVisit): readonly FormProblem[] {
+  if (!reading || reading.is === 'not-found' || reading.is === 'reading') return [];
+  const isLeftAlone = ({ path }: FormProblem) => {
+    const entry = entryAt(form, path);
+    return entry !== undefined && !isTouched(entry);
+  };
+  return [
+    ...reading.unknown.map((path) => ({
+      path,
+      message:
+        entryAt(form, path)?.is === 'left-out'
+          ? 'The record’s current value isn’t known. Left out, the service decides what becomes of it.'
+          : 'The record’s current value isn’t known.',
+    })),
+    ...reading.outOfDate.map((path) => ({ path, message: 'This may be out of date: it is from the answer you came from.' })),
+  ].filter(isLeftAlone);
+}

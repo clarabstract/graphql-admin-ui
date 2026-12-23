@@ -1,0 +1,29 @@
+/* Stand-ins for what the page's own stylesheet defines. */
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#1c2126, #e4e7ea);
+  --ink-soft: light-dark(#5b6570, #9aa5b0);
+  --ground: light-dark(#fff, #14181c);
+  --panel: light-dark(#f3f5f7, #1f252b);
+  --line: light-dark(#d5dbe1, #343d46);
+  --accent: light-dark(#0b5cad, #7db7f5);
+  --danger: light-dark(#b3261e, #f2938c);
+  --warn: light-dark(#8a5a00, #e0b050);
+  --good: light-dark(#1d6b3a, #7ccf98);
+  --mono: ui-monospace, Consolas, monospace;
+  --sans: system-ui, sans-serif;
+  --space: 0.25rem;
+  --radius: 3px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 1rem;
+  background: var(--ground);
+  color: var(--ink);
+  font: 0.95rem/1.5 var(--sans);
+}

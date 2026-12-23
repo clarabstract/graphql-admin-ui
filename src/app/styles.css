@@ -1,0 +1,648 @@
+:root {
+  color-scheme: light dark;
+  --ink: #1b2126;
+  --ink-soft: #57626d;
+  --ground: #fff;
+  --panel: #f2f4f6;
+  --line: #cfd6dc;
+  --accent: #0b5a9e;
+  --danger: #b0241c;
+  --warn: #7f5200;
+  --good: #1b6838;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+  --sans: system-ui, 'Segoe UI', sans-serif;
+  --space: 0.25rem;
+  --radius: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e2e6ea;
+    --ink-soft: #9ca7b2;
+    --ground: #15191d;
+    --panel: #20262c;
+    --line: #3a444d;
+    --accent: #82b9f3;
+    --danger: #f4958d;
+    --warn: #e2b45a;
+    --good: #80cf9b;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 0.9375rem/1.5 var(--sans);
+}
+
+main {
+  max-inline-size: 64rem;
+  padding: calc(var(--space) * 5) calc(var(--space) * 6) calc(var(--space) * 16);
+}
+
+h1,
+h2 {
+  margin: 0;
+  line-height: 1.3;
+}
+
+h1 {
+  font-size: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+h1:focus {
+  outline: none;
+}
+
+h2 {
+  font-size: 0.9375rem;
+}
+
+p {
+  margin-block: calc(var(--space) * 2);
+  max-inline-size: 42rem;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.93em;
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.15em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Controls */
+.button,
+.operation-form button,
+.calendar-popover button {
+  padding: var(--space) calc(var(--space) * 3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover,
+.operation-form button:hover {
+  border-color: var(--ink-soft);
+}
+
+.button-main {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--ground);
+  font-weight: 600;
+}
+
+.button-danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--ground);
+  font-weight: 600;
+}
+
+:is(.button, .operation-form button, .calendar-popover button):is(:disabled, [aria-disabled='true']) {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 2);
+  margin-block: calc(var(--space) * 4);
+}
+
+:is(input:not([type='radio'], [type='checkbox']), select, textarea) {
+  max-inline-size: 100%;
+  padding: var(--space) calc(var(--space) * 2);
+  border: 1px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+}
+
+:is(input, select, textarea):disabled {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  opacity: 1;
+}
+
+:is(input, select, textarea)[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+input:is([type='radio'], [type='checkbox']) {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.hidden-text {
+  -webkit-text-security: disc;
+}
+
+/* The bar above every screen */
+.account-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space) * 2) calc(var(--space) * 4);
+  padding: calc(var(--space) * 2) calc(var(--space) * 6);
+  border-block-end: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 0.875rem;
+}
+
+.service-name {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.service-name:hover {
+  text-decoration: underline;
+}
+
+.tenant {
+  color: var(--ink-soft);
+}
+
+.account-actions {
+  display: flex;
+  gap: calc(var(--space) * 2);
+  margin-inline-start: auto;
+}
+
+.tenant-list {
+  flex-basis: 100%;
+}
+
+.tenant-list ul,
+.tenants {
+  display: grid;
+  gap: calc(var(--space) * 2);
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Messages */
+.lead {
+  color: var(--ink);
+}
+
+.is-running {
+  color: var(--ink-soft);
+}
+
+.is-bad {
+  color: var(--danger);
+}
+
+.is-good {
+  color: var(--good);
+}
+
+.is-doubtful {
+  color: var(--warn);
+}
+
+.outcome {
+  padding-inline-start: calc(var(--space) * 3);
+  border-inline-start: 3px solid currentColor;
+  font-weight: 600;
+}
+
+.notice {
+  max-inline-size: 42rem;
+  margin-block: calc(var(--space) * 3);
+  padding: calc(var(--space) * 2) calc(var(--space) * 3);
+  border: 1px solid var(--line);
+  border-inline-start-width: 3px;
+  border-radius: var(--radius);
+}
+
+.notice-warn {
+  border-inline-start-color: var(--warn);
+}
+
+.notice > p {
+  margin: 0;
+}
+
+.notice ul {
+  margin: var(--space) 0 0;
+  padding-inline-start: calc(var(--space) * 5);
+}
+
+.tag-destroys {
+  color: var(--danger);
+}
+
+/* Start */
+.operations {
+  margin-block-start: calc(var(--space) * 7);
+}
+
+.operations ul {
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  margin: var(--space) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.operations li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: calc(var(--space) * 6);
+  padding-block: calc(var(--space) * 1.5);
+  border-block-start: 1px solid var(--line);
+}
+
+.operations li a {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+/* An operation: its name, what goes in it, then what comes back */
+.operation-kind {
+  margin: 0;
+  color: var(--ink-soft);
+  font: 0.875rem/1.5 var(--mono);
+}
+
+.operation-kind .tag-destroys {
+  font-family: var(--sans);
+}
+
+.operation-heading .lead {
+  margin-block-start: var(--space);
+}
+
+.no-arguments {
+  color: var(--ink-soft);
+}
+
+.operation-form {
+  margin-block-start: calc(var(--space) * 4);
+  padding-inline-start: calc(var(--space) * 4);
+  border-inline-start: 1px solid var(--line);
+}
+
+.comes-back {
+  margin-block-start: calc(var(--space) * 8);
+  padding-block-start: calc(var(--space) * 4);
+  border-block-start: 1px solid var(--line);
+}
+
+.comes-back > h2 {
+  margin-block-end: calc(var(--space) * 2);
+}
+
+/* The form */
+.operation-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* What is sent and the words for it share a line. The rest go below each other. */
+.operation-form .field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space) calc(var(--space) * 4);
+  margin-block-end: calc(var(--space) * 5);
+}
+
+.operation-form .field:last-child {
+  margin-block-end: 0;
+}
+
+.field > * {
+  grid-column: 1 / -1;
+  order: 2;
+}
+
+.field > :is(.field-heading, .field-description, .field-default) {
+  order: 0;
+}
+
+.field > .presence {
+  grid-column: 1;
+  order: 1;
+}
+
+.field > .presence ~ .field-state {
+  grid-column: 2;
+  order: 1;
+}
+
+.field-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: calc(var(--space) * 2);
+  padding: 0;
+}
+
+.field-name {
+  font-family: var(--mono);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+:is(.field-type, .field-need, .field-default, .field-state, .id-label, .enum-description, .date-time-offset) {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.operation-form :is(.field-description, .field-default, .field-state, .field-note, .field-problem, .enum-description) {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.field-note {
+  color: var(--warn);
+}
+
+:is(.field-problem, .form-problems) {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.field-is-left-out > .field-heading .field-name {
+  font-weight: 400;
+}
+
+.presence,
+.boolean-control,
+.object-one-of {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space) calc(var(--space) * 4);
+}
+
+:is(.presence-choice, .boolean-choice, .date-time-choice) {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space) * 1.5);
+  font-size: 0.875rem;
+}
+
+:is(.id-control, .number-control, .date-control, .date-time-control, .enum-control) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space) * 2);
+}
+
+.enum-description {
+  flex-basis: 100%;
+}
+
+:is(.id-input, .number-input, .date-input, .time-input) {
+  font-family: var(--mono);
+}
+
+.id-input {
+  inline-size: 26rem;
+}
+
+.operation-form .text-control {
+  max-inline-size: 42rem;
+  /* As tall as what is in it. */
+  field-sizing: content;
+}
+
+.operation-form .text-control-long {
+  min-block-size: 5rem;
+}
+
+.operation-form .field-is-left-out > .text-control-long {
+  min-block-size: 0;
+}
+
+.operation-form .field-empty {
+  justify-self: start;
+  padding-block: 0;
+  font-size: 0.85rem;
+}
+
+.object-control {
+  padding-inline-start: calc(var(--space) * 4);
+  border-inline-start: 1px solid var(--line);
+}
+
+.list-items {
+  display: grid;
+  gap: calc(var(--space) * 3);
+  margin: var(--space) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list-item {
+  padding: calc(var(--space) * 2) calc(var(--space) * 3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.list-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+  margin-block-start: calc(var(--space) * 2);
+}
+
+.operation-form :is(.list-item-actions button, .boolean-clear, .number-step, .calendar-button) {
+  padding-inline: calc(var(--space) * 2);
+  font-size: 0.85rem;
+}
+
+.calendar-popover {
+  padding: calc(var(--space) * 3);
+  border: 1px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.rdp-root {
+  --rdp-accent-color: var(--accent);
+  --rdp-accent-background-color: var(--panel);
+  --rdp-day-height: 2.25rem;
+  --rdp-day-width: 2.25rem;
+  --rdp-day_button-height: 2.125rem;
+  --rdp-day_button-width: 2.125rem;
+}
+
+.calendar-popover .rdp-root button {
+  padding: 0;
+  border-color: transparent;
+}
+
+.calendar-popover .rdp-selected button {
+  border-color: var(--accent);
+}
+
+/* On a narrow screen a field's name isn't cut into letters. */
+.record-link dt {
+  flex-shrink: 0;
+}
+
+/* More pages */
+.more {
+  margin-block-start: calc(var(--space) * 3);
+}
+
+/* The question whether to send */
+.confirm > section {
+  margin-block: calc(var(--space) * 5);
+}
+
+.confirm-record {
+  margin-block: var(--space);
+}
+
+.record-kind {
+  color: var(--ink-soft);
+}
+
+.sent-values {
+  margin: var(--space) 0 0;
+  padding-inline-start: calc(var(--space) * 3);
+  border-inline-start: 1px solid var(--line);
+}
+
+.sent-values > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 calc(var(--space) * 4);
+  margin-block-end: var(--space);
+}
+
+.sent-values dt {
+  color: var(--ink-soft);
+}
+
+.sent-values dd {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.sent-values ol {
+  margin: 0;
+  padding-inline-start: calc(var(--space) * 6);
+}
+
+dialog {
+  max-inline-size: min(30rem, calc(100vw - 2rem));
+  padding: calc(var(--space) * 5);
+  border: 1px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+dialog .buttons {
+  justify-content: end;
+  margin-block-end: 0;
+}
+
+/* Sign-in */
+.sign-in {
+  max-inline-size: 30rem;
+  margin-inline: auto;
+  padding-block-start: 12vh;
+}
+
+.sign-in > * + * {
+  margin-block-start: calc(var(--space) * 4);
+}
+
+.paste-token {
+  display: grid;
+  gap: var(--space);
+  justify-items: start;
+}
+
+.paste-token label {
+  font-weight: 600;
+}
+
+.paste-token input {
+  inline-size: 100%;
+}
+
+.paste-token .button {
+  margin-block-start: calc(var(--space) * 2);
+}
+
+@media (max-width: 40rem) {
+  main {
+    padding-inline: calc(var(--space) * 4);
+  }
+
+  .account-bar {
+    padding-inline: calc(var(--space) * 4);
+  }
+
+  .operations ul,
+  .operations li {
+    display: block;
+  }
+
+  .operations li > span {
+    display: block;
+  }
+
+  .operation-form {
+    padding-inline-start: calc(var(--space) * 3);
+  }
+
+  /* No room for both. */
+  .field > .presence,
+  .field > .presence ~ .field-state {
+    grid-column: 1 / -1;
+  }
+
+  .object-control {
+    padding-inline-start: calc(var(--space) * 2.5);
+  }
+
+  /* Smaller, and a phone zooms in on the control. */
+  :is(input:not([type='radio'], [type='checkbox']), select, textarea) {
+    font-size: 1rem;
+  }
+}
