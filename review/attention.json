@@ -2249,11 +2249,11 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this; the reviewer raised the subject without settling it"
+          "why": "The writing agent chose the controls; the reviewer agreed only to leave a money control out until a service uses money"
         },
         "uncertainty": {
-          "value": "high",
-          "why": "Whether money gets its own control was asked about and is still unanswered; the text leaves it as separate fields"
+          "value": "low",
+          "why": "The money control is now settled as left out for now, and the other controls are the usual ones for their types"
         },
         "impact": {
           "value": "medium",
@@ -2265,9 +2265,9 @@
         }
       },
       "specialist": null,
-      "level": "review",
+      "level": "maybe",
       "route": "reviewer",
-      "step": 2
+      "step": 4
     },
     "ui.screens.mutation.rules.what-a-control-sends": {
       "factors": {

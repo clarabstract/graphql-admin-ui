@@ -341,7 +341,9 @@ ui.screens.mutation.rules.control-for-each-type:
     inputs - e.g. numeric values get number inputs, currency gets a
     special currency input, dates get a calendar etc etc." The
     currency input isn't in it: nothing in the description says that
-    a type is money
+    a type is money. Asked whether to leave it out until a service
+    first uses money, she said on 2026-12-23: "sure yeah make sure we
+    remember"
 ui.screens.mutation.rules.what-a-control-sends:
   origin: own
 ui.screens.mutation.rules.starts-as-the-record:
