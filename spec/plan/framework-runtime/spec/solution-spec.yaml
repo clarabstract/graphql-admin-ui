@@ -1,0 +1,67 @@
+format: https://github.com/clarabstract/solution-planner/blob/v0.3/references/solution-spec-format.md
+solution: framework-runtime
+
+components:
+  graphql-admin-ui:
+    kind: ui
+    action: build
+    purpose: >
+      Lets a signed-in person run a service's operations by hand
+    owns:
+      - a screen for each query, with its arguments and results
+      - a form for each mutation
+      - giving each of them the structure of the GraphQL it runs
+      - filling in a record's label, a linked record's included
+      - offering an operation on the record it acts on, filled in
+      - asking before an operation that destroys
+      - one idempotency key per submission, kept for its retries
+      - showing why a call was refused, and keeping what was typed
+      - signing the person in and out, and back in without asking when
+        the issuer allows it, but never by itself after they signed
+        out
+      - keeping the token in the page's memory and nowhere else
+      - showing stored values as plain text
+      - picking the tenant when the token lists several
+      - taking a token by hand in place of sign-in, in development and
+        test mode only
+    does-not:
+      - decide what a caller may do
+      - hold anything about one service in its files
+      - take code or layout written for one service
+      - fill in a query, search or edit the service doesn't declare
+    requirements:
+      - requirements.admin.generated-from-contract
+      - requirements.admin.actions-on-records
+      - requirements.admin.records-by-label
+      - requirements.admin.forms-like-graphql
+      - requirements.admin.no-unmeant-change
+      - requirements.admin.sign-in-not-borrowed
+      - requirements.deploy.stays-signed-in
+    why-separate: >
+      A different rate of change: it is a React app that changes with
+      how people use it, and it never decides what a caller may be
+      told
+
+connections:
+  host-provides-page:
+    from: components.service-surfaces-host
+    to: components.graphql-admin-ui
+    uses: [the page's built files]
+    contract-owner: components.graphql-admin-ui
+  page-reads-description:
+    from: components.graphql-admin-ui
+    to: components.admin-ui-surface
+    uses:
+      - where and how to sign in
+      - the description of the service
+    contract-owner: components.admin-ui-surface
+  page-runs-operations:
+    from: components.graphql-admin-ui
+    to: components.graphql-surface
+    uses: [run a registered document by its ID]
+    contract-owner: components.graphql-surface
+  page-signs-in:
+    from: components.graphql-admin-ui
+    to: components.auth0
+    uses: [sign a person in and get a token for the service]
+    contract-owner: components.auth0

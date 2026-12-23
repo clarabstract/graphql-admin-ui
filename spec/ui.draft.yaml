@@ -1,0 +1,801 @@
+format: https://github.com/clarabstract/spec-component/blob/v0.4/references/ui.md
+title: Admin
+description: >
+  One service's admin page, where a signed-in person runs its
+  operations by hand. Everything on it about the service comes from
+  the service's description, so it is the same page for every
+  service. Below, "the description" is the `AdminDescription` at
+  `ADMIN_UI_PATHS.description`, how to sign in is the
+  `SignInDetails` at `ADMIN_UI_PATHS.signIn`, and "the issuer" is
+  the one they name. An operation runs as the description says,
+  with a POST to `/graphql`.
+everywhere:
+  signed-in-only:
+    rule: >
+      Without a sign-in, every address of the page shows the sign-in
+      screen and nothing about the service.
+    serves:
+      partly: framework-runtime:requirements.admin.sign-in-not-borrowed
+  signs-in-by-itself:
+    rule: >
+      Opening or reloading any address without a sign-in sends the
+      tab to the issuer without asking first. Where the issuer still
+      knows the person, they are back at that address, signed in,
+      without doing anything, and going back leads to the screen
+      they had before. Otherwise the issuer asks them to sign in.
+      The page shows the sign-in screen instead after they signed
+      out, and where a token may be pasted in. It does so too after
+      a sign-in in this tab that failed, or whose token the service
+      refused within a minute of the issuer giving it. That holds in
+      this tab, through reloads, until they ask to sign in.
+    serves:
+      partly: framework-runtime:requirements.deploy.stays-signed-in
+  signed-out-stays-out:
+    rule: >
+      Signing out holds for every tab the page is open in, and for
+      tabs opened later, also after the browser was closed. In each,
+      everything of the service is gone from the screen, going back
+      doesn't bring it back, and the page doesn't sign in again
+      until someone asks it to on the sign-in screen. A sign-in
+      begun in any tab before the sign-out is dropped when it comes
+      back.
+    serves:
+      partly: framework-runtime:requirements.admin.sign-in-not-borrowed
+  comes-back-from-sign-in:
+    rule: >
+      A sign-in the page started brings the person back to the
+      address they were at. An answer from the issuer that this tab
+      didn't ask for is dropped and shows nothing of what it says.
+      What the issuer adds to the address is gone from it, and from
+      the browser's history, before anything else happens. What the
+      page keeps to finish a sign-in is in that tab alone, is used
+      once, and is gone when the tab is back. The issuer is told
+      nothing of the address they were at.
+    serves:
+      partly: framework-runtime:requirements.admin.sign-in-not-borrowed
+  sign-in-ends-midway:
+    rule: >
+      When the service answers UNAUTHENTICATED, or 401 for the
+      description, the person signs in again, by itself where
+      signs-in-by-itself allows it. Back at the same screen, the
+      form is as they had filled it in. A query then runs again. A
+      mutation isn't sent, and the screen says that it wasn't. One
+      whose outcome wasn't known still shows its unknown-outcome
+      state and is still the same submission. All of this comes back
+      only once the service has accepted the new token, in the same
+      tenant, and only to the same person: the new token has the
+      issuer and subject of the last one the service accepted. It is
+      dropped for anyone else, and when either can't be read.
+    serves:
+      - partly: framework-runtime:requirements.admin.no-unmeant-change
+      - partly: framework-runtime:requirements.deploy.stays-signed-in
+  token-in-memory-only:
+    rule: >
+      The token is held only by the open page, and no tab hands it
+      to another. It is never in the address, the browser's history,
+      its storage or its console, and never readable on the screen,
+      the box it is pasted into included. The browser isn't offered
+      it to remember. It is sent only to the service's own origin,
+      as a bearer token.
+    serves:
+      partly: framework-runtime:requirements.admin.sign-in-not-borrowed
+  leaves-nothing-behind:
+    rule: >
+      Nothing typed in a form, no value of a record and no filled
+      label is in an address, the browser's history, a tab's title,
+      the browser's storage or its console, and the browser isn't
+      offered it to remember. None of it is sent anywhere but to the
+      service, in the call it belongs to. Two things are let
+      through. An address can hold a record's ID and a tenant's.
+      What sign-in-ends-midway brings back is stored while the
+      person is at the issuer: the typed values, the submission's
+      key, and the issuer, subject and tenant. No label is stored,
+      and nothing the service answered. Only that tab can get it
+      back. It is removed as soon as the page opens in that tab
+      again, whoever is back, and when they sign out in any tab,
+      also for a tab still at the issuer. After 15 minutes it isn't
+      brought back, and it is removed the next time the page is open
+      in the browser.
+    serves:
+      partly: framework-runtime:requirements.admin.sign-in-not-borrowed
+  stored-text-is-text:
+    rule: >
+      Every value and every filled label shows as the plain text it
+      is, with a value's line breaks kept. Markup in it isn't
+      followed, an address in it isn't a link, and characters in it
+      that turn the writing direction change nothing outside it. The
+      words of the service's author, such as a description, and the
+      service's messages are treated the same.
+    serves:
+      partly: framework-runtime:requirements.admin.sign-in-not-borrowed
+  values-as-shown:
+    rule: >
+      A date and time is in the browser's time zone with its offset
+      beside it, and every other value is as the service sent it.
+      In an answer and when asking to confirm, no value, an empty
+      text and an empty list can be told apart. In a label a value
+      is written the same way, but the entity spec format says how
+      empty ones and white space read there.
+    serves:
+      partly: framework-runtime:requirements.admin.records-by-label
+  records-by-label:
+    rule: >
+      A record is called by its entity's label, filled in as the
+      entity spec format says, wherever it shows: in an answer,
+      where another record links to it, by an ID in a form that
+      refers to its entity, and when asking to confirm. The label is
+      filled from the answer the record is in when that holds every
+      property in it. Otherwise it comes from the entity's
+      `findById` query, asked once for each record in an answer, and
+      a link inside a label is filled the same way. The ID shows
+      until the label is there. It stays, without a word on why,
+      when there is no such query, the query fails or finds nothing,
+      it answers with another record's ID, or the label is empty. A
+      label never hides which record it is: the ID can always be
+      read too.
+    serves:
+      partly: framework-runtime:requirements.admin.records-by-label
+  offers-on-records:
+    rule: >
+      Each record in an answer, one that is only linked to included,
+      offers every operation whose `actsOn` is its entity, in the
+      schema's order, apart from the query being shown for that same
+      record. An operation with `allowedIn` is offered only when the
+      record is in one of its states in every lifecycle listed. When
+      one of those states can't be read, the record says that its
+      state is unknown and names the operations held back for it.
+      When the state is known and doesn't allow an operation,
+      nothing is said of it. States are read as the description says
+      to.
+    serves:
+      partly: framework-runtime:requirements.admin.actions-on-records
+  only-what-is-offered:
+    rule: >
+      The page has only the operations in the description. An address
+      that names any other operation, or that leads nowhere, shows
+      that there is nothing for this person there, the same whether
+      or not the service has it, with a way to the start screen.
+    serves:
+      partly: framework-runtime:requirements.admin.generated-from-contract
+  follows-the-service:
+    rule: >
+      The description is read again whenever the page is opened or
+      reloaded, someone signs in, or the tenant changes, and when a
+      call is answered with BAD_USER_INPUT or FORBIDDEN. When the
+      operation on the screen has changed since, its form follows
+      and keeps what was typed where that still fits, with a message
+      that the service has changed. When it is gone, the screen says
+      so, as only-what-is-offered does.
+    serves:
+      partly: framework-runtime:requirements.admin.generated-from-contract
+  one-tenant-at-a-time:
+    rule: >
+      Every screen shows the ID of the tenant it is in, everything
+      on it is of that tenant, and every call names it. Each address
+      has that ID as `tenant`, so a reload, a bookmark or a new tab
+      opens in the same one. An address without it opens in the
+      token's default, and gets it. What isn't a tenant's ID counts
+      as none.
+    serves:
+      partly: framework-runtime:requirements.admin.generated-from-contract
+  description-refused:
+    rule: >
+      Whichever screen reads the description, a refusal shows in
+      place of the screen. A 401 is as sign-in-ends-midway says.
+      When the answer lists tenants to choose from, the
+      choose-tenant screen shows. Any other refusal shows the
+      service's message, a way to sign out, and, when the address
+      names a tenant, a way to the start screen without it.
+    serves:
+      partly: framework-runtime:requirements.admin.generated-from-contract
+  account-on-every-screen:
+    rule: >
+      Signing out, and changing the tenant when there are several,
+      can be done from every screen but sign-in, as the start
+      screen's actions sign-out and change-tenant say. On the
+      choose-tenant screen only signing out can.
+    serves:
+      partly: framework-runtime:requirements.admin.sign-in-not-borrowed
+screens:
+  sign-in:
+    opened-by: screens.start.actions.sign-out
+    description: >
+      Where someone without a sign-in is, in place of the screen at
+      the address they opened. It says why they are there when they
+      signed out, when signing in failed, or when the service
+      refused their token.
+    serves:
+      partly: framework-runtime:requirements.admin.sign-in-not-borrowed
+    shows:
+      ways-in:
+        what: >
+          A way to sign in with the issuer, when the service names
+          one, and a box to paste a token in, only when the service
+          says a token may be given by hand. Both show when both are
+          there.
+        from: contracts.admin-ui-surface
+        serves:
+          partly: framework-runtime:requirements.admin.sign-in-not-borrowed
+    states:
+      loading:
+        when: how to sign in hasn't arrived
+        shows: that the page is loading
+      error:
+        when: how to sign in can't be fetched
+        shows: that it couldn't be loaded, and a way to try again
+      leaving:
+        when: the tab is on its way to the issuer or just back
+        shows: that they are being signed in
+      ended:
+        when: >
+          the sign-in ended while they were using the page, and the
+          page doesn't sign in by itself
+        shows: >
+          that they have to sign in again to go on, and the ways to
+          sign in
+      failed:
+        when: >
+          the issuer sent the tab back with an error, the token
+          couldn't be fetched, or the issuer's discovery document
+          couldn't be, or isn't as `SignInDetails` requires
+        shows: >
+          that signing in didn't work, in the page's own words and
+          none of the issuer's, and the ways to sign in
+      signed-out:
+        when: they signed out
+        shows: >
+          that they are signed out, and the ways to sign in. Unless
+          the tab came back from the issuer's own sign-out, it says
+          that the issuer may still know them in this browser.
+      token-refused:
+        when: >
+          the service refused a pasted token, or one from the issuer
+          within a minute of getting it
+        shows: >
+          that the service didn't accept it, with the service's
+          message, and the ways to sign in
+    actions:
+      sign-in:
+        does: >
+          The person asks to sign in. The whole tab goes to the
+          issuer, as `SignInDetails` says. After a sign-out that
+          isn't known to be done at the issuer, the next sign-in
+          asks the issuer to have them sign in afresh.
+        calls: contracts.admin-ui-surface
+        then: >
+          They are back at the address they were at. When their
+          token lists several tenants and no default, they choose
+          one first.
+        goes-to:
+          - screens.start
+          - screens.query
+          - screens.mutation
+          - screens.choose-tenant
+        fails:
+          otherwise: The sign-in screen shows its failed state.
+        serves:
+          partly: framework-runtime:requirements.deploy.stays-signed-in
+      paste-token:
+        does: >
+          The person pastes a token in and uses it. Not offered
+          unless the service says a token may be given by hand.
+        calls: contracts.admin-ui-surface
+        then: >
+          As when signing in. A reload forgets the token, and they
+          paste one again.
+        goes-to:
+          - screens.start
+          - screens.query
+          - screens.mutation
+          - screens.choose-tenant
+        fails:
+          UNAUTHENTICATED: >
+            The screen shows its token-refused state, and the box is
+            empty.
+          otherwise: >
+            A message that the service couldn't check the token, and
+            a way to try again with the same one, still not
+            readable. A refusal is as description-refused says.
+        serves:
+          partly: framework-runtime:requirements.admin.sign-in-not-borrowed
+  choose-tenant:
+    opened-by:
+      - screens.sign-in.actions.sign-in
+      - screens.sign-in.actions.paste-token
+    description: >
+      Where someone is when the address names no tenant and the
+      service can't tell which one they want. It shows in place of
+      the screen at the address they opened, however they signed in.
+    serves:
+      partly: framework-runtime:requirements.admin.generated-from-contract
+    shows:
+      tenants:
+        what: >
+          The ID of each tenant the token lists, in the order given.
+          None is chosen for them, even when there is only one.
+        from: contracts.admin-ui-surface
+        serves:
+          partly: framework-runtime:requirements.admin.generated-from-contract
+    states:
+      loading:
+        when: the service hasn't answered for the tenant chosen
+        shows: which one was chosen, and that it is loading
+      error:
+        when: the service can't be reached or fails
+        shows: >
+          the tenants, that the one chosen couldn't be loaded, and a
+          way to try again
+    actions:
+      choose:
+        does: The person chooses a tenant.
+        calls: contracts.admin-ui-surface
+        then: >
+          The screen at the address they opened shows, in that tenant.
+        goes-to:
+          - screens.start
+          - screens.query
+          - screens.mutation
+        fails:
+          UNAUTHENTICATED: As sign-in-ends-midway says.
+          otherwise: >
+            The screen shows its error state. A refusal is as
+            description-refused says.
+        serves:
+          partly: framework-runtime:requirements.admin.generated-from-contract
+  start:
+    url: /admin/?tenant=<id>
+    description: >
+      What the service is, and every operation this person can run.
+      `/admin` is the same screen. `tenant` is as
+      one-tenant-at-a-time says.
+    serves:
+      partly: framework-runtime:requirements.admin.generated-from-contract
+    shows:
+      service:
+        what: The service's name, and what it says it is for.
+        from: contracts.admin-ui-surface
+        serves:
+          partly: framework-runtime:requirements.admin.generated-from-contract
+      operations:
+        what: >
+          Each operation of the description by its name, with its
+          description: the queries, then the mutations, in the
+          schema's order. One that destroys says so.
+        from: contracts.admin-ui-surface
+        serves:
+          partly: framework-runtime:requirements.admin.generated-from-contract
+    states:
+      loading:
+        when: the description hasn't arrived
+        shows: that the service is loading
+      error:
+        when: the service can't be reached or fails
+        shows: >
+          that it couldn't be loaded, and a way to try again. They
+          don't sign in again for it.
+      not-allowed:
+        when: the service refuses to describe itself to the person
+        shows: what description-refused says
+      empty:
+        when: the description has no operations
+        shows: >
+          the service, and that there is nothing they can run in
+          this tenant
+    actions:
+      open-query:
+        does: The person opens a query.
+        then: Its screen opens with an empty form.
+        goes-to: screens.query
+        serves:
+          partly: framework-runtime:requirements.admin.generated-from-contract
+      open-mutation:
+        does: The person opens a mutation.
+        then: Its screen opens with an empty form.
+        goes-to: screens.mutation
+        serves:
+          partly: framework-runtime:requirements.admin.generated-from-contract
+      change-tenant:
+        does: >
+          The person picks another of the tenants the description
+          lists. Not offered when it lists one.
+        calls: contracts.admin-ui-surface
+        then: >
+          The start screen shows for that tenant. Going back leads
+          to the screens of the one before, still in that one.
+        goes-to: screens.start
+        fails:
+          UNAUTHENTICATED: As sign-in-ends-midway says.
+          otherwise: >
+            The start screen shows its error state for the new
+            tenant. A refusal is as description-refused says.
+        serves:
+          partly: framework-runtime:requirements.admin.generated-from-contract
+      sign-out:
+        does: >
+          The person signs out. When a mutation is being sent or its
+          outcome is unknown, in any tab the page is open in, they
+          are told so and asked first.
+        calls: contracts.admin-ui-surface
+        then: >
+          The page has let go of the token, and of everything it
+          showed or kept, in every tab, before anything else
+          happens. Then the tab goes to the `end_session_endpoint`
+          of the issuer's discovery document, read and checked as
+          for signing in, when it has one on the issuer's own
+          origin. It sends the app's client ID, the return address
+          and a fresh `state`, and nothing else. The issuer may ask
+          them to confirm. Signing out there counts as done only
+          when the tab is back with that `state`.
+        goes-to: screens.sign-in
+        fails:
+          otherwise: >
+            They are signed out of the page all the same. When the
+            discovery document can't be fetched, isn't as
+            `SignInDetails` requires or has no such endpoint, or the
+            tab doesn't come back from the issuer, the sign-in
+            screen says that the issuer may still know them in this
+            browser.
+        serves:
+          partly: framework-runtime:requirements.admin.sign-in-not-borrowed
+  query:
+    url: /admin/queries/:query?tenant=<id>&record=<id>
+    description: >
+      One query, with its arguments and its answer. `:query` is its
+      name. With `record`, the ID is filled in where the query's
+      `actsOn` says it goes. A `record` that isn't an ID, or that
+      the query has no place for, is left out. `tenant` is as
+      one-tenant-at-a-time says.
+    serves:
+      partly: framework-runtime:requirements.admin.generated-from-contract
+    shows:
+      form:
+        what: >
+          The query as the schema has it: its name and description,
+          inside it each argument, inside an argument of an input
+          type each of its fields, as deep as they go, and then the
+          fields that come back, nested the same way. Names and
+          order are the schema's. Each value has a control for its
+          type, with the type's name beside it where the control
+          alone doesn't tell, its description, and whether it is
+          required. None of GraphQL's punctuation shows.
+        from: contracts.admin-ui-surface
+        serves:
+          partly: framework-runtime:requirements.admin.forms-like-graphql
+      answer:
+        what: >
+          What the query answered, each value at its field among the
+          fields that come back, and each record as the rules for
+          every screen say. The items of a list are in the order
+          they came.
+        from: contracts.graphql-surface
+        serves:
+          - partly: framework-runtime:requirements.admin.generated-from-contract
+          - partly: framework-runtime:requirements.admin.forms-like-graphql
+    states:
+      loading:
+        when: the description hasn't arrived
+        shows: that the service is loading
+      error:
+        when: the description can't be fetched
+        shows: as on the start screen
+      waiting:
+        when: the query was run and hasn't answered
+        shows: >
+          the form as filled in, that it is running, and no earlier
+          answer
+      not-found:
+        when: a query for one record answers with none
+        shows: that no such record was found
+      empty:
+        when: a list in the answer has no items
+        shows: that there are none
+    actions:
+      run:
+        does: >
+          The person fills the arguments in and runs the query. One
+          that needs no value, or whose needed values are all filled
+          in from the address, runs by itself when it is opened.
+        calls: contracts.graphql-surface
+        then: >
+          The answer shows, and the form stays as filled in. When
+          they ran it again meanwhile, only the last run's answer
+          shows.
+        fails:
+          BAD_USER_INPUT: >
+            The form stays as filled in, with the service's message.
+          FORBIDDEN: >
+            The form stays as filled in, with the service's message
+            that they may not run it.
+          UNAUTHENTICATED: As sign-in-ends-midway says.
+          otherwise: >
+            The form stays as filled in, with a message that the
+            query failed or the service couldn't be reached, and a
+            way to try again.
+        serves:
+          partly: framework-runtime:requirements.admin.generated-from-contract
+      next-page:
+        does: >
+          The person asks for more. Offered when the query is a list
+          query as the operation spec format has it, with a next
+          page: it takes `after: Cursor`, and what it returns has a
+          list `items` and a `next` of type `Cursor` with a value.
+        calls: contracts.graphql-surface
+        then: >
+          The query runs with the arguments the answer was got with,
+          whatever the form says by now, and that value as `after`.
+          Its items are added after the ones already there.
+        fails:
+          UNAUTHENTICATED: >
+            As sign-in-ends-midway says, from the first page.
+          otherwise: >
+            The items already there stay, with a message that no
+            more could be loaded, and a way to try again.
+        serves:
+          partly: framework-runtime:requirements.admin.generated-from-contract
+      act-on-record:
+        does: >
+          The person picks an operation offered on a record in the
+          answer.
+        then: >
+          The operation's screen opens with the record's ID filled
+          in and its label beside it. Nothing else is filled in, and
+          a mutation isn't sent.
+        goes-to:
+          - screens.query
+          - screens.mutation
+        serves:
+          partly: framework-runtime:requirements.admin.actions-on-records
+    rules:
+      filling-in:
+        rule: >
+          The controls work as the mutation screen's rules filling-in
+          and checked-before-sending say.
+        serves:
+          partly: framework-runtime:requirements.admin.forms-like-graphql
+      as-it-was-on-return:
+        rule: >
+          Going back to a query within the page shows it with the
+          arguments it had, and its answer if nothing was sent that
+          could have changed something. Otherwise it runs again from
+          its first page. After a reload only what the address holds
+          is filled in.
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
+  mutation:
+    url: /admin/mutations/:mutation?tenant=<id>&record=<id>
+    description: >
+      One mutation, with its form and what came of it. `:mutation`
+      is its name. `tenant` and
+      `record` are as on the query screen. Opening an
+      address never sends anything.
+    serves:
+      partly: framework-runtime:requirements.admin.generated-from-contract
+    shows:
+      form:
+        what: >
+          The mutation as the schema has it, as the query screen's
+          form is. One that destroys says so. An `idempotencyKey`
+          argument isn't shown, because the page fills it in.
+        from: contracts.admin-ui-surface
+        serves:
+          partly: framework-runtime:requirements.admin.forms-like-graphql
+      outcome:
+        what: >
+          What came of the last submission: that it worked, with
+          each value at its field among the fields that come back,
+          or that it was refused, with each declared error's type
+          name, message and other fields. Records show as the rules
+          for every screen say. A change shows only once the service
+          has answered that it happened.
+        from: contracts.graphql-surface
+        serves:
+          - partly: framework-runtime:requirements.admin.no-unmeant-change
+          - partly: framework-runtime:requirements.admin.forms-like-graphql
+    states:
+      loading:
+        when: the description hasn't arrived
+        shows: that the service is loading
+      error:
+        when: the description can't be fetched
+        shows: as on the start screen
+      sending:
+        when: it was sent and hasn't been answered
+        shows: >
+          the values that were sent, which can't be changed or sent
+          again meanwhile, and that it is running
+      unknown-outcome:
+        when: >
+          no answer came within 60 seconds, the connection broke, or
+          the answer was INTERNAL_SERVER_ERROR or none of the
+          service's own
+        shows: >
+          that it isn't known whether anything changed, the values
+          that were sent, and a way to try the same submission
+          again. An answer to any of its tries that comes after all
+          shows as if it had come in time.
+      not-found:
+        when: >
+          a mutation that returns a record directly, not in a
+          payload, answered with none
+        shows: >
+          the form as filled in, that there is no such record, and
+          that nothing was changed
+      worked:
+        when: >
+          the service answered without a declared error, and it
+          isn't the not-found state
+        shows: >
+          that it worked, what came back and the values sent. It
+          can't be sent again until the person asks to run it again,
+          which gives them the form as filled in.
+    actions:
+      send:
+        does: >
+          The person fills the arguments in and sends them. One that
+          destroys opens the confirm screen first and sends nothing
+          yet.
+        calls: contracts.graphql-surface
+        then: >
+          The screen shows its worked state, or its not-found state.
+        goes-to: screens.confirm
+        fails:
+          declared-error: >
+            The form stays as filled in, with every error and that
+            nothing was changed.
+          BAD_USER_INPUT: >
+            The form stays as filled in, with the service's message
+            and that nothing was changed.
+          FORBIDDEN: >
+            The form stays as filled in, with the service's message
+            that they may not run it, and that nothing was changed.
+          UNAUTHENTICATED: As sign-in-ends-midway says.
+          otherwise: The screen shows its unknown-outcome state.
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
+      try-again:
+        does: >
+          The person sends a submission of unknown outcome again.
+          They aren't asked to confirm again.
+        calls: contracts.graphql-surface
+        then: >
+          The screen shows its worked state, whichever of the tries
+          it was that ran. When it shows its not-found state, it
+          says of the earlier tries what fails says here.
+        fails:
+          declared-error: >
+            As for send, except that it says that this try changed
+            nothing and an earlier one may have.
+          BAD_USER_INPUT: As for a declared error here.
+          FORBIDDEN: As for a declared error here.
+          UNAUTHENTICATED: As sign-in-ends-midway says.
+          otherwise: The screen shows its unknown-outcome state.
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
+      change-after-unknown:
+        does: >
+          The person goes back to the form of a submission of
+          unknown outcome, to change it or leave it.
+        then: >
+          The form is as filled in, with a message that the earlier
+          submission may have gone through. If its answer comes after
+          all, the message says what it was. What they send next is
+          a new submission.
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
+      act-on-record:
+        does: >
+          The person picks an operation offered on a record in the
+          outcome.
+        then: As on the query screen.
+        goes-to:
+          - screens.query
+          - screens.mutation
+        serves:
+          partly: framework-runtime:requirements.admin.actions-on-records
+    rules:
+      filling-in:
+        rule: >
+          An argument or field that may be left out starts left out.
+          One with a default shows it, and leaving it out sends
+          nothing for it. One that can be null can be set to no
+          value, which is sent as null. Left out, no value and an
+          empty text can be told apart. An input object that may be
+          left out shows its fields once the person adds it. In a
+          list they add, remove and reorder items. An enum offers
+          its values, each with its description. A date and time is
+          entered in the browser's time zone and sent with its
+          offset. An ID is typed or pasted where the record isn't
+          filled in already.
+        serves:
+          partly: framework-runtime:requirements.admin.forms-like-graphql
+      checked-before-sending:
+        rule: >
+          Values that don't fit the operation's `argumentsSchema`
+          aren't sent. Each shows what is wrong at its own control,
+          and the rest stays as typed.
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
+      one-submission-once:
+        rule: >
+          Sending makes one submission, however often the person
+          presses. Where the operation takes an `idempotencyKey`,
+          the page gives each submission a key of its own and sends
+          that same key with every try. The page never tries again
+          by itself.
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
+      as-it-was-on-return:
+        rule: >
+          Going back to a mutation within the page shows its form as
+          filled in and what came of it. Nothing is sent. After a
+          reload only what the address holds is filled in.
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
+      asks-before-losing-track:
+        rule: >
+          While a submission is being sent, or its outcome is
+          unknown, leaving the screen or the page is asked about
+          first. The trip to sign in again isn't.
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
+  confirm:
+    opened-by: screens.mutation.actions.send
+    description: >
+      Asks before a mutation that destroys is sent. It has no
+      address: a reload, or going back, sends nothing.
+    serves:
+      partly: framework-runtime:requirements.admin.no-unmeant-change
+    shows:
+      operation:
+        what: >
+          The mutation's name and description, and that it destroys.
+        from: contracts.admin-ui-surface
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
+      record:
+        what: >
+          The record it acts on, when the description says which: its
+          label, set apart from the page's own words, with the kind
+          of record and its ID beside it.
+        from: contracts.graphql-surface
+        serves:
+          - partly: framework-runtime:requirements.admin.no-unmeant-change
+          - partly: framework-runtime:requirements.admin.records-by-label
+      values:
+        what: >
+          Every other value that will be sent, by its name in the
+          schema. An ID that refers to another entity has that
+          record's label beside it, set apart in the same way.
+        from: contracts.admin-ui-surface
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
+    states:
+      loading:
+        when: >
+          a label is still being looked up, for at most 10 seconds
+        shows: >
+          everything else, with the ID in the label's place.
+          Confirming isn't offered yet.
+      error:
+        when: a label couldn't be had, for any reason
+        shows: >
+          the ID in its place, without a word on why. Confirming is
+          offered.
+    actions:
+      confirm:
+        does: The person confirms.
+        calls: contracts.graphql-surface
+        then: >
+          Exactly the values shown are sent, and the mutation screen
+          shows what comes of it, as its action send says.
+        goes-to: screens.mutation
+        fails:
+          otherwise: As the mutation screen's action send says.
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
+      cancel:
+        does: The person decides against it.
+        then: Nothing is sent, and the form is as filled in.
+        goes-to: screens.mutation
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
