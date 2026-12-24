@@ -264,9 +264,15 @@ screens:
       sign-in:
         does: >
           The person asks to sign in. The whole tab goes to the
-          issuer, as `SignInDetails` says. After a sign-out that
-          isn't known to be done at the issuer, the next sign-in
-          asks the issuer to have them sign in afresh.
+          issuer, as `SignInDetails` says. The next sign-in asks the
+          issuer to have them sign in afresh after a sign-out that
+          isn't known to be done at the issuer, and after a sign-in
+          in this tab that failed or whose token from the issuer the
+          service refused within a minute of getting it. That holds
+          in this tab, through reloads, until the service accepts a
+          token from the issuer. A sign-in the page starts by itself
+          never asks for it. The issuer may not do as asked, and the
+          page relies on nothing from it.
         calls: contracts.admin-ui-surface
         then: >
           They are back at the address they were at. When their
