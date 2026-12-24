@@ -41,7 +41,9 @@ const NOTHING_YET: Loaded = { items: [], next: null, is: 'loading' };
 /** A button that opens the entity's records to pick one from. Nothing is asked of the service before. */
 export function RecordPicker({ entity, fieldName, query, description, labels, disabled, onPick, onRefused }: RecordPickerProps) {
   const client = useApolloClient();
+  const [isOpen, setIsOpen] = useState(false);
   const [loaded, setLoaded] = useState(NOTHING_YET);
+  if (isOpen && disabled) setIsOpen(false);
   // An answer for a list that was closed meanwhile is dropped.
   const opened = useRef(0);
 
@@ -49,8 +51,9 @@ export function RecordPicker({ entity, fieldName, query, description, labels, di
     const mine = opened.current;
     setLoaded({ ...before, is: 'loading' });
     const page = await readRecordPage({ client, description, query, labels, after: before.next });
-    if (mine !== opened.current) return;
+    // Closed or not: their sign-in can have ended.
     if (page.is === 'refused') onRefused(page);
+    if (mine !== opened.current) return;
     setLoaded(
       page.is === 'read'
         ? { is: 'there', next: page.next, items: [...before.items, ...page.records.map(itemOf)] }
@@ -61,13 +64,16 @@ export function RecordPicker({ entity, fieldName, query, description, labels, di
   const { items, next, is } = loaded;
   return (
     <Combobox.Root<Item>
-      items={items}
+      // While it is closed, a letter typed on the button would pick a record unseen.
+      items={isOpen ? items : []}
       value={null}
+      open={isOpen}
       disabled={disabled}
       autoComplete="off"
-      onOpenChange={(isOpen) => {
+      onOpenChange={(opens) => {
         opened.current += 1;
-        if (isOpen) void load(NOTHING_YET);
+        setIsOpen(opens);
+        if (opens) void load(NOTHING_YET);
       }}
       onValueChange={(item) => {
         if (item) onPick(item.value);

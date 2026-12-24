@@ -14,7 +14,7 @@ interface ClampedTextProps {
 
 /** Stored text of which the first lines show, and the rest when asked. */
 export function ClampedText({ text, name }: ClampedTextProps) {
-  return text.length > MAY_BE_CUT || text.split('\n').length > LINES ? <LongText text={text} name={name} /> : <StoredText text={text} />;
+  return text.length > MAY_BE_CUT || text.split('\n').length > LINES ? <LongText key={text} text={text} name={name} /> : <StoredText text={text} />;
 }
 
 function LongText({ text, name }: ClampedTextProps) {

@@ -51,6 +51,8 @@ test('ui.screens.choose-tenant.actions.choose.fails: a refusal is as description
   service.next('description.json', { kind: 'error', code: 'FORBIDDEN', message: 'Not this one.' });
   await button(page, TENANTS.main).click();
   await expect(page.getByRole('alert')).toContainText('Not this one.');
+  // At once it would be the second half of a double click.
+  await page.waitForTimeout(800);
   await page.getByRole('link', { name: /without this tenant/ }).click();
   await expect(heading(page, 'Choose a tenant')).toBeVisible();
 });

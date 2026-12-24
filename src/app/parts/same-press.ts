@@ -11,6 +11,8 @@ interface Press {
   readonly y: number;
   /** For a press by keyboard, which has no place on the screen. */
   readonly button: Element | null;
+  /** The screen that the first of the presses going on was on. */
+  readonly address: string;
 }
 
 // One for the page, as a double click can start on one screen and end on
@@ -18,23 +20,56 @@ interface Press {
 let last: Press | null = null;
 const goingOn = new WeakSet<Event>();
 
-/** Notes every click on the page, before the button it is on hears of it. */
+/**
+ * Notes every click on the page, before the button it is on hears of it.
+ * One that goes on with a press on another screen does nothing at all:
+ * what they pressed is gone, and anything can be under it now.
+ */
 export function watchPresses(): () => void {
-  const note = (event: MouseEvent) => {
-    const { detail, clientX: x, clientY: y, timeStamp: at, target } = event;
-    const button = detail === 0 && target instanceof Element ? (target.closest('button') ?? target) : null;
-    const before = last;
-    last = { at, x, y, button };
-    const isPartOfIt =
-      before !== null &&
-      at - before.at < APART_MS &&
-      before.button === button &&
-      Math.abs(x - before.x) <= NEAR_PX &&
-      Math.abs(y - before.y) <= NEAR_PX;
-    if (isPartOfIt) goingOn.add(event);
+  const pressOf = ({ detail, clientX: x, clientY: y, timeStamp: at, target }: MouseEvent, isByKey: boolean): Press => ({
+    at,
+    x,
+    y,
+    button: isByKey && detail === 0 && target instanceof Element ? (target.closest('button') ?? target) : null,
+    address: location.href,
+  });
+  const stop = (event: Event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
   };
-  document.addEventListener('click', note, true);
-  return () => document.removeEventListener('click', note, true);
+  const click = (event: MouseEvent) => {
+    const before = last;
+    const now = pressOf(event, true);
+    if (before === null || !isPartOf(before, now)) {
+      last = now;
+      return;
+    }
+    last = { ...now, address: before.address };
+    goingOn.add(event);
+    if (before.address !== now.address) stop(event);
+  };
+  // Some controls open before the click, as the button goes down.
+  const down = (event: MouseEvent) => {
+    const now = pressOf(event, false);
+    if (last !== null && isPartOf(last, now) && last.address !== now.address) stop(event);
+  };
+  document.addEventListener('click', click, true);
+  document.addEventListener('pointerdown', down, true);
+  document.addEventListener('mousedown', down, true);
+  return () => {
+    document.removeEventListener('click', click, true);
+    document.removeEventListener('pointerdown', down, true);
+    document.removeEventListener('mousedown', down, true);
+  };
+}
+
+function isPartOf(before: Press, now: Press): boolean {
+  return (
+    now.at - before.at < APART_MS &&
+    before.button === now.button &&
+    Math.abs(now.x - before.x) <= NEAR_PX &&
+    Math.abs(now.y - before.y) <= NEAR_PX
+  );
 }
 
 /**

@@ -93,3 +93,24 @@ test('ui.screens.mutation.rules.filling-in: no list where no query gives one, no
   await expect(picker(page, 'shelf', 'shelfId')).toBeDisabled();
   held.release();
 });
+
+test('ui.screens.mutation.rules.filling-in: a letter typed on the closed button picks nothing', async ({ page }) => {
+  await openCreateBook(page);
+  await picker(page, 'shelf', 'shelfId').click();
+  await expect(choices(page)).toHaveCount(4);
+  await page.keyboard.press('Escape');
+  await expect(picker(page, 'shelf', 'shelfId')).toBeFocused();
+  await page.keyboard.press('c');
+  await page.waitForTimeout(300);
+  await expect(box(page, 'shelfId')).toHaveValue(IDS.shelfFiction);
+});
+
+test('ui.everywhere.sign-in-ends-midway: also when the list was closed before its answer', async ({ page, service }) => {
+  await openCreateBook(page);
+  const held = service.next('shelves', { kind: 'hold', then: { kind: 'error', code: 'UNAUTHENTICATED' } });
+  await picker(page, 'shelf', 'shelfId').click();
+  await held.reached;
+  await page.keyboard.press('Escape');
+  held.release();
+  await expect(box(page, 'title')).toHaveCount(0);
+});
