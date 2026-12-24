@@ -144,6 +144,8 @@ interface SignedIn {
 interface Held {
   readonly expires: number;
   readonly unsettled: boolean;
+  /** Where they were. On the sign-in screen they can go back from it. */
+  readonly address: string;
   /** Null when it can't be tied to a person. */
   content: HandOverFor | null;
   readonly release: () => void;
@@ -311,7 +313,7 @@ export function createSession(browser: Browser): Session {
       const verifier = randomText(browser);
       const trip = { state, verifier, afresh };
       const url = await signInUrl(browser, app, endpoints, trip);
-      if (held && isExpired(held.expires, browser.clock.now())) dropHeld();
+      if (held && !isStillFor(held)) dropHeld();
       const id = handOvers.newId();
       const sealed = held?.content
         ? await sealHandOver(browser, id, held.content)
@@ -327,14 +329,13 @@ export function createSession(browser: Browser): Session {
           unsettled: held.unsettled,
           sealed: sealed?.sealed ?? null,
         });
-      const { pathname, search } = browser.location;
       const isTripKept = keepTrip({
         purpose: 'sign-in',
         ...trip,
         signOutId,
         issuer: app.issuer,
         clientId: app.clientId,
-        returnTo: pathname + search,
+        returnTo: addressNow(),
         handOver: isKept ? { id, key: sealed?.key ?? '' } : null,
       });
       if (!isTripKept) {
@@ -529,9 +530,22 @@ export function createSession(browser: Browser): Session {
     held = {
       content,
       unsettled: isUnsettled,
+      address: addressNow(),
       expires,
       release: isUnsettled ? unsettled.track() : () => {},
     };
+  }
+
+  function addressNow(): string {
+    const { pathname, search } = browser.location;
+    return pathname + search;
+  }
+
+  /** It is in time, and they are where they were. */
+  function isStillFor({ expires, address }: Held): boolean {
+    return (
+      !isExpired(expires, browser.clock.now()) && address === addressNow()
+    );
   }
 
   function dropHeld(): void {
@@ -613,7 +627,7 @@ export function createSession(browser: Browser): Session {
         content.person.issuer !== person?.issuer ||
         content.person.subject !== person.subject ||
         !isSameTenant(content.tenantId, tenantId) ||
-        isExpired(held.expires, browser.clock.now())
+        !isStillFor(held)
       ) {
         dropHeld();
       }

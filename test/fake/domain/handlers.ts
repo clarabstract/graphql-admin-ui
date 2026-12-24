@@ -60,6 +60,20 @@ function createBook(data: TenantData, { input }: Args): object {
   return done(book);
 }
 
+function importBooks(data: TenantData, { books }: Args): object {
+  const held = data.books.length;
+  const added: Book[] = [];
+  for (const input of books as Args[]) {
+    const { book, errors } = createBook(data, { input }) as { book: Book | null; errors: object[] };
+    if (!book) {
+      data.books.length = held;
+      return { books: null, errors };
+    }
+    added.push(book);
+  }
+  return { books: added, errors: [] };
+}
+
 function updateBook(data: TenantData, { id, changes }: Args): object {
   return withBook(data, id, (book) => {
     const { shelfId, ...rest } = (changes ?? {}) as Args;
@@ -127,6 +141,7 @@ export const HANDLERS: Record<string, (data: TenantData, args: Args) => unknown>
       })
       .filter((report) => report.count >= Number(minBooks ?? 0)),
   createBook,
+  importBooks,
   updateBook,
   chargeFine: (data, { id, amount }) =>
     withBook(data, id, (book) => {

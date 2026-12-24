@@ -13,7 +13,7 @@ import { fillId, recordIdIn } from '../../../src/forms/record-id.ts';
 import { startForm } from '../../../src/forms/start-form.ts';
 import { stepNumber } from '../../../src/forms/step-number.ts';
 import { toVariables } from '../../../src/forms/to-variables.ts';
-import { hasUnsentEntries } from '../../../src/forms/who-gave.ts';
+import { isTouched } from '../../../src/forms/who-gave.ts';
 import { BOOK, contextOf, input, ofBook, text, typed } from './library-service.ts';
 
 const leftOut = { is: 'left-out', by: 'nobody' };
@@ -39,9 +39,9 @@ describe('how a form opens', () => {
   });
   it('holds nothing the person entered', () => {
     const context = contextOf([input('id', 'ID!'), input('ref', 'BookRef!')]);
-    assert.equal(hasUnsentEntries(startForm(context)), false);
-    assert.equal(hasUnsentEntries(fillId(context, startForm(context), ['id'], BOOK, 'nobody')), false);
-    assert.equal(hasUnsentEntries(fillId(context, startForm(context), ['ref', 'id'], BOOK, 'person')), true);
+    assert.equal(Object.values(startForm(context)).some(isTouched), false);
+    assert.equal(Object.values(fillId(context, startForm(context), ['id'], BOOK, 'nobody')).some(isTouched), false);
+    assert.equal(Object.values(fillId(context, startForm(context), ['ref', 'id'], BOOK, 'person')).some(isTouched), true);
   });
 });
 

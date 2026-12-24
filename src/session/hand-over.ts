@@ -42,9 +42,13 @@ export interface SealedHandOver {
   readonly sealed: Sealed;
 }
 
+/** The small steps back a computer makes when it corrects its clock. */
+const CLOCK_CORRECTION_MS = 1000;
+
 /** The clock set back must not make an entry last longer. */
 export function isExpired(expires: number, now: number): boolean {
-  return !(now < expires && expires - now <= BROUGHT_BACK_FOR_MS);
+  const left = expires - now;
+  return !(left > 0 && left <= BROUGHT_BACK_FOR_MS + CLOCK_CORRECTION_MS);
 }
 
 export async function sealHandOver(

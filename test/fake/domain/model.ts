@@ -180,6 +180,7 @@ const types: TypeDef[] = [
   object('LimitReached', [message, f('current', 'Int!'), f('limit', 'Int!')]),
   object('ShelfNotEmpty', [message, f('bookCount', 'Int!')]),
   object('CreateBookPayload', [f('book', 'Book'), errors('CreateBookError', ['NotFound', 'DuplicateTitle'])]),
+  object('ImportBooksPayload', [f('books', '[Book!]'), errors('ImportBooksError', ['NotFound', 'DuplicateTitle'])]),
   object('UpdateBookPayload', [f('book', 'Book'), errors('UpdateBookError', ['NotFound'])]),
   object('ChargeFinePayload', [f('book', 'Book'), errors('ChargeFineError', ['NotFound'])]),
   object('LendBookPayload', [f('book', 'Book'), errors('LendBookError', ['NotFound', 'BookUnavailable', 'LimitReached'])]),
@@ -343,6 +344,8 @@ const operations: OperationDef[] = [
     actsOn: on('shelf'),
   }),
   mutation({ name: 'renameShelf', description: 'Renames a shelf.', args: [id, f('name', 'String!', prop('shelf', 'name'))], returns: 'Shelf', actsOn: on('shelf') }),
+  // The one that takes a list of input objects.
+  mutation({ name: 'importBooks', description: 'Adds several books at once, or none.', args: [f('books', '[NewBook!]!')], returns: 'ImportBooksPayload!' }),
 ];
 
 export const LIBRARY: Model = {

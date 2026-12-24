@@ -76,6 +76,8 @@ export interface MutationVisit extends OperationVisit {
   readonly opensConfirm: boolean;
   /** The submission on the screen. */
   readonly submission: Sent | null;
+  /** The form as it was last sent, also once its submission is off the screen. */
+  readonly lastSent: FormState | null;
   /** Earlier ones that the person moved on from without knowing what came of them. */
   readonly earlier: readonly Sent[];
   /** Goes up whenever sending means something new, so that a second press counts for nothing. */

@@ -339,3 +339,35 @@ test('a storage that throws keeps nothing and says so', () => {
   assert.deepEqual(store.keys(), []);
   store.remove('a');
 });
+
+test('it is only for the address they were at', async () => {
+  const world = new World();
+  world.details = { app: null, tokenByHand: true };
+  world.routes.set(`${ORIGIN}/admin/description.json`, () => json({}));
+  const tab = await new Tab(world).open(AT);
+  const paste = async (): Promise<void> => {
+    tab.session.usePastedToken(world.token());
+    await settle();
+  };
+  await paste();
+  accept(tab);
+  tab.session.serviceRefusedToken({
+    sessionId: tab.sessionId,
+    message: null,
+    handOver: typed,
+  });
+  // The sign-in screen is in the same page: they went back from it.
+  tab.address = `${AT}&record=another`;
+  await paste();
+  assert.equal(accept(tab), null);
+});
+
+test('a small step back of the clock loses nothing', async () => {
+  const world = new World();
+  const tab = await refusedTab(world);
+  await world.pass(0, -50);
+  await new Tab(world).open('/admin/');
+  assert.equal(keptKeys(world).length, 1);
+  await tab.throughIssuer();
+  assert.deepEqual(accept(tab), typed);
+});

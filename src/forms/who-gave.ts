@@ -1,4 +1,4 @@
-import type { FormEntry, FormState, FormValue } from './form-state.ts';
+import type { FormEntry, FormValue } from './form-state.ts';
 
 export type Given =
   | { readonly is: 'left-out' | 'null' | 'blank' }
@@ -16,8 +16,4 @@ export function isTouched(entry: FormEntry): boolean {
   if (entry.is !== 'value') return false;
   if (entry.value.kind === 'object') return Object.values(entry.value.fields).some(isTouched);
   return entry.value.kind === 'list' && entry.value.items.some((item) => isTouched(item.entry));
-}
-
-export function hasUnsentEntries(form: FormState): boolean {
-  return Object.values(form).some(isTouched);
 }

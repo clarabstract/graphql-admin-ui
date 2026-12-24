@@ -104,6 +104,7 @@ export function createVisitActions(options: VisitActionsOptions): VisitActions {
     changeMutation(key, (visit) => ({
       ...visit,
       form,
+      lastSent: form,
       problems: [],
       followed: null,
       confirming: null,

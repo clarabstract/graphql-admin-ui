@@ -1,8 +1,9 @@
 import type { NavigationType } from 'react-router';
 import type { SubmissionState } from '../../calls/call-result.ts';
-import { hasUnsentEntries } from '../../forms/who-gave.ts';
+import { enteredValues } from '../../forms/entered-values.ts';
+import { sameJson } from '../../forms/same-json.ts';
 import type { ListPath, ListView } from '../answer/index.ts';
-import { hasUnsettled, isUnsettled, type Run, type Visit } from './visit.ts';
+import { hasUnsettled, isUnsettled, type MutationVisit, type Run, type Visit } from './visit.ts';
 
 /**
  * Everything the page remembers of one sign-in, lost with it and with a
@@ -88,9 +89,11 @@ export function isOutdated(memory: Memory, run: Run): boolean {
 
 /** Whether closing the page loses something: a submission's outcome, or what was entered and not sent. */
 export function wouldLose(memory: Memory): boolean {
-  return [...memory.visits.values()].some(
-    (visit) =>
-      hasUnsettled(visit) ||
-      (visit.kind === 'mutation' && visit.submission?.form !== visit.form && hasUnsentEntries(visit.form)),
-  );
+  return [...memory.visits.values()].some((visit) => hasUnsettled(visit) || (visit.kind === 'mutation' && holdsUnsent(visit)));
+}
+
+/** By what was entered: a form carried over to a changed service is another object. */
+function holdsUnsent({ form, lastSent }: MutationVisit): boolean {
+  if (form === lastSent) return false;
+  return !sameJson(enteredValues(form), lastSent ? enteredValues(lastSent) : {});
 }

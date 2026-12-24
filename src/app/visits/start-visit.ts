@@ -53,6 +53,7 @@ export function startVisit(context: FormContext, options: StartOptions): Visit {
     confirming: null,
     opensConfirm,
     submission: null,
+    lastSent: null,
     earlier: [],
     turn: 0,
   };
@@ -68,6 +69,8 @@ function withId(context: FormContext, recordId: string | null): FormState {
 export function withRecordRead(visit: MutationVisit, token: string, current: CurrentRecord): MutationVisit {
   const { context, reading, toPutBack } = visit;
   if (reading?.token !== token || current.is === 'unauthenticated') return visit;
+  // The ID was changed meanwhile: should it come back, its record is read then.
+  if (!toPutBack && recordIdIn(context, visit.form) !== reading.id) return { ...visit, reading: null };
   const sources = {
     read: current.is === 'read' ? current.record : null,
     startedFrom: current.is === 'not-found' ? null : visit.startedFrom,
@@ -75,8 +78,7 @@ export function withRecordRead(visit: MutationVisit, token: string, current: Cur
   const filled = fillFromRecord(context, toPutBack ? withId(context, reading.id) : visit.form, sources);
   const back = toPutBack && putBackEntered(context, filled.form, toPutBack);
   return {
-    ...visit,
-    form: back?.form ?? filled.form,
+    ...withForm(visit, () => back?.form ?? filled.form),
     toPutBack: null,
     broughtBack:
       back && visit.broughtBack

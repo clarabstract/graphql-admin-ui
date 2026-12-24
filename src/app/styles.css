@@ -382,6 +382,11 @@ input:is([type='radio'], [type='checkbox']) {
   font-weight: 400;
 }
 
+/* The service's words keep their line breaks. */
+:is(.field-description, .field-default, .enum-description) bdi {
+  white-space: pre-wrap;
+}
+
 .operation-form :is(.field-description, .field-default, .field-state, .field-note, .field-problem, .enum-description) {
   margin: 0;
   font-size: 0.85rem;
@@ -443,10 +448,6 @@ input:is([type='radio'], [type='checkbox']) {
 
 .operation-form .text-control-long {
   min-block-size: 5rem;
-}
-
-.operation-form .field-is-left-out > .text-control-long {
-  min-block-size: 0;
 }
 
 .operation-form .field-empty {
