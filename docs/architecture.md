@@ -34,6 +34,26 @@ and random source as arguments where a test needs to replace them.
 - **Browser storage** holds only what `session/kept.ts` lists, and the
   last list view chosen (`use-local-storage-state`).
 
+## Signing in
+
+`session/issuer.ts` is the only file that knows Auth0. It wraps
+`@auth0/auth0-spa-js` behind three calls: leave to sign in, trade the
+code, leave to sign out. The library does the PKCE, `state` and `nonce`
+work and checks the ID token. The rest of `src/session` decides when to
+leave, what a tab keeps for the trip and what the other tabs hear, and
+its unit tests pass their own `ConnectIssuer`.
+
+The library is held to the spec in four ways:
+
+- Its caches are in memory, and it is told to forget after each code is
+  traded, so the token stays in the session object only.
+- What it keeps in `sessionStorage` for a trip (`a0.spajs.txs.*`) is
+  removed when the trip is over or dropped.
+- Its silent renewal is never used: it needs a frame or a refresh
+  token, and the spec has neither. When a token runs out, the page goes
+  to the issuer again.
+- It sends its own name and version to the issuer with each trip.
+
 ## Forms
 
 A `FormState` is a tree with the shape of the arguments. Each place in it
