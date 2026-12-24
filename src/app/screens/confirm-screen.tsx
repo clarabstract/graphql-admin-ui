@@ -81,7 +81,7 @@ export function ConfirmScreen({ visit, confirming, actions, onConfirm, onCancel 
           className="button button-danger"
           disabled={!labelsAreThere}
           onClick={(event) => {
-            // A double click on Send can end here.
+            // A double click on Send, or on what a record offers, can end here.
             if (!goesOnWithLastPress(event)) answer('confirm');
           }}
         >

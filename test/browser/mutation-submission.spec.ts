@@ -33,7 +33,7 @@ test('ui.screens.mutation.rules.one-submission-once: however often it is pressed
   expect(sent(service, 'updateBook')).toHaveLength(1);
   await pauseBetweenPresses(page);
   await pressTwiceAtOnce(button(page, 'Run it again'));
-  await expect(button(page, 'Send')).toBeVisible();
+  await expect(button(page, 'Send')).toBeEnabled();
   expect(sent(service, 'updateBook')).toHaveLength(1);
 });
 
@@ -380,6 +380,8 @@ test('ui.screens.mutation.states.worked: sent again only after asking to run it 
   await expect(box(page, 'title')).toHaveValue('Brand new');
   await expect(box(page, 'title')).toBeDisabled();
   await page.locator('form').evaluate((form: HTMLFormElement) => form.requestSubmit());
+  await expect(box(page, 'title')).toBeDisabled();
+  await button(page, 'Run it again').click();
   await expect(box(page, 'title')).toBeEnabled();
   await expect(box(page, 'title')).toHaveValue('Brand new');
   await expect(box(page, 'shelfId')).toHaveValue(IDS.shelfFiction);
@@ -528,12 +530,58 @@ test.describe('ui.screens.mutation.rules.one-submission-once: against a service 
     expect(sent(service, 'chargeFine')).toHaveLength(1);
   });
 
-  test('after a pause it can be run again', async ({ page, service }) => {
+  test('impatient clicks while the answer is slow, and after it', async ({ page, service }) => {
     await openChargeFine(page);
-    for (const name of ['Send', 'Run it again', 'Send']) {
-      await button(page, name).click();
-      await pauseBetweenPresses(page);
+    const held = service.next('chargeFine', { kind: 'hold', when: 'after' });
+    const place = (await button(page, 'Send').boundingBox())!;
+    const press = (right: number) => page.mouse.click(place.x + right, place.y + 10);
+    await press(5);
+    await held.reached;
+    await page.waitForTimeout(800);
+    await press(5);
+    held.release();
+    await expect(page.getByText(WORKED)).toBeVisible();
+    for (const right of [5, 45, 5, 45]) {
+      await page.waitForTimeout(800);
+      await press(right);
     }
+    await expect(button(page, 'Run it again')).toBeVisible();
+    expect(sent(service, 'chargeFine')).toHaveLength(1);
+  });
+
+  test('ui.screens.confirm: a double click on what a record offers does not confirm it', async ({ page, service }) => {
+    // Where Confirm will be.
+    await signInAs(page, 'librarian', onRecord('deleteBook', IDS.bookFull));
+    await button(page, 'Send').click();
+    const confirm = (await button(page, 'Confirm').boundingBox())!;
+    await page.goto(at('queries/book', `&record=${IDS.bookFull}`));
+    const offer = answer(page).getByRole('button', { name: /deleteBook/ }).first();
+    await expect(offer).toBeVisible();
+    // The offer is put there, as scrolling can.
+    await offer.evaluate((element: HTMLElement, { x, y }) => {
+      Object.assign(element.style, { position: 'fixed', left: `${x}px`, top: `${y}px`, zIndex: '9' });
+    }, confirm);
+    await page.mouse.click(confirm.x + 20, confirm.y + 10);
+    await expect(button(page, 'Confirm')).toBeEnabled();
+    const now = (await button(page, 'Confirm').boundingBox())!;
+    expect(Math.abs(now.y - confirm.y)).toBeLessThan(10);
+    await page.mouse.click(confirm.x + 20, confirm.y + 10);
+    await page.waitForTimeout(300);
+    await expect(button(page, 'Confirm')).toBeVisible();
+    expect(sent(service, 'deleteBook')).toEqual([]);
+    await pauseBetweenPresses(page);
+    await button(page, 'Confirm').click();
+    await expect.poll(() => sent(service, 'deleteBook').length).toBe(1);
+  });
+
+  test('it can be run again when they ask', async ({ page, service }) => {
+    await openChargeFine(page);
+    await button(page, 'Send').click();
+    await button(page, 'Run it again').click();
+    // Not on a button, for whoever keeps pressing the key.
+    await expect(heading(page, 'chargeFine')).toBeFocused();
+    await button(page, 'Send').click();
+    await expect(button(page, 'Run it again')).toBeVisible();
     expect(service.ranCount('chargeFine')).toBe(2);
   });
 });

@@ -72,7 +72,9 @@ as typed; turning it into what is sent happens in `toVariables`.
 seconds, late answers. It knows nothing of React and reports each change
 as a new `SubmissionState`.
 
-Send, Run it again and Send again are one button, so a double click could
-send twice when the service is quick. `app/parts/same-press.ts` takes a
-press in the same place within 700 ms of the last one as part of it, unless
-a value was changed in between, and a held Enter as one press.
+Once something is sent, Send stays where it is and does nothing, and what
+can be done next has buttons beside it. So however often Send is pressed,
+it sends once. A refused form can be sent again at once, and Confirm can
+appear under the pointer, so for those two `app/parts/same-press.ts` takes
+a press in about the same place within 700 ms of the last one as part of
+it, unless a value was changed in between. A held Enter is one press.

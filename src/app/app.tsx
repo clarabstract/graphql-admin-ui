@@ -1,7 +1,8 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import type { Session } from '../session/session.ts';
+import { watchPresses } from './parts/same-press.ts';
 import { ScreenHeading } from './parts/screen-heading.tsx';
 import { SignInScreen } from './sign-in/sign-in-screen.tsx';
 import { SignedIn } from './signed-in.tsx';
@@ -16,6 +17,7 @@ interface AppProps {
 }
 
 export function App({ router }: AppProps) {
+  useEffect(watchPresses, []);
   // Without `onError` an error goes to the console, and it can hold a value.
   return <RouterProvider router={router} onError={() => {}} />;
 }

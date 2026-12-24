@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormProblem } from '../../forms/form-state.ts';
 import { entryAt, recordIdIn } from '../../forms/record-id.ts';
 import { toVariables } from '../../forms/to-variables.ts';
@@ -86,6 +86,7 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
   const { description, operation } = context;
   const labels = useMemo(() => actions.newLabels(description), [actions, description]);
   const button = useRef<HTMLButtonElement>(null);
+  const [timesReopened, setTimesReopened] = useState(0);
 
   const recordId = locked ? null : recordIdIn(context, form);
   const isToRead = recordId !== null && reading?.id !== recordId;
@@ -94,34 +95,32 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
     if (isToRead) actions.readRecord(visitKey, context, recordId);
   }, [actions, visitKey, context, isToRead, recordId]);
 
-  // A control that had the focus loses it by being disabled.
+  const state = submission?.state;
+  const now = state?.is;
+  // A control that had the focus loses it by being disabled, and Try again by going.
   useEffect(() => {
     if (locked && document.activeElement === document.body) button.current?.focus();
-  }, [locked]);
+  }, [locked, now]);
 
-  const state = submission?.state;
-  const toForm = () =>
+  const toForm = () => {
+    setTimesReopened((times) => times + 1);
     actions.changeMutation(visitKey, (now) => ({
       ...now,
       submission: null,
       earlier: now.submission && isUnsettled(now.submission.state) ? [...now.earlier, now.submission] : now.earlier,
       turn: now.turn + 1,
     }));
-  const main = !locked ? 'Send' : state?.is === 'unknown' ? (state.canTryAgain ? 'Try again' : 'Change it') : state?.is === 'settled' ? 'Run it again' : 'Send';
-  const isIdle = state?.is === 'sending' || (!locked && (gone || isReading)) || (main === 'Try again' && gone);
+  };
+  const isIdle = locked || gone || isReading;
 
   function press(): boolean {
     if (isIdle) return false;
-    if (main === 'Try again') submission?.handle?.tryAgain();
-    else if (locked) toForm();
-    else {
-      const sent = toVariables(context, form);
-      if ('problems' in sent) {
-        actions.changeMutation(visitKey, (now) => ({ ...now, problems: sent.problems, refusals: now.refusals + 1 }));
-        return false;
-      }
-      onSend({ context, form, variables: sent.variables });
+    const sent = toVariables(context, form);
+    if ('problems' in sent) {
+      actions.changeMutation(visitKey, (now) => ({ ...now, problems: sent.problems, refusals: now.refusals + 1 }));
+      return false;
     }
+    onSend({ context, form, variables: sent.variables });
     return true;
   }
 
@@ -130,7 +129,8 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
   const from = answer !== undefined && submission ? submission : { context, labels };
   return (
     <>
-      <OperationHeading operation={operation} />
+      {/* Drawn anew it takes the focus, which was on a button that is gone. */}
+      <OperationHeading key={timesReopened} operation={operation} />
       <FormNotices visit={visit} />
       <div role="status">
         <EarlierSubmissions visit={visit} />
@@ -152,15 +152,26 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
             className="button button-main"
             aria-disabled={isIdle}
             onClick={(event) => {
-              // Send, Run it again and Send are one button.
+              // Refused at once, it can be pressed again at once.
               if (goesOnWithLastPress(event)) event.preventDefault();
             }}
           >
-            {main}
+            Send
           </button>
-          {main === 'Try again' && (
+          {/* Beside Send and never in its place: pressed over and over, Send then sends once. */}
+          {state?.is === 'unknown' && state.canTryAgain && (
+            <button type="button" className="button" aria-disabled={gone} onClick={() => !gone && submission?.handle?.tryAgain()}>
+              Try again
+            </button>
+          )}
+          {state?.is === 'unknown' && (
             <button type="button" className="button" onClick={toForm}>
               Change it
+            </button>
+          )}
+          {locked && state?.is === 'settled' && (
+            <button type="button" className="button" onClick={toForm}>
+              Run it again
             </button>
           )}
         </div>
