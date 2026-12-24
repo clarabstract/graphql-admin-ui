@@ -32,7 +32,7 @@ export function createUnsettled(browser: Browser): UnsettledSubmissions {
     anyHere: () => here.size > 0,
     async anyInOpenTabs() {
       if (here.size > 0) return true;
-      if (!browser.locks) return false;
+      if (!browser.locks) return true;
       try {
         const names = await browser.locks.names();
         return names.some((name) => name.startsWith(LOCK_PREFIX));

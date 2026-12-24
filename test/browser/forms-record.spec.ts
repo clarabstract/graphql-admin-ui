@@ -1,7 +1,7 @@
 /** How a form starts from the record it acts on, and how that record is read. */
 import type { Page } from '@playwright/test';
 import {
-  answer, at, box, button, expect, field, heading, IDS, onRecord, presence, sent, signInAs, state, stopClock, test, WORKED,
+  answer, at, box, button, expect, field, heading, IDS, onRecord, pauseBetweenPresses, presence, sent, signInAs, state, stopClock, test, WORKED,
 } from './mutation-support.ts';
 
 const send = (page: Page) => button(page, 'Send');
@@ -92,6 +92,7 @@ test('ui.screens.mutation.rules.reads-the-record: not sent while reading, and wh
   await expect(box(page, 'rating')).toHaveValue('4.90');
   await expect(box(page, 'title')).toHaveValue('Typed meanwhile');
   await expect(presence(page, 'pages', 'No value')).toBeChecked();
+  await pauseBetweenPresses(page);
   await send(page).click();
   await expect(page.getByText(WORKED)).toBeVisible();
   expect(sent(service, 'updateBook')[0]!['changes']).toMatchObject({ title: 'Typed meanwhile', pages: null, rating: '4.90' });

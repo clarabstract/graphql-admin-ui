@@ -1,7 +1,7 @@
 /** What the mutation screen shows, its states before anything is sent, and coming back to it. */
 import {
-  answer, asksBeforeUnload, at, box, button, descriptionReads, expect, field, heading, IDS, NOTHING_CHANGED, onRecord, openCreateBook, openUpdateBook, presence,
-  sent, signInAs, TENANTS, test, WORKED,
+  answer, asksBeforeUnload, at, box, button, descriptionReads, expect, field, heading, IDS, NOTHING_CHANGED, onRecord, openCreateBook, openUpdateBook, pauseBetweenPresses,
+  presence, sent, signInAs, TENANTS, test, WORKED,
 } from './mutation-support.ts';
 
 test('ui.screens.mutation.shows.form: the mutation as the schema has it', async ({ page, service }) => {
@@ -284,6 +284,7 @@ test('ui.everywhere.follows-the-service: when it can’t be read again the scree
     await expect(page.getByText('Wrong.')).toBeVisible();
     await expect(box(page, 'title')).toHaveValue('Stays');
     await expect(box(page, 'title')).toBeEnabled();
+    await pauseBetweenPresses(page);
   }
   service.next('updateBook', { kind: 'error', code: 'FORBIDDEN', message: 'Not you.' });
   service.next('description.json', { kind: 'error', code: 'FORBIDDEN', message: 'You are out.' });

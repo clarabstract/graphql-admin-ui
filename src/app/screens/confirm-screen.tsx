@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { sameRecord } from '../../records/records-in-answer.ts';
 import { StoredText } from '../answer/index.ts';
 import { ScreenHeading } from '../parts/screen-heading.tsx';
+import { goesOnWithLastPress, stopHeldEnter } from '../parts/same-press.ts';
 import { usePressOnce } from '../parts/use-press-once.ts';
 import { RecordName } from '../record/index.ts';
 import type { VisitActions } from '../visits/visit-actions.ts';
@@ -71,11 +72,19 @@ export function ConfirmScreen({ visit, confirming, actions, onConfirm, onCancel 
         <SentValues context={context} variables={variables} labels={labels} />
       </section>
       <div role="status">{!labelsAreThere && <p className="is-running">Looking up what the records are called…</p>}</div>
-      <div className="buttons">
+      <div className="buttons" onKeyDown={stopHeldEnter}>
         <button type="button" className="button" onClick={() => answer('cancel')}>
           Cancel
         </button>
-        <button type="button" className="button button-danger" disabled={!labelsAreThere} onClick={() => answer('confirm')}>
+        <button
+          type="button"
+          className="button button-danger"
+          disabled={!labelsAreThere}
+          onClick={(event) => {
+            // A double click on Send can end here.
+            if (!goesOnWithLastPress(event)) answer('confirm');
+          }}
+        >
           Confirm
         </button>
       </div>

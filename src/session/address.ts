@@ -14,7 +14,9 @@ export interface IssuerAnswer {
 
 /** Takes an answer out of the address and the history entry. */
 export function takeIssuerAnswer(browser: Browser): IssuerAnswer | null {
-  if (browser.location.pathname !== SIGN_IN_RETURN_PATH) return null;
+  const { pathname } = browser.location;
+  // The service gives the page without the last slash too.
+  if (pathname !== SIGN_IN_RETURN_PATH && pathname !== '/admin') return null;
   const query = new URLSearchParams(browser.location.search);
   if (!['code', 'state', 'error'].some((name) => query.has(name))) return null;
   browser.replaceAddress(SIGN_IN_RETURN_PATH);

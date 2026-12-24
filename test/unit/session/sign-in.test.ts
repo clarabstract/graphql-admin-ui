@@ -559,3 +559,18 @@ test('a pasted token that is refused asks for nothing afresh', async () => {
   await settle();
   assert.equal(promptOf(tab), null);
 });
+
+test('back from the issuer with the app gone, nothing of the trip is left', async () => {
+  const world = new World();
+  const tab = await new Tab(world).open(AT);
+  assert.ok([...tab.own.keys()].some((key) => key.startsWith('a0.spajs.txs.')));
+  const back = world.authorize(tab.wentTo ?? '');
+  world.details = { ...(world.details as object), app: null, tokenByHand: true };
+  await tab.open(back);
+  assert.deepEqual([...tab.own.keys()].filter((key) => /spajs|trip/.test(key)), []);
+});
+
+test('an answer nobody asked for is gone from the address without its last slash too', async () => {
+  const tab = await new Tab(new World()).open('/admin?code=a&state=b');
+  assert.equal(tab.address, '/admin/');
+});

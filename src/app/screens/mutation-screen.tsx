@@ -8,6 +8,7 @@ import { ReturnedFields, type ListViews } from '../answer/index.ts';
 import { FormNotices } from '../parts/form-notices.tsx';
 import { OperationForm } from '../parts/operation-form.tsx';
 import { OperationHeading } from '../parts/operation-heading.tsx';
+import { goesOnWithLastPress } from '../parts/same-press.ts';
 import type { ActOnRecord } from '../record/index.ts';
 import { freshId } from '../visits/fresh-id.ts';
 import { withForm } from '../visits/start-visit.ts';
@@ -145,7 +146,16 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
         onPress={press}
       >
         <div className="buttons">
-          <button ref={button} type="submit" className="button button-main" aria-disabled={isIdle}>
+          <button
+            ref={button}
+            type="submit"
+            className="button button-main"
+            aria-disabled={isIdle}
+            onClick={(event) => {
+              // Send, Run it again and Send are one button.
+              if (goesOnWithLastPress(event)) event.preventDefault();
+            }}
+          >
             {main}
           </button>
           {main === 'Try again' && (

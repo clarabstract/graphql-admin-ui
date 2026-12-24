@@ -168,6 +168,8 @@ test.describe('everywhere.leaves-nothing-behind', () => {
     await button(page, 'Send').click();
     await expect(page.getByText('Refused with words.')).toBeVisible();
     await expectNowhere(page, heard, service, [...RECORDS, TYPED, 'Refused with words.']);
+    // A quick press would be taken as part of the last one.
+    await page.waitForTimeout(800);
     await button(page, 'Send').click();
     await expect(page.getByText('It worked.')).toBeVisible();
     await expectNowhere(page, heard, service, [...RECORDS, TYPED]);

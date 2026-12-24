@@ -6,6 +6,7 @@ import type { LabelReader } from '../../records/labels.ts';
 import { sameId } from '../../records/records-in-answer.ts';
 import { RecordName } from '../record/index.ts';
 import type { Visit } from '../visits/visit.ts';
+import { endLastPress, stopHeldEnter } from './same-press.ts';
 import { usePressOnce } from './use-press-once.ts';
 
 interface OperationFormProps {
@@ -41,6 +42,8 @@ export function OperationForm({ visit, labels, notes, disabled, onChange, turn, 
       ref={element}
       noValidate
       autoComplete="off"
+      onKeyDown={stopHeldEnter}
+      onInput={endLastPress}
       // Not `action`: React would then reset the form after each press, and
       // a select or a radio that it controls goes back to how it was drawn first.
       onSubmit={(event) => {

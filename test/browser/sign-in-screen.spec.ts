@@ -151,19 +151,20 @@ test.describe('screens.sign-in.states', () => {
   }
 
   test('leaving: being signed in, on the way there and just back', async ({ page, issuer }) => {
-    // First all of the issuer is slow, whatever the page asks before it leaves. Once back, only what the page itself asks.
-    let slow = Promise.withResolvers<void>();
-    let isBack = false;
-    await page.route((url) => url.origin === issuer.origin, async (route) => {
-      if (!isBack || route.request().resourceType() !== 'document') await slow.promise;
-      await route.continue();
-    });
+    const atTheIssuer = (url: URL) => url.origin === issuer.origin;
+    // An answer without a page leaves the tab where it is. Playwright reads nothing of one that is held on its way.
+    await page.route(atTheIssuer, (route) => route.fulfill({ status: 204 }));
     await page.goto('/admin/');
     await expect(page.getByRole('status')).toHaveText('Signing you in…');
-    slow.resolve();
+    await page.unroute(atTheIssuer);
+    await page.goto('/admin/');
     await expect(atIssuer(page)).toBeVisible();
-    isBack = true;
-    slow = Promise.withResolvers<void>();
+    // Once back, what the page itself asks of the issuer is slow.
+    const slow = Promise.withResolvers<void>();
+    await page.route(atTheIssuer, async (route) => {
+      if (route.request().resourceType() !== 'document') await slow.promise;
+      await route.continue();
+    });
     await atIssuer(page).click();
     await expect(page.getByRole('status')).toHaveText('Signing you in…');
     expect(new URL(page.url()).search).toBe('');

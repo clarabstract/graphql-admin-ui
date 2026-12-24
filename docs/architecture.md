@@ -52,6 +52,11 @@ The library is held to the spec in four ways:
 - Its silent renewal is never used: it needs a frame or a refresh
   token, and the spec has neither. When a token runs out, the page goes
   to the issuer again.
+- It writes the cookie `auth0.<client ID>.is.authenticated`, which holds
+  only `true`, and removes it in the same turn. Only a page closed in
+  between leaves it, for a day.
+- It sends the code again, up to three times, when the issuer gives no
+  answer.
 - It sends its own name and version to the issuer with each trip.
 
 ## Forms
@@ -66,3 +71,8 @@ as typed; turning it into what is sent happens in `toVariables`.
 `calls/submission.ts` runs one submission: its tries, the waits, the 60
 seconds, late answers. It knows nothing of React and reports each change
 as a new `SubmissionState`.
+
+Send, Run it again and Send again are one button, so a double click could
+send twice when the service is quick. `app/parts/same-press.ts` takes a
+press in the same place within 700 ms of the last one as part of it, unless
+a value was changed in between, and a held Enter as one press.

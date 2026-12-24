@@ -261,6 +261,7 @@ export function createSession(
       await finishSignIn(app, back);
     } else {
       returned = null;
+      dropTrip();
       dropHeld();
       decideWithoutSignIn();
     }

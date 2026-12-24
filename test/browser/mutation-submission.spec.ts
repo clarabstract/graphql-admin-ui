@@ -1,7 +1,8 @@
 /** The rules on sending: once, tries, unknown outcomes, late answers. */
+import type { Page } from '@playwright/test';
 import {
   answer, asksBeforeUnload, at, box, button, expect, field, heading, IDS, MAY_HAVE_GONE, NOTHING_CHANGED, onRecord, openCreateBook, openUpdateBook,
-  pressTwiceAtOnce, sent, signInAs, stopClock, TENANTS, test, TWICE, UNKNOWN, WORKED,
+  pauseBetweenPresses, pressTwiceAtOnce, sent, signInAs, stopClock, TENANTS, test, TWICE, UNKNOWN, WORKED,
 } from './mutation-support.ts';
 
 const TRYING = 'No answer yet. Trying again…';
@@ -30,6 +31,7 @@ test('ui.screens.mutation.rules.one-submission-once: however often it is pressed
   await pressTwiceAtOnce(button(page, 'Send'));
   await expect(page.getByText(WORKED)).toBeVisible();
   expect(sent(service, 'updateBook')).toHaveLength(1);
+  await pauseBetweenPresses(page);
   await pressTwiceAtOnce(button(page, 'Run it again'));
   await expect(button(page, 'Send')).toBeVisible();
   expect(sent(service, 'updateBook')).toHaveLength(1);
@@ -409,6 +411,7 @@ test('ui.screens.mutation.actions.send: a declared error, BAD_USER_INPUT and FOR
   await expect(answer(page).locator('body, :scope')).toContainText(/limit\s*3/);
   for (const [code, message] of [['BAD_USER_INPUT', 'No good.'], ['FORBIDDEN', 'Not you.']] as const) {
     service.next('lendBook', { kind: 'error', code, message });
+    await pauseBetweenPresses(page);
     await button(page, 'Send').click();
     await expect(page.getByRole('paragraph').filter({ hasText: message })).toContainText(NOTHING_CHANGED);
     await expect(box(page, 'memberId')).toHaveValue(IDS.memberFull);
@@ -466,4 +469,71 @@ test('ui.screens.mutation.rules.asks-before-losing-track: not on the trip to sig
   await page.locator('button[name="user"][value="librarian"]').click();
   await expect(notSent).toBeVisible();
   expect(dialogs).toEqual([]);
+});
+
+test.describe('ui.screens.mutation.rules.one-submission-once: against a service that answers between the presses', () => {
+  const amount = (page: Page) => page.locator('.number-input').first();
+  const openChargeFine = async (page: Page) => {
+    await signInAs(page, 'librarian', at('mutations/chargeFine', `&record=${IDS.bookFull}`));
+    await amount(page).fill('1.00');
+    await box(page, 'currency').fill('CAD');
+  };
+  const ways: Record<string, (page: Page) => Promise<void>> = {
+    'a double click': (page) => button(page, 'Send').dblclick({ delay: 120 }),
+    'five clicks': (page) => button(page, 'Send').click({ clickCount: 5, delay: 150 }),
+    'Space again and again': async (page) => {
+      await button(page, 'Send').focus();
+      for (let i = 0; i < 5; i += 1) {
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(200);
+      }
+    },
+    'Enter held on the button': async (page) => {
+      await button(page, 'Send').focus();
+      await page.keyboard.down('Enter');
+      // Windows waits up to a second before it repeats a key.
+      await page.waitForTimeout(1000);
+      for (let i = 0; i < 20; i += 1) {
+        await page.keyboard.down('Enter');
+        await page.waitForTimeout(33);
+      }
+      await page.keyboard.up('Enter');
+    },
+    'Enter held in a box': async (page) => {
+      await amount(page).focus();
+      await page.keyboard.down('Enter');
+      await page.waitForTimeout(1000);
+      for (let i = 0; i < 20; i += 1) {
+        await page.keyboard.down('Enter');
+        await page.waitForTimeout(33);
+      }
+      await page.keyboard.up('Enter');
+    },
+  };
+  for (const [name, press] of Object.entries(ways)) {
+    test(name, async ({ page, service }) => {
+      await openChargeFine(page);
+      await press(page);
+      await expect(button(page, 'Run it again')).toBeVisible();
+      await page.waitForTimeout(300);
+      expect(service.ranCount('chargeFine')).toBe(1);
+    });
+  }
+
+  test('a double click that is refused at once', async ({ page, service }) => {
+    await openChargeFine(page);
+    service.next('chargeFine', { kind: 'error', code: 'BAD_USER_INPUT', message: 'Not now.' });
+    await button(page, 'Send').dblclick({ delay: 120 });
+    await page.waitForTimeout(500);
+    expect(sent(service, 'chargeFine')).toHaveLength(1);
+  });
+
+  test('after a pause it can be run again', async ({ page, service }) => {
+    await openChargeFine(page);
+    for (const name of ['Send', 'Run it again', 'Send']) {
+      await button(page, name).click();
+      await pauseBetweenPresses(page);
+    }
+    expect(service.ranCount('chargeFine')).toBe(2);
+  });
 });

@@ -56,6 +56,9 @@ export const descriptionReads = (service: FakeService) =>
   service.requests.filter(({ path }) => path.startsWith('/admin/description.json')).length;
 
 /** Presses twice before anything can be drawn again. */
+/** Long enough for the next press to be one of its own: the page takes a quick one as part of the last. */
+export const pauseBetweenPresses = (page: Page) => page.waitForTimeout(800);
+
 export async function pressTwiceAtOnce(target: Locator): Promise<void> {
   await target.evaluate((element: HTMLElement) => {
     element.click();
