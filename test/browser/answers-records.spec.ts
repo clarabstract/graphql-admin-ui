@@ -42,12 +42,13 @@ test('ui.everywhere.records-by-label: nothing is looked up for a record the answ
 });
 
 test('ui.everywhere.records-by-label: the ID shows until the label is there', async ({ page, service }) => {
-  const held = service.next('shelf', { kind: 'hold' });
+  // One is for the answer, the other for what the form calls the book. Either can come first.
+  const held = [service.next('shelf', { kind: 'hold' }), service.next('shelf', { kind: 'hold' })];
   await signInAs(page, 'librarian', at('queries/book', `&record=${IDS.bookFull}`));
-  await held.reached;
+  for (const { reached } of held) await reached;
   await expect(shelfLinks(page)).toContainText(IDS.shelfFiction);
   await expect(shelfLinks(page).locator('.record-label')).toHaveCount(0);
-  held.release();
+  for (const { release } of held) release();
   await expect(shelfLinks(page).locator('.record-label')).toHaveText('A1 · Fiction');
   await expect(shelfLinks(page)).toContainText(IDS.shelfFiction);
 });
@@ -99,6 +100,7 @@ test('ui.everywhere.offers-on-records: by entity and state, in the schema’s or
   await expect(offers(page, 'book', IDS.bookFull).getByRole('button')).toHaveText(['book', 'updateBook', 'chargeFine', 'lendBook', 'markLost', 'deleteBook']);
   await expect(offers(page, 'book', IDS.bookLent).getByRole('button')).toHaveText(['book', 'updateBook', 'chargeFine', 'returnBook', 'markLost', 'deleteBook']);
   await expect(offers(page, 'book', bookId(5)).getByRole('button')).toHaveText(['book', 'updateBook', 'chargeFine', 'deleteBook']);
+  await expect(offers(page, 'book', IDS.bookFull).getByRole('button', { name: /^deleteBook.*destructive/ })).toBeVisible();
   // A record only linked to.
   await expect(offers(page, 'shelf', IDS.shelfFiction).getByRole('button')).toHaveText(['shelf', 'withdrawShelf', 'renameShelf']);
   await expect(answer(page).getByText('State unknown')).toHaveCount(0);

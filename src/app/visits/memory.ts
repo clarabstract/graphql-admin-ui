@@ -48,6 +48,8 @@ export function arrivedAt(
   memory: Memory,
   entry: { readonly key: string; readonly visit: string },
   type: `${NavigationType}`,
+  /** The question whether to send that this entry asks, if it does. */
+  confirmId: string | null,
 ): Memory {
   const from = memory.entries.findIndex(({ key }) => key === memory.currentEntry);
   let entries = memory.entries;
@@ -56,10 +58,10 @@ export function arrivedAt(
     else if (type === 'REPLACE' && from >= 0) entries = entries.with(from, entry);
     else entries = [...entries, entry];
   }
-  // Going back from the question whether to send is a no.
+  // Going back from the question whether to send is a no. Coming back to it isn't.
   const visit = memory.visits.get(entry.visit);
   const visits = new Map(memory.visits);
-  if (type === 'POP' && visit?.kind === 'mutation' && visit.confirming) {
+  if (type === 'POP' && visit?.kind === 'mutation' && visit.confirming && visit.confirming.id !== confirmId) {
     visits.set(entry.visit, { ...visit, confirming: null, turn: visit.turn + 1 });
   }
   if (type === 'PUSH' && from >= 0) {

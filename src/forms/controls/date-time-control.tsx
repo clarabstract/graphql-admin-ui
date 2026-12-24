@@ -23,14 +23,14 @@ export function DateTimeControl({ shared, place, entry, onEntry, id, describedBy
   const input = { disabled: shared.disabled, describedBy, invalid };
   return (
     <div className="date-time-control">
-      <label className="date-part" htmlFor={id}>
-        Date
-      </label>
-      <DateInput {...input} id={id} value={value?.date ?? ''} onChange={(date) => change({ date })} />
-      <label className="time-part" htmlFor={`${id}-time`}>
-        Time
-      </label>
-      <TimeInput {...input} id={`${id}-time`} value={value?.time ?? ''} onChange={(time) => change({ time })} />
+      <span className="date-part">
+        <label htmlFor={id}>Date</label>
+        <DateInput {...input} id={id} value={value?.date ?? ''} onChange={(date) => change({ date })} />
+      </span>
+      <span className="time-part">
+        <label htmlFor={`${id}-time`}>Time</label>
+        <TimeInput {...input} id={`${id}-time`} value={value?.time ?? ''} onChange={(time) => change({ time })} />
+      </span>
       {offset && <span className="date-time-offset">{offset}</span>}
       {value?.asRead === null && choices?.length === 0 && (
         <p className="date-time-skipped" role="status">

@@ -11,10 +11,13 @@ interface NativeInputProps {
   readonly invalid: boolean;
 }
 
+/** Without it Chrome takes six digits for the year, so a date typed straight through goes wrong. */
+const LAST_DAY = '9999-12-31';
+
 /** The browser's date input, or a text box for a date that it can't hold. */
 export function DateInput(props: NativeInputProps) {
   const asText = useOnceTrue(props.value !== '' && readDate(props.value) === null);
-  return <NativeInput {...props} type={asText ? 'text' : 'date'} className="date-input" placeholder={asText ? 'YYYY-MM-DD' : undefined} />;
+  return <NativeInput {...props} type={asText ? 'text' : 'date'} max={asText ? undefined : LAST_DAY} className="date-input" placeholder={asText ? 'YYYY-MM-DD' : undefined} />;
 }
 
 /** The browser's time input, or a text box for a time finer than its milliseconds. */
@@ -43,6 +46,7 @@ interface InputProps extends NativeInputProps {
   readonly className: string;
   readonly placeholder: string | undefined;
   readonly step?: number | undefined;
+  readonly max?: string | undefined;
 }
 
 function NativeInput({ value, onChange, describedBy, invalid, ...rest }: InputProps) {

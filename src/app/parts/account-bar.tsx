@@ -22,7 +22,9 @@ export function AccountBar({ serviceName, tenantId, tenants, onSignOut }: Accoun
     <header
       className="account-bar"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') setIsOpen(false);
+        if (event.key !== 'Escape' || !isOpen) return;
+        event.preventDefault();
+        setIsOpen(false);
       }}
     >
       {serviceName !== null && (

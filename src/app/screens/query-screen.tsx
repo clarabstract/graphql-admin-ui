@@ -75,11 +75,11 @@ export function QueryScreen({ visitKey, visit, actions, outdated, listViews, onA
         </div>
       </OperationForm>
       <section className="comes-back" aria-labelledby="comes-back">
-        <h2 id="comes-back">What comes back</h2>
         {run && !isOutdated ? (
           <QueryAnswer key={run.id} visitKey={visitKey} run={run} actions={actions} listViews={listViews} onAct={onAct} structure={structure} canRun={!gone} />
         ) : (
           <>
+            <h2 id="comes-back">What comes back</h2>
             <div role="status">{isOutdated && <Running />}</div>
             {structure}
           </>
@@ -175,6 +175,7 @@ function QueryAnswer({ visitKey, run, actions, listViews, onAct, structure, canR
   const isNotFound = answer === null && returnsRecord(description, operation);
   return (
     <>
+      <h2 id="comes-back">{answer === undefined || isNotFound ? 'What comes back' : 'What came back'}</h2>
       <div role="status">
         {answer === undefined && !failure && <Running />}
         {isNotFound && <p className="outcome">No such record was found.</p>}

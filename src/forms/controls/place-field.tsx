@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { namedType, typeInWords } from '../../service/type-ref.ts';
 import { withValue } from '../change-entry.ts';
 import { controlFor, samePath, type ControlKind } from '../control-kind.ts';
@@ -68,10 +68,15 @@ export function PlaceField({ shared, place, label, path, entry, onEntry }: Place
   useEffect(() => {
     if (!focusNext.current) return;
     focusNext.current = false;
-    element.current?.querySelector<HTMLElement>(':scope > :not(.field-heading, .field-sending) :is(input, select, textarea, button), :scope > textarea, :scope > .field-sending button')?.focus();
+    const inIt = (what: string) => element.current?.querySelector<HTMLElement>(what);
+    // Its control, and only where that has none the other ways: a second press of Enter would take one.
+    (inIt('input, select, textarea') ?? inIt('button:not(.field-sending button)') ?? inIt('.field-sending button'))?.focus();
   });
+  // Drawn anew after one, a date typed only in part is gone from the browser's input too.
+  const [timesPressed, setTimesPressed] = useState(0);
   const onSending: ChangeEntry = (update) => {
     focusNext.current = true;
+    setTimesPressed((times) => times + 1);
     onEntry(update);
   };
 
@@ -117,6 +122,7 @@ export function PlaceField({ shared, place, label, path, entry, onEntry }: Place
         </p>
       )}
       <Control
+        key={timesPressed}
         shared={shared}
         place={place}
         path={path}

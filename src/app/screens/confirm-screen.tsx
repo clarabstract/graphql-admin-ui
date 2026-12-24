@@ -49,7 +49,8 @@ export function ConfirmScreen({ visit, confirming, actions, onConfirm, onCancel 
   const cancel = useEffectEvent(() => answer('cancel'));
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.repeat) cancel();
+      // Not one that closed a list, the menu or a dialog.
+      if (event.key === 'Escape' && !event.repeat && !event.defaultPrevented && !document.querySelector('dialog[open]')) cancel();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

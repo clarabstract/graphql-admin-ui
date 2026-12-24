@@ -5,6 +5,7 @@
  */
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router';
 import { answerValue } from '../../src/calls/call-operation.ts';
 import { createServiceClient } from '../../src/calls/service-client.ts';
 import { ReturnedFields, StoredText, type ListView } from '../../src/app/answer/index.ts';
@@ -95,4 +96,8 @@ function Answer() {
   );
 }
 
-createRoot(document.getElementById('page')!).render(<Answer />);
+createRoot(document.getElementById('page')!).render(
+  <MemoryRouter>
+    <Answer />
+  </MemoryRouter>,
+);

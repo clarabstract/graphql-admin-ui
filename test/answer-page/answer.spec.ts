@@ -62,7 +62,7 @@ test('a label stands beside the ID, and the ID alone until it is there', async (
 
 test('stored text stays text', async ({ page }) => {
   await open(page, 'books', { first: 11 });
-  await expect(page.locator('.returned-fields').locator('a, img, script, b, i, [title], [style]')).toHaveCount(0);
+  await expect(page.locator('.returned-fields').locator('a:not(.record-label), img, script, b, i, [title]:not(.record-offer, .mark), [style]')).toHaveCount(0);
   await expect(page.locator('.stored-text').getByText('One.')).toHaveCSS('white-space-collapse', 'preserve');
 });
 

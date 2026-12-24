@@ -366,3 +366,40 @@ test('ui.screens.mutation.rules.checked-before-sending: each at its own control,
   await expect(box(page, 'pages')).toHaveValue('many');
   expect(sent(service, 'createBook')).toEqual([]);
 });
+
+test('ui.screens.mutation.rules.filling-in: a double click on a way to send it is one press', async ({ page }) => {
+  await openCreateBook(page);
+  await box(page, 'blurb').fill('something');
+  await sending(page, 'blurb', 'No value').dblclick();
+  await expect(state(page, 'blurb')).toHaveText('Sent as no value');
+  await pauseBetweenPresses(page);
+  await sending(page, 'price', 'Add').dblclick();
+  await expect(box(page, 'amount')).toBeVisible();
+  // And by keyboard a second Enter takes no other way.
+  await pauseBetweenPresses(page);
+  await sending(page, 'price', 'Leave out').click();
+  await sending(page, 'price', 'Add').press('Enter');
+  await expect(box(page, 'amount')).toBeFocused();
+});
+
+test.describe('a date in the Canadian order', () => {
+  test.use({ locale: 'en-CA' });
+  test('ui.screens.mutation.rules.control-for-each-type: typed straight through has four digits for the year', async ({ page }) => {
+    await openCreateBook(page);
+    await box(page, 'acquiredOn').focus();
+    await page.keyboard.type('20261231');
+    await expect(box(page, 'acquiredOn')).toHaveValue('2026-12-31');
+    await expect(box(page, 'acquiredOn')).toHaveAttribute('type', 'date');
+  });
+});
+
+test('ui.screens.mutation.rules.filling-in: a date typed in part and then left out doesn’t stand in the way', async ({ page, service }) => {
+  await openUpdateBook(page, service);
+  await box(page, 'acquiredOn').focus();
+  await page.keyboard.press('Backspace');
+  await expect(state(page, 'acquiredOn')).toHaveText('Sent as no value');
+  await sending(page, 'acquiredOn', 'Leave out').click();
+  await button(page, 'Send').click();
+  await expect(page.getByText(WORKED)).toBeVisible();
+  expect(sent(service, 'updateBook')[0]!['changes']).not.toHaveProperty('acquiredOn');
+});

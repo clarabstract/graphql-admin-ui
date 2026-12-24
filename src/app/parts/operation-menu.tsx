@@ -35,7 +35,9 @@ export function OperationMenu({ description, place }: OperationMenuProps) {
       className="operation-menu"
       aria-label="Menu"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') close();
+        if (event.key !== 'Escape' || !isOpen) return;
+        event.preventDefault();
+        close();
       }}
     >
       <button type="button" className="button menu-button" aria-expanded={isOpen} aria-controls={id} onClick={() => setIsOpen(!isOpen)}>

@@ -212,3 +212,29 @@ test('ui.screens.confirm.shows.values: lists, objects and IDs in them, as values
   await page.waitForTimeout(200);
   expect(sent(service, 'withdrawShelf')).toEqual([]);
 });
+
+test('ui.screens.confirm: going back from the record leads to the question again', async ({ page, service }) => {
+  await openForm(page);
+  await button(page, 'Send').click();
+  await page.locator('.confirm-record .record-label').click();
+  await expect(heading(page, 'shelf')).toBeVisible();
+  await page.goBack();
+  await expect(asked(page)).toBeVisible();
+  await expect(value(page, 'reason')).toHaveText('Two\nlines', { useInnerText: true });
+  await button(page, 'Cancel').click();
+  await expect(heading(page, 'withdrawShelf')).toBeVisible();
+  await expect(box(page, 'reason')).toHaveValue('Two\nlines');
+  expect(sent(service, 'withdrawShelf')).toEqual([]);
+});
+
+test('ui.screens.confirm: Escape that closes the tenants’ list doesn’t answer the question, the next does', async ({ page }) => {
+  await openForm(page);
+  await button(page, 'Send').click();
+  await expect(asked(page)).toBeVisible();
+  await button(page, 'Change tenant').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('navigation', { name: 'Other tenants' })).toHaveCount(0);
+  await expect(asked(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(heading(page, 'withdrawShelf')).toBeVisible();
+});

@@ -468,7 +468,7 @@ input:is([type='radio'], [type='checkbox']) {
   margin-block-end: calc(var(--space) * 5);
 }
 
-.operation-form .field:last-child {
+.operation-form :is(.field:last-child, .list-item > .field) {
   margin-block-end: 0;
 }
 
@@ -562,6 +562,12 @@ input:is([type='radio'], [type='checkbox']) {
   align-items: center;
   gap: calc(var(--space) * 1.5);
   font-size: 0.875rem;
+}
+
+:is(.date-part, .time-part) {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space) * 2);
 }
 
 :is(.id-control, .number-control, .date-control, .date-time-control, .enum-control) {
@@ -751,8 +757,7 @@ dialog .buttons {
     padding-inline: calc(var(--space) * 4);
   }
 
-  .account-bar,
-  .operation-menu {
+  .account-bar {
     padding-inline: calc(var(--space) * 4);
   }
 
@@ -769,8 +774,12 @@ dialog .buttons {
     padding-inline-start: calc(var(--space) * 3);
   }
 
-  /* No room for both. */
-  .field > :is(.field-heading, .field-state, .field-sending) {
+  /* No room for all three: the name has a line to itself. */
+  .operation-form .field {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .field > .field-heading {
     grid-column: 1 / -1;
   }
 
@@ -805,5 +814,12 @@ dialog .buttons {
 
   .menu-groups.is-open {
     margin-block-start: calc(var(--space) * 2);
+  }
+}
+
+@media (max-width: 40rem) {
+  /* As far in as the screen below it. */
+  .operation-menu {
+    padding-inline: calc(var(--space) * 4);
   }
 }

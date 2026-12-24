@@ -103,7 +103,7 @@ export function SignedIn({ session, sessionId, signal }: SignedInProps) {
   // and a visit is there to change by the time its screen is.
   const isAddressWhole = description !== null && address.tenantAsWritten === description.tenantId;
   const fresh = useMemo(() => startedAt(description, address, broughtBack), [description, address, broughtBack]);
-  const upToDate = broughtUpToDate(memory, { entry: location.key, visitKey, navigationType, description, fresh: isAddressWhole ? fresh : null });
+  const upToDate = broughtUpToDate(memory, { entry: location.key, visitKey, confirmId: entryState(location.state).confirm ?? null, navigationType, description, fresh: isAddressWhole ? fresh : null });
   if (upToDate !== memory) setMemory(upToDate);
   const visit = upToDate.visits.get(visitKey) ?? null;
 
@@ -229,7 +229,9 @@ export function SignedIn({ session, sessionId, signal }: SignedInProps) {
       <AccountBar serviceName={serviceName} tenantId={tenantId} tenants={toChooseFrom ? [] : tenants} onSignOut={signOut} />
       <div className="menu-and-screen">
         {description && isAddressWhole && <OperationMenu description={description} place={place} />}
-        <RecordLinks value={description}><main>{screen()}</main></RecordLinks>
+        <RecordLinks value={description}>
+          <main>{screen()}</main>
+        </RecordLinks>
       </div>
       {blocker.state === 'blocked' && (
         <AskDialog title="Leave this screen?" yes="Leave" no="Stay" onYes={() => blocker.proceed()} onNo={() => blocker.reset()}>
@@ -249,6 +251,7 @@ export function SignedIn({ session, sessionId, signal }: SignedInProps) {
 interface Arrival {
   readonly entry: string;
   readonly visitKey: string;
+  readonly confirmId: string | null;
   readonly navigationType: `${NavigationType}`;
   readonly description: AdminDescription | null;
   /** The visit to start when there is none. */
@@ -256,8 +259,8 @@ interface Arrival {
 }
 
 /** The memory with this history entry's visit in it, as the service is described now. The same object when it was. */
-function broughtUpToDate(before: Memory, { entry, visitKey, navigationType, description, fresh }: Arrival): Memory {
-  const memory = before.currentEntry === entry ? before : arrivedAt(before, { key: entry, visit: visitKey }, navigationType);
+function broughtUpToDate(before: Memory, { entry, visitKey, confirmId, navigationType, description, fresh }: Arrival): Memory {
+  const memory = before.currentEntry === entry ? before : arrivedAt(before, { key: entry, visit: visitKey }, navigationType, confirmId);
   const kept = memory.visits.get(visitKey);
   if (!kept) return fresh ? withVisit(memory, visitKey, fresh) : memory;
   return description && kept.context.description.tenantId === description.tenantId

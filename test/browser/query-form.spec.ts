@@ -48,6 +48,8 @@ test('ui.screens.query.shows.form: fields of input types nest as deep as they go
   const give = (name: string) => button(page, `Add ${name}`).click();
   await give('price');
   await expect(field(page, 'min')).toBeVisible();
+  // Right below the last press, so sooner it would be a double click.
+  await page.waitForTimeout(800);
   await give('min');
   await expect(field(page, 'amount')).toBeVisible();
   await expect(field(page, 'currency')).toBeVisible();
@@ -225,4 +227,15 @@ test('ui.screens.query.actions.next-page.fails.UNAUTHENTICATED: signed in again,
     if (await issuerButton.isVisible()) await issuerButton.click();
     await expect(items(page)).toHaveCount(10, { timeout: 1000 });
   }).toPass();
+});
+
+test('ui.screens.query.shows.form: pagination options with a problem in them don’t stay folded', async ({ page }) => {
+  await signInAs(page, 'librarian', at('queries/books'));
+  const folded = page.locator('.folded-fields');
+  await folded.locator('summary').click();
+  await field(page, 'first').getByRole('spinbutton').fill('abc');
+  await button(page, 'Run').click();
+  await expect(field(page, 'first').locator('.field-problem')).toBeVisible();
+  await folded.locator('summary').click();
+  await expect(field(page, 'first').locator('.field-problem')).toBeVisible();
 });

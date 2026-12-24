@@ -14,7 +14,15 @@ interface FoldedFieldsProps {
 export function FoldedFields({ title, names, form, hasProblem, children }: FoldedFieldsProps) {
   const [isOpen, setIsOpen] = useState(false);
   return (
-    <details className="folded-fields" open={isOpen || hasProblem} onToggle={(event) => setIsOpen(event.currentTarget.open)}>
+    <details
+      className="folded-fields"
+      open={isOpen || hasProblem}
+      onToggle={({ currentTarget }) => {
+        setIsOpen(currentTarget.open);
+        // React has set it already, and wouldn't again.
+        if (hasProblem) currentTarget.open = true;
+      }}
+    >
       <summary>
         {title}{' '}
         {names.map((name) => (

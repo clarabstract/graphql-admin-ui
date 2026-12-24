@@ -7,7 +7,7 @@ import type { LabelReader } from '../../records/labels.ts';
 import { sameId } from '../../records/records-in-answer.ts';
 import { RecordName } from '../record/index.ts';
 import type { Visit } from '../visits/visit.ts';
-import { endLastPress, stopHeldEnter } from './same-press.ts';
+import { endLastPress, goesOnWithLastPress, stopHeldEnter } from './same-press.ts';
 import { usePressOnce } from './use-press-once.ts';
 
 /** What picks a page of a list query. The answer's own Load more does it for most people. */
@@ -49,6 +49,11 @@ export function OperationForm({ visit, labels, notes, disabled, onChange, turn, 
       autoComplete="off"
       onKeyDown={stopHeldEnter}
       onInput={endLastPress}
+      onClickCapture={(event) => {
+        // The button that was pressed is gone, and another can have come under the pointer.
+        const isSending = event.target instanceof Element && event.target.closest('.field-sending') !== null;
+        if (isSending && goesOnWithLastPress(event)) event.stopPropagation();
+      }}
       // Not `action`: React would then reset the form after each press, and
       // a select or a radio that it controls goes back to how it was drawn first.
       onSubmit={(event) => {
