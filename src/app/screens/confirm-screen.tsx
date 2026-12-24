@@ -83,6 +83,7 @@ export function ConfirmScreen({ visit, confirming, actions, onConfirm, onCancel 
         <SentValues context={context} variables={variables} labels={labels} />
       </section>
       <div role="status">{!labelsAreThere && <p className="is-running">Looking up what the records are called…</p>}</div>
+      {/* eslint-disable-next-line jsx-a11y-x/no-static-element-interactions -- only hears keys pressed on the controls inside it */}
       <div className="buttons" onKeyDown={stopHeldEnter}>
         <button type="button" className="button" onClick={() => answer('cancel')}>
           Cancel

@@ -84,9 +84,14 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
   const shown = locked && submission ? { ...visit, context: submission.context, form: submission.form, problems: [] } : visit;
   const { context, form } = shown;
   const { description, operation } = context;
-  const labels = useMemo(() => actions.newLabels(description), [actions, description]);
   const button = useRef<HTMLButtonElement>(null);
   const [timesReopened, setTimesReopened] = useState(0);
+  // Read anew for each time the form opens, as what was sent can have changed what the record is called.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const labelsBefore = useMemo(() => actions.newLabels(description), [actions, description, timesReopened]);
+  // For the same reason, those read since it was sent. Never made here: while an
+  // answer comes in, React can draw this over and over, each time with new ones.
+  const labels = submission?.state.is === 'settled' ? submission.labels : labelsBefore;
 
   const recordId = locked ? null : recordIdIn(context, form);
   const isToRead = recordId !== null && reading?.id !== recordId;

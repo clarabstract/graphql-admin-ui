@@ -182,6 +182,7 @@ test('ui.screens.query.actions.next-page: with the arguments the answer was got 
   await button(page, 'Load more').click();
   await expect(items(page)).toHaveCount(25);
   await expect(button(page, 'Load more')).toHaveCount(0);
+  await expect(page.getByText('That’s all of them.')).toBeFocused();
   const sent = service.requests.filter((r) => r.path === '/graphql' && r.body.includes('admin-ui:books'));
   expect(sent.map((r) => (JSON.parse(r.body) as { variables: unknown }).variables)).toEqual([
     expect.not.objectContaining({ titleContains: expect.anything() }),

@@ -18,6 +18,7 @@ export function AccountBar({ serviceName, tenantId, tenants, onSignOut }: Accoun
   const listId = useId();
   const others = tenants.filter((tenant) => tenant !== tenantId);
   return (
+    // eslint-disable-next-line jsx-a11y-x/no-static-element-interactions -- only hears keys pressed on the controls inside it
     <header
       className="account-bar"
       onKeyDown={(event) => {

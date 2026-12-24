@@ -29,6 +29,7 @@ export function OperationMenu({ description, place }: OperationMenuProps) {
     if (at.top < box.top || at.bottom > box.bottom) menu.scrollTop += at.top - box.top - box.height / 3;
   }, [here, groups, isOpen]);
   return (
+    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- only hears keys pressed on the controls inside it
     <nav
       ref={element}
       className="operation-menu"

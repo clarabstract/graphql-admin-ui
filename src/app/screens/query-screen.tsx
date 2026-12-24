@@ -1,5 +1,5 @@
 import { useQuery } from '@apollo/client/react';
-import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import { type CallFailure, callFailure } from '../../calls/call-failure.ts';
 import { answerValue } from '../../calls/call-operation.ts';
 import { appendPage, listPageOf, nextCursor } from '../../calls/list-page.ts';
@@ -156,9 +156,18 @@ function QueryAnswer({ visitKey, run, actions, listViews, onAct, structure, canR
     if (isCatchingUp) catchUp();
   }, [isCatchingUp, cursor]);
 
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const allLoaded = useRef<HTMLParagraphElement>(null);
+  const [hasPressedMore, setHasPressedMore] = useState(false);
+  // The button loses the focus by being disabled, and after the last page by going.
+  useEffect(() => {
+    if (hasPressedMore && !isLoadingMore && window.document.activeElement === window.document.body) (moreButton.current ?? allLoaded.current)?.focus({ preventScroll: true });
+  }, [hasPressedMore, isLoadingMore, cursor]);
+
   const pressMore = usePressOnce(`${cursor} ${more.is}`, () => {
     if (isLoadingMore) return false;
     setMore({ is: 'loading' });
+    setHasPressedMore(true);
     askForMore();
     return true;
   });
@@ -206,11 +215,16 @@ function QueryAnswer({ visitKey, run, actions, listViews, onAct, structure, canR
             )}
           </div>
           <div className="buttons">
-            <button type="button" className="button" disabled={isLoadingMore || !canRun} onClick={() => pressMore()}>
+            <button ref={moreButton} type="button" className="button" disabled={isLoadingMore || !canRun} onClick={() => pressMore()}>
               {more.is === 'failed' ? 'Try again' : 'Load more'}
             </button>
           </div>
         </div>
+      )}
+      {cursor === null && hasPressedMore && (
+        <p ref={allLoaded} tabIndex={-1} className="more">
+          That’s all of them.
+        </p>
       )}
     </>
   );

@@ -42,6 +42,7 @@ export function OperationForm({ visit, labels, notes, disabled, onChange, turn, 
     [labels, startedFrom],
   );
   return (
+    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- only hears keys pressed on the controls inside it
     <form
       ref={element}
       noValidate
@@ -52,7 +53,10 @@ export function OperationForm({ visit, labels, notes, disabled, onChange, turn, 
       // a select or a radio that it controls goes back to how it was drawn first.
       onSubmit={(event) => {
         event.preventDefault();
-        press();
+        // A date or time typed only in part has no value to check: only the browser knows it is there.
+        const halfTyped = [...event.currentTarget.querySelectorAll('input')].find((input) => input.validity.badInput);
+        if (halfTyped) halfTyped.reportValidity();
+        else press();
       }}
     >
       {argumentPlaces(context).length === 0 ? (

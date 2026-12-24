@@ -88,8 +88,7 @@ a {
 
 /* Controls */
 .button,
-.operation-form button,
-.calendar-popover button {
+.operation-form button {
   padding: var(--space) calc(var(--space) * 3);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -119,7 +118,7 @@ a {
   font-weight: 600;
 }
 
-:is(.button, .operation-form button, .calendar-popover button):is(:disabled, [aria-disabled='true']) {
+:is(.button, .operation-form button):is(:disabled, [aria-disabled='true']) {
   border-color: var(--line);
   background: var(--panel);
   color: var(--ink-soft);
@@ -613,48 +612,41 @@ input:is([type='radio'], [type='checkbox']) {
   list-style: none;
 }
 
+/* The handle, the item, and the way to remove it */
 .list-item {
-  padding: calc(var(--space) * 2) calc(var(--space) * 3);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: calc(var(--space) * 2);
+  padding: calc(var(--space) * 2);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  background: var(--ground);
 }
 
-.list-item-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space);
-  margin-block-start: calc(var(--space) * 2);
+.list-item.is-dragged {
+  z-index: 1;
+  border-color: var(--accent);
 }
 
-.operation-form :is(.list-item-actions button, .boolean-clear, .number-step, .calendar-button) {
+.operation-form .list-handle {
+  padding: var(--space);
+  border-color: transparent;
+  background: none;
+  color: var(--ink-soft);
+  cursor: grab;
+  /* A finger on it drags the item and doesn't scroll the page. */
+  touch-action: none;
+}
+
+.is-dragged > .list-handle {
+  cursor: grabbing;
+}
+
+.operation-form :is(.list-remove, .boolean-clear, .number-step) {
   padding-inline: calc(var(--space) * 2);
   font-size: 0.85rem;
-}
-
-.calendar-popover {
-  padding: calc(var(--space) * 3);
-  border: 1px solid var(--ink-soft);
-  border-radius: var(--radius);
-  background: var(--ground);
-  color: var(--ink);
-}
-
-.rdp-root {
-  --rdp-accent-color: var(--accent);
-  --rdp-accent-background-color: var(--panel);
-  --rdp-day-height: 2.25rem;
-  --rdp-day-width: 2.25rem;
-  --rdp-day_button-height: 2.125rem;
-  --rdp-day_button-width: 2.125rem;
-}
-
-.calendar-popover .rdp-root button {
-  padding: 0;
-  border-color: transparent;
-}
-
-.calendar-popover .rdp-selected button {
-  border-color: var(--accent);
 }
 
 /* On a narrow screen a field's name isn't cut into letters. */

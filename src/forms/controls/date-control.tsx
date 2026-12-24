@@ -1,19 +1,18 @@
+import { emptied } from '../change-entry.ts';
 import { byPerson } from '../who-gave.ts';
-import { CalendarButton } from './calendar-button.tsx';
 import { textIn, type ControlProps } from './control-props.ts';
-import { SingleLineInput } from './single-line-input.tsx';
+import { DateInput } from './native-date-input.tsx';
 
-export function DateControl(props: ControlProps) {
-  const { shared, place, entry, onEntry } = props;
+export function DateControl({ shared, place, entry, onEntry, id, describedBy, invalid }: ControlProps) {
   return (
     <span className="date-control">
-      <SingleLineInput {...props} input={{ className: 'date-input', placeholder: 'YYYY-MM-DD' }} />
-      <CalendarButton
-        label={place.name}
-        date={textIn(entry)}
-        timeZone={shared.context.timeZone}
+      <DateInput
+        id={id}
+        value={textIn(entry)}
         disabled={shared.disabled}
-        onPick={(text) => onEntry((before) => byPerson(before, { is: 'value', value: { kind: 'text', text } }))}
+        describedBy={describedBy}
+        invalid={invalid}
+        onChange={(text) => onEntry((before) => (text === '' ? emptied(place, before) : byPerson(before, { is: 'value', value: { kind: 'text', text } })))}
       />
     </span>
   );

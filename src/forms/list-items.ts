@@ -24,12 +24,11 @@ export function withItemRemoved(list: FormEntry, key: string): FormEntry {
   return withItems(list, listItems(list).filter((item) => item.key !== key));
 }
 
-/** One place up or down. The list itself when there is nowhere to go. */
-export function withItemMoved(list: FormEntry, key: string, by: 1 | -1): FormEntry {
+/** The item at another place in the list, and the others in the order they had. */
+export function withItemPlaced(list: FormEntry, key: string, to: number): FormEntry {
   const items = [...listItems(list)];
   const from = items.findIndex((item) => item.key === key);
-  const to = from + by;
-  if (from < 0 || to < 0 || to >= items.length) return list;
+  if (from < 0 || to === from || to < 0 || to >= items.length) return list;
   const [moved] = items.splice(from, 1);
   items.splice(to, 0, moved!);
   return withItems(list, items);

@@ -4,7 +4,7 @@ import { withValue } from '../../../src/forms/change-entry.ts';
 import { enteredValues, putBackEntered } from '../../../src/forms/entered-values.ts';
 import { fillFromRecord } from '../../../src/forms/fill-from-record.ts';
 import type { FormContext, FormState } from '../../../src/forms/form-state.ts';
-import { withItemAdded, withItemMoved, withItemRemoved } from '../../../src/forms/list-items.ts';
+import { withItemAdded, withItemPlaced, withItemRemoved } from '../../../src/forms/list-items.ts';
 import { argumentPlaces } from '../../../src/forms/places.ts';
 import { fillId, recordIdIn } from '../../../src/forms/record-id.ts';
 import { startForm } from '../../../src/forms/start-form.ts';
@@ -35,7 +35,7 @@ describe('what is kept for the trip to the issuer', () => {
   it('is nothing of a form the person left alone', () => assert.deepEqual(enteredValues(opened(SECRET)), {}));
   it('brings back a form that is the same when the record is', () => {
     let form = opened(SECRET);
-    const tags = withItemMoved(withItemAdded(context, place('tags'), withItemRemoved(form['tags']!, 'r1')), 'n0', -1);
+    const tags = withItemPlaced(withItemAdded(context, place('tags'), withItemRemoved(form['tags']!, 'r1')), 'n0', 0);
     form = { ...form, tags, title: { is: 'null', by: 'person', wasRecord: true }, note: typed(''), ref: withValue(context, place('ref'), form['ref']!) };
     form = withEntry(form, ['tags', 'n0'], typed('mine'));
     form = withEntry(form, ['price', 'amount'], { ...typed('5'), wasRecord: true });

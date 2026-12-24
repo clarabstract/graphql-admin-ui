@@ -187,8 +187,8 @@ test('ui.screens.confirm.shows.values: lists, objects and IDs in them, as values
   await box(item, 'shelfId').fill(IDS.shelfMarkup);
   await box(item, 'rating').fill('01.500');
   await field(item, 'signed').getByRole('radio', { name: 'Yes' }).check();
-  await field(item, 'lastSeenAt').getByRole('textbox', { name: 'Date' }).fill('2025-07-01');
-  await field(item, 'lastSeenAt').getByRole('textbox', { name: 'Time' }).fill('14:05');
+  await field(item, 'lastSeenAt').getByLabel('Date', { exact: true }).fill('2025-07-01');
+  await field(item, 'lastSeenAt').getByLabel('Time', { exact: true }).fill('14:05');
   // Emptied again, it is an empty list and not left out.
   await button(item, 'Add an item to tags').click();
   await button(item, 'Remove item 1 of tags').click();

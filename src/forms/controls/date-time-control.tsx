@@ -3,8 +3,8 @@ import { emptied } from '../change-entry.ts';
 import { localTimeChoices, withDateAndTime, type DateTimeValue } from '../date-time.ts';
 import type { FormEntry } from '../form-state.ts';
 import { byPerson } from '../who-gave.ts';
-import { CalendarButton } from './calendar-button.tsx';
-import { NOT_REMEMBERED, type ControlProps } from './control-props.ts';
+import type { ControlProps } from './control-props.ts';
+import { DateInput, TimeInput } from './native-date-input.tsx';
 
 /** A date and a time in the browser's zone, with the offset they have there. */
 export function DateTimeControl({ shared, place, entry, onEntry, id, describedBy, invalid }: ControlProps) {
@@ -20,38 +20,17 @@ export function DateTimeControl({ shared, place, entry, onEntry, id, describedBy
       if (date === '' && time === '') return emptied(place, before);
       return byPerson(before, { is: 'value', value: withDateAndTime(old, date, time, timeZone) });
     });
-  const input = { ...NOT_REMEMBERED, type: 'text', disabled: shared.disabled, 'aria-describedby': describedBy, 'aria-invalid': invalid };
+  const input = { disabled: shared.disabled, describedBy, invalid };
   return (
     <div className="date-time-control">
       <label className="date-part" htmlFor={id}>
         Date
       </label>
-      <input
-        {...input}
-        id={id}
-        className="date-input"
-        placeholder="YYYY-MM-DD"
-        value={value?.date ?? ''}
-        onChange={({ target }) => change({ date: target.value })}
-      />
-      <CalendarButton
-        label={place.name}
-        date={value?.date ?? ''}
-        timeZone={timeZone}
-        disabled={shared.disabled}
-        onPick={(date) => change({ date })}
-      />
+      <DateInput {...input} id={id} value={value?.date ?? ''} onChange={(date) => change({ date })} />
       <label className="time-part" htmlFor={`${id}-time`}>
         Time
       </label>
-      <input
-        {...input}
-        id={`${id}-time`}
-        className="time-input"
-        placeholder="HH:MM:SS"
-        value={value?.time ?? ''}
-        onChange={({ target }) => change({ time: target.value })}
-      />
+      <TimeInput {...input} id={`${id}-time`} value={value?.time ?? ''} onChange={(time) => change({ time })} />
       {offset && <span className="date-time-offset">{offset}</span>}
       {value?.asRead === null && choices?.length === 0 && (
         <p className="date-time-skipped" role="status">

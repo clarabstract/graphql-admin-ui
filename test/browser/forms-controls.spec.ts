@@ -10,8 +10,20 @@ async function sendCreate(page: Page, service: FakeService): Promise<Record<stri
   await expect(page.getByText(WORKED)).toBeVisible();
   return sent(service, 'createBook').at(-1)!['input'] as Record<string, unknown>;
 }
-const date = (page: Page, name: string) => field(page, name).getByRole('textbox', { name: 'Date' });
-const time = (page: Page, name: string) => field(page, name).getByRole('textbox', { name: 'Time' });
+const date = (page: Page, name: string) => field(page, name).getByLabel('Date', { exact: true });
+const time = (page: Page, name: string) => field(page, name).getByLabel('Time', { exact: true });
+
+/** Picked up, moved one place and put down, or as far as there is to go. */
+async function moveByKeyboard(page: Page, handle: string, arrow: 'ArrowUp' | 'ArrowDown'): Promise<void> {
+  const item = button(page, handle).locator('..');
+  await button(page, handle).press('Space');
+  await expect(item).toHaveClass(/is-dragged/);
+  await page.waitForTimeout(100);
+  await page.keyboard.press(arrow);
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Space');
+  await expect(page.locator('.is-dragged')).toHaveCount(0);
+}
 
 test('ui.screens.mutation.rules.filling-in: what may be left out starts so, with its default beside it, and sends nothing', async ({ page, service }) => {
   await openCreateBook(page);
@@ -59,12 +71,12 @@ test('ui.screens.mutation.rules.filling-in: a list’s items are added, moved an
     await button(page, 'Add an item to tags').click();
     await tags.locator('textarea').last().fill(text);
   }
-  await button(page, 'Move item 3 of tags up').click();
-  await button(page, 'Move item 1 of tags down').click();
+  await moveByKeyboard(page, 'Move item 3 of tags', 'ArrowUp');
+  await moveByKeyboard(page, 'Move item 1 of tags', 'ArrowDown');
   await button(page, 'Remove item 4 of tags').click();
   await expect(tags.locator('textarea')).toHaveCount(3);
   // Nowhere to go.
-  await button(page, 'Move item 1 of tags up').click({ force: true });
+  await moveByKeyboard(page, 'Move item 1 of tags', 'ArrowUp');
   expect((await sendCreate(page, service))['tags']).toEqual(['three', 'one', 'two']);
 });
 
@@ -84,7 +96,7 @@ test('ui.screens.mutation.rules.filling-in: a list of input objects', async ({ p
   await expect(problem(item(2), 'shelfId')).toHaveText('This is required.');
   await expect(page.locator('.field-problem')).toHaveCount(1);
   await expect(box(item(2), 'shelfId')).toBeFocused();
-  await button(page, 'Move item 3 of books up').click();
+  await moveByKeyboard(page, 'Move item 3 of books', 'ArrowUp');
   await expect(box(item(2), 'title')).toHaveValue('Third in');
   await expect(problem(item(3), 'shelfId')).toHaveText('This is required.');
   await box(item(3), 'shelfId').fill(IDS.shelfMarkup);
@@ -115,8 +127,9 @@ test('ui.screens.mutation.rules.control-for-each-type: the control of each', asy
   await openCreateBook(page);
   await expect(field(page, 'pages').getByRole('spinbutton')).toBeVisible();
   await expect(field(page, 'rating').getByRole('spinbutton')).toBeVisible();
-  await expect(button(field(page, 'acquiredOn'), 'Pick acquiredOn from a calendar')).toBeVisible();
-  await expect(button(field(page, 'lastSeenAt'), 'Pick lastSeenAt from a calendar')).toBeVisible();
+  await expect(box(page, 'acquiredOn')).toHaveAttribute('type', 'date');
+  await expect(date(page, 'lastSeenAt')).toHaveAttribute('type', 'date');
+  await expect(time(page, 'lastSeenAt')).toHaveAttribute('type', 'time');
   await expect(time(page, 'lastSeenAt')).toBeVisible();
   // Neither is chosen, though it has a default.
   await expect(field(page, 'signed').locator('.boolean-control input:checked')).toHaveCount(0);
@@ -135,7 +148,7 @@ test('ui.screens.mutation.rules.control-for-each-type: nothing typed is changed 
   for (const [name, typed] of [
     ['pages', '12,5'], ['pages', ' 7'], ['pages', '1e3'], ['pages', '2147483648'], ['pages', '--1'],
     ['rating', '1,5'], ['rating', '.5'], ['rating', '1e5'], ['weight', '1.2.3'], ['weight', '1e999'],
-    ['acquiredOn', '2026-02-30'], ['acquiredOn', '12/31/2026'], ['shelfId', 'not an id'],
+    ['shelfId', 'not an id'],
   ] as const) {
     await box(page, name).fill('');
     await box(page, name).pressSequentially(typed);
@@ -172,26 +185,58 @@ test('ui.screens.mutation.rules.control-for-each-type: nothing typed is changed 
   await expect(box(page, 'title')).toHaveValue('  spaces\n\tand lines \n');
 });
 
-test('ui.screens.mutation.rules.control-for-each-type: a date is picked from a calendar or typed', async ({ page, service }) => {
+test('ui.screens.mutation.rules.control-for-each-type: a date and a time are picked or typed as the browser has it', async ({ page, service }) => {
   await openCreateBook(page);
-  await box(page, 'acquiredOn').fill('2025-02-10');
-  await button(page, 'Pick acquiredOn from a calendar').click();
-  const calendar = page.getByRole('dialog', { name: 'Calendar for acquiredOn' });
-  await calendar.getByRole('button', { name: /February 28/ }).click();
-  await expect(calendar).toHaveCount(0);
-  await expect(box(page, 'acquiredOn')).toHaveValue('2025-02-28');
-  await time(page, 'lastSeenAt').fill('07:08:09.123456');
+  await box(page, 'acquiredOn').fill('2025-02-28');
+  await time(page, 'lastSeenAt').fill('07:08:09');
   await button(page, 'Send').click();
   await expect(problem(page, 'lastSeenAt')).toHaveText('Add the date.');
-  await date(page, 'lastSeenAt').fill('2025-07-01');
-  await button(page, 'Pick lastSeenAt from a calendar').click();
-  await page.getByRole('dialog', { name: 'Calendar for lastSeenAt' }).getByRole('button', { name: /July 4/ }).click();
-  await expect(date(page, 'lastSeenAt')).toHaveValue('2025-07-04');
-  await expect(time(page, 'lastSeenAt')).toHaveValue('07:08:09.123456');
+  await date(page, 'lastSeenAt').fill('2025-07-04');
   await expect(field(page, 'lastSeenAt').locator('.date-time-offset')).toHaveText('-07:00');
   const input = await sendCreate(page, service);
   expect(input['acquiredOn']).toBe('2025-02-28');
-  expect(input['lastSeenAt']).toBe('2025-07-04T07:08:09.123456-07:00');
+  expect(input['lastSeenAt']).toBe('2025-07-04T07:08:09-07:00');
+});
+
+test('ui.screens.mutation.rules.checked-before-sending: a date typed only in part isn’t left out unasked', async ({ page, service }) => {
+  await openCreateBook(page);
+  await box(page, 'title').fill('Brand new');
+  await box(page, 'shelfId').fill(IDS.shelfFiction);
+  await box(page, 'acquiredOn').focus();
+  await page.keyboard.type('02');
+  await button(page, 'Send').click();
+  await expect(box(page, 'acquiredOn')).toBeFocused();
+  expect(sent(service, 'createBook')).toEqual([]);
+});
+
+test('ui.screens.mutation.rules.control-for-each-type: a time finer than the browser’s input holds is text, with every digit', async ({ page, service }) => {
+  service.data().books[0]!.lastSeenAt = '2025-07-04T14:08:09.123456Z';
+  await openUpdateBook(page, service);
+  await expect(time(page, 'lastSeenAt')).toHaveValue('07:08:09.123456');
+  await expect(time(page, 'lastSeenAt')).toHaveAttribute('type', 'text');
+  await time(page, 'lastSeenAt').fill('07:08:10.123456');
+  await button(page, 'Send').click();
+  await expect(page.getByText(WORKED)).toBeVisible();
+  expect(sent(service, 'updateBook')[0]!['changes']).toMatchObject({ lastSeenAt: '2025-07-04T07:08:10.123456-07:00' });
+});
+
+test('ui.screens.mutation.rules.filling-in: a list item is dragged to another place', async ({ page, service }) => {
+  await openCreateBook(page);
+  const tags = field(page, 'tags');
+  for (const text of ['one', 'two', 'three']) {
+    await button(page, 'Add an item to tags').click();
+    await tags.locator('textarea').last().fill(text);
+  }
+  const from = (await button(page, 'Move item 3 of tags').boundingBox())!;
+  const to = (await button(page, 'Move item 1 of tags').boundingBox())!;
+  await page.mouse.move(from.x + 5, from.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 5, to.y + 2, { steps: 12 });
+  await page.mouse.up();
+  await expect(page.locator('.is-dragged')).toHaveCount(0);
+  // The drop is a click too, and one soon after it in the same place would be its double.
+  await pauseBetweenPresses(page);
+  expect((await sendCreate(page, service))['tags']).toEqual(['three', 'one', 'two']);
 });
 
 test('ui.screens.mutation.rules.what-a-control-sends: a time the clocks skip isn’t sent and says so', async ({ page, service }) => {

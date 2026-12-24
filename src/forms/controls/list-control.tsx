@@ -1,36 +1,24 @@
 import { useRef } from 'react';
 import type { FormEntry } from '../form-state.ts';
-import { listItems, withItemAdded, withItemMoved, withItemRemoved } from '../list-items.ts';
+import { listItems, withItemAdded, withItemPlaced, withItemRemoved } from '../list-items.ts';
 import { itemPlace } from '../places.ts';
 import type { ControlProps } from './control-props.ts';
 import { PlaceField } from './place-field.tsx';
+import { ReorderableItem, ReorderableList } from './reorderable-list.tsx';
 
 export function ListControl({ shared, place, path, entry, onEntry }: ControlProps) {
   const addButton = useRef<HTMLButtonElement>(null);
   const items = listItems(entry);
   const item = itemPlace(place);
   const { disabled } = shared;
-  // Not `disabled` where there is nowhere to go: the button pressed would lose the focus.
-  const move = (key: string, by: 1 | -1, label: string, canMove: boolean) => (
-    <button
-      type="button"
-      className="list-move"
-      disabled={disabled}
-      aria-disabled={!canMove}
-      aria-label={label}
-      onClick={() => onEntry((before) => withItemMoved(before, key, by))}
-    >
-      {by === -1 ? '↑' : '↓'}
-    </button>
-  );
   return (
     <div className="list-control">
       {items.length > 0 && (
-        <ol className="list-items">
+        <ReorderableList keys={items.map(({ key }) => key)} name={place.name} disabled={disabled} onMove={(key, to) => onEntry((before) => withItemPlaced(before, key, to))}>
           {items.map(({ key, entry: itemEntry }, index) => {
             const name = `item ${index + 1}`;
             return (
-              <li key={key} className="list-item">
+              <ReorderableItem key={key} itemKey={key} handleLabel={`Move ${name} of ${place.name}`} disabled={disabled}>
                 <PlaceField
                   shared={shared}
                   place={item}
@@ -39,9 +27,6 @@ export function ListControl({ shared, place, path, entry, onEntry }: ControlProp
                   entry={itemEntry}
                   onEntry={(update) => onEntry((before) => withItem(before, key, update))}
                 />
-                <span className="list-item-actions">
-                  {move(key, -1, `Move ${name} of ${place.name} up`, index > 0)}
-                  {move(key, 1, `Move ${name} of ${place.name} down`, index < items.length - 1)}
                   <button
                     type="button"
                     className="list-remove"
@@ -54,11 +39,10 @@ export function ListControl({ shared, place, path, entry, onEntry }: ControlProp
                   >
                     Remove
                   </button>
-                </span>
-              </li>
+              </ReorderableItem>
             );
           })}
-        </ol>
+        </ReorderableList>
       )}
       <button
         ref={addButton}

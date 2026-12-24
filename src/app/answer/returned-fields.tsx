@@ -330,6 +330,7 @@ function TableOfItems({ at, item, items }: { readonly at: At; readonly item: Row
   const { description } = at.drawing;
   return (
     // It scrolls sideways, so the keyboard has to be able to reach it.
+    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a box that scrolls needs the focus
     <div className="answer-table-box" role="group" aria-label={`${at.name}, as a table`} tabIndex={0}>
       <table>
         <thead>

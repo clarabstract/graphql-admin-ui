@@ -13,12 +13,11 @@
  * id-control, id-input, id-label
  * enum-control, enum-select, enum-description
  * boolean-control, boolean-choice, boolean-clear
- * date-control, date-input, calendar, calendar-button, calendar-popover
- *   (and react-day-picker's own, rdp-*)
+ * date-control, date-input
  * date-time-control, date-part, time-part, time-input, date-time-offset,
  *   date-time-skipped, date-time-twice, date-time-choice
  * object-control, object-one-of
- * list-control, list-items, list-item, list-item-actions, list-move,
+ * list-control, list-items, list-item, is-dragged, list-handle,
  *   list-remove, list-add
  */
 import './controls.css';

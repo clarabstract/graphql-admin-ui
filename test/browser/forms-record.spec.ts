@@ -231,3 +231,18 @@ test('ui.everywhere.records-by-label: a label in a form opens its record, and go
   await expect(label).toBeVisible();
   expect(sent(service, 'updateBook')).toEqual([]);
 });
+
+test('ui.everywhere.records-by-label: after a change the form calls the record by its new name', async ({ page, service }) => {
+  await signInAs(page, 'librarian', onRecord('updateBook', IDS.bookFull));
+  await expect(field(page, 'id').locator('.record-label')).toContainText('A Wizard of Earthsea');
+  await box(page, 'title').fill('The Tombs of Atuan');
+  await button(page, 'Send').click();
+  await expect(page.getByText(WORKED)).toBeVisible();
+  await expect(field(page, 'id').locator('.record-label')).toContainText('The Tombs of Atuan');
+  // And asks for it once, not over and over.
+  const asked = service.requests.length;
+  await page.waitForTimeout(1000);
+  expect(service.requests.length).toBe(asked);
+  await button(page, 'Run it again').click();
+  await expect(field(page, 'id').locator('.record-label')).toContainText('The Tombs of Atuan');
+});
