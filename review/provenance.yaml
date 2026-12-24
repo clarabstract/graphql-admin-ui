@@ -84,6 +84,9 @@ ui.everywhere.values-as-shown:
   origin: own
 ui.everywhere.records-by-label:
   origin: own
+  added: >
+    Clara asked on 2026-12-23 that a label "should be a link". The rest:
+    where it leads, and that going back keeps what was typed
 ui.everywhere.offers-on-records:
   origin: own
 ui.everywhere.only-what-is-offered:
@@ -112,6 +115,21 @@ ui.everywhere.description-refused:
   origin: own
 ui.everywhere.account-on-every-screen:
   origin: own
+ui.everywhere.menu-on-every-screen:
+  origin: own
+  added: >
+    Clara asked for it on 2026-12-23 with "needs navigation". The rest:
+    a menu of every operation by entity
+    with the start screen on top, what an operation is about, the mark
+    for where they are, and folding in a narrow window
+ui.everywhere.marks:
+  origin: built-on
+  on: ui.everywhere.menu-on-every-screen
+  added: >
+    Clara asked on 2026-12-23 for "icons to distinguish queries and
+    mutations" and to "mark idempotent operations the same way
+    destructive ones are". The rest: where the marks show, that they
+    have names, and that a query has none
 ui.screens.sign-in:
   origin: specialist
   specialist: security
@@ -249,9 +267,13 @@ ui.screens.start.actions.sign-out:
 ui.screens.query:
   origin: own
 ui.screens.query.shows.form:
-  origin: from-solution
-  requirements:
-    - framework-runtime:requirements.admin.forms-like-graphql
+  origin: own
+  added: >
+    Clara said on 2026-12-23 that the pagination options could be
+    "collapsed by default". The rest: they come last, their names and
+    what is set stay in sight, and they unfold on a problem. On
+    2026-12-24 Clara agreed to fold what comes back until something
+    has run ("yes proceed with what you recommended")
 ui.screens.query.shows.answer:
   origin: from-solution
   requirements:
@@ -282,6 +304,8 @@ ui.screens.query.actions.switch-list-view:
   origin: told
   quote: "I would actually love a toggle for that so I can see a result either as a list of blocks or as a table."
   date: 2026-12-23
+  # Long text, 2026-12-24: "Make sure long text can still be expanded
+  # somehow without having to visit the record view"
 ui.screens.query.rules.list-view-kept:
   origin: built-on
   on: ui.screens.query.actions.switch-list-view
@@ -330,6 +354,11 @@ ui.screens.mutation.actions.switch-list-view:
   added: the same switch on lists in a mutation's outcome
 ui.screens.mutation.rules.filling-in:
   origin: own
+  added: >
+    Picking a record from a list was agreed by Clara on 2026-12-24
+    ("yes proceed with what you recommended"). The rest: which query
+    it lists from, that it runs only when asked, a page at a time, and
+    that the search covers only what is loaded.
 ui.screens.mutation.rules.control-for-each-type:
   origin: own
   added: >

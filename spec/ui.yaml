@@ -135,7 +135,10 @@ everywhere:
       when there is no such query, the query fails or finds nothing,
       it answers with another record's ID, or the label is empty. A
       label never hides which record it is: the ID can always be
-      read too.
+      read too. With a `findById` query, the label opens the
+      record on that query's screen, except on that screen itself.
+      Going back then leads to the screen they left as they left
+      it, a form with all that was typed.
     serves:
       partly: framework-runtime:requirements.admin.records-by-label
   offers-on-records:
@@ -202,6 +205,30 @@ everywhere:
       choose-tenant screen only signing out can.
     serves:
       partly: framework-runtime:requirements.admin.sign-in-not-borrowed
+  menu-on-every-screen:
+    rule: >
+      Once the description is there, every screen offers the start
+      screen and every operation the person can run, by name, and
+      marks which of them they are on. An operation opens as the
+      start screen's open-query and open-mutation say, also when it
+      is the one they are on, and going back leads to the screen
+      they left as they left it. Each shows whether it is a query
+      or a mutation, and a mutation is marked as marks says. The
+      operations are grouped by the entity they are about, in the
+      description's order. That is the entity of `actsOn`, or
+      without one the entity of the outermost record type in what
+      the operation returns, the first in the schema's order when
+      several are equally far out. The operations about none come
+      last, as their own group. In a narrow window the person may
+      have to open the menu first.
+    serves: []
+  marks:
+    rule: >
+      Wherever a mutation is offered or shown by name, a mark says
+      that it destroys, and one says that it is declared idempotent,
+      each with words or an accessible name of its own and never by
+      colour alone.
+    serves: []
 screens:
   sign-in:
     opened-by: screens.start.actions.sign-out
@@ -372,7 +399,7 @@ screens:
         what: >
           Each operation of the description by its name, with its
           description: the queries, then the mutations, in the
-          schema's order. One that destroys says so.
+          schema's order, each mutation marked as marks says.
         from: contracts.admin-ui-surface
         serves:
           partly: framework-runtime:requirements.admin.generated-from-contract
@@ -467,7 +494,13 @@ screens:
           order are the schema's. Each value has a control for its
           type, with the type's name beside it where the control
           alone doesn't tell, its description, and whether it is
-          required. None of GraphQL's punctuation shows.
+          required. None of GraphQL's punctuation shows. The
+          arguments `first` and `after` of a list query, as
+          next-page tells one, come after the others and are
+          folded away, with their names and what is set in them in
+          sight. They unfold when one of them can't be sent. The
+          fields that come back are folded away while there is no
+          answer in them, with a way to unfold them.
         from: contracts.admin-ui-surface
         serves:
           partly: framework-runtime:requirements.admin.forms-like-graphql
@@ -572,7 +605,9 @@ screens:
           As blocks, each item shows its fields nested as the schema
           has them. As a table, each item is a row and each of its
           fields a column, by the schema's names and in its order,
-          and what is nested in a field shows inside its cell. The
+          and what is nested in a field shows inside its cell. Long
+          text in a cell shows its first lines, with a way to show
+          the rest of it there. The
           same values and records show either way, with the same
           operations offered. The query doesn't run again.
         serves:
@@ -617,7 +652,7 @@ screens:
       form:
         what: >
           The mutation as the schema has it, as the query screen's
-          form is. One that destroys says so. An `idempotencyKey`
+          form is, marked as marks says. An `idempotencyKey`
           argument isn't shown, because the page fills it in.
         from: contracts.admin-ui-surface
         serves:
@@ -766,11 +801,19 @@ screens:
           value, which is sent as null. Left out, no value and an
           empty text can be told apart. An input object that may be
           left out shows its fields once the person adds it. In a
-          list they add, remove and reorder items. An enum offers
+          list they add, remove and reorder items, by dragging or
+          from the keyboard. An enum offers
           its values, each with its description. A date and time is
           entered in the browser's time zone and sent with its
           offset. An ID is typed or pasted where the record isn't
-          filled in already.
+          filled in already. One that refers to an entity can also be
+          picked from the records of the first query in the
+          description that lists them and needs no value. It runs
+          when the person asks for the list, whose name it shows,
+          and again for each next page they ask for. They can look
+          for a label or an ID among the records loaded so far. When
+          it fails the list says so, with a way to try again, and
+          UNAUTHENTICATED is as sign-in-ends-midway says.
         serves:
           partly: framework-runtime:requirements.admin.forms-like-graphql
       control-for-each-type:
@@ -778,9 +821,9 @@ screens:
           The type in the description decides the control. `Int`,
           `Float` and `Decimal` have a number input, and a `Decimal`
           keeps every digit as typed and is never rounded. `Date` has
-          a calendar, and `DateTime` a calendar and a time, to the
-          second or finer when the value is, with its offset beside
-          it. `Boolean` is a choice of yes and no, with neither
+          a date input, and `DateTime` a date and a time input, to
+          the second or finer when the value is, with its offset
+          beside it. `Boolean` is a choice of yes and no, with neither
           chosen unless a default or the record gives one. An enum is
           a list to pick from, and an `ID` a box of one line. Any
           other type is a text box that keeps line breaks, a large
@@ -790,7 +833,8 @@ screens:
           can always be typed too. No control changes or drops what
           was typed, except that a `Float` is sent as the nearest
           number it can hold and an `ID` without white space around
-          it.
+          it, and that a date or time input takes only a date or a
+          time. One filled in only in part isn't sent and says so.
         serves:
           partly: framework-runtime:requirements.admin.forms-like-graphql
       what-a-control-sends:
