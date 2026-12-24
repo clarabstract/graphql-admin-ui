@@ -92,7 +92,7 @@ test.describe('everywhere.signed-out-stays-out', () => {
 
   test('going back doesn’t bring anything back, in the tab that signed out and in another', async ({ page, context, service }) => {
     await signIn(page);
-    await page.getByRole('link', { name: 'shelves', exact: true }).click();
+    await page.getByRole('main').getByRole('link', { name: 'shelves', exact: true }).click();
     await expect(answer(page)).toContainText('Fiction');
     const other = await newTab(context, at('queries/shelves'));
     await expect(answer(other)).toContainText('Fiction');

@@ -128,7 +128,7 @@ test.describe('everywhere.token-in-memory-only', () => {
       await button(page, 'Try the same token again').click();
       await expect(heading(page, 'library')).toBeVisible();
       await expectNoToken(page, heard, service, good);
-      await page.getByRole('link', { name: 'shelves', exact: true }).click();
+      await page.getByRole('main').getByRole('link', { name: 'shelves', exact: true }).click();
       await expect(answer(page)).toContainText('Fiction');
       refuseNext(service, 'shelves');
       await button(page, 'Run').click();

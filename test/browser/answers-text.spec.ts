@@ -56,7 +56,7 @@ test('ui.everywhere.stored-text-is-text: the service’s own words and messages 
   await signInAs(page, 'librarian');
   expect(await page.locator('.lead').innerText()).toBe(words);
   await expect(page.locator('main b, main a[href^="https"], header b')).toHaveCount(0);
-  await page.getByRole('link', { name: 'books', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'books', exact: true }).click();
   expect(await page.locator('.lead').innerText()).toBe(words);
   await expect(answer(page)).toContainText(IDS.bookFull);
   service.next('books', { kind: 'error', code: 'BAD_USER_INPUT', message: words });

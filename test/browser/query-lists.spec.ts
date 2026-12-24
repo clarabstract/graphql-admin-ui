@@ -48,11 +48,11 @@ test('ui.screens.query.rules.list-view-kept: per list, added items too, else the
   await button(page, 'Load more').click();
   await expect(answer(page).getByRole('table').first().locator('> tbody > tr')).toHaveCount(20);
   await page.getByRole('link', { name: 'library' }).click();
-  await page.getByRole('link', { name: 'shelves', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'shelves', exact: true }).click();
   await expect(answer(page).getByRole('table')).toBeVisible(); // Never switched: as last chosen.
   await answer(page).getByRole('button', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'library' }).click();
-  await page.getByRole('link', { name: 'books', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'books', exact: true }).click();
   await expect(answer(page).getByRole('table').first()).toBeVisible(); // Switched itself: keeps its own.
   const kept = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.includes('list')));
   expect(kept).toEqual([['graphql-admin-ui:list-view', '"blocks"']]);
@@ -66,7 +66,7 @@ test('ui.screens.query.rules.list-view-kept: per list, added items too, else the
   const issuerButton = page.locator('button[name="user"][value="librarian"]');
   await expect(issuerButton.or(heading(page, 'library'))).toBeVisible();
   if (await issuerButton.isVisible()) await issuerButton.click();
-  await page.getByRole('link', { name: 'books', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'books', exact: true }).click();
   await expect(pressed('Blocks')).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -126,7 +126,7 @@ test('ui.screens.query.rules.as-it-was-on-return: after a change it runs again, 
   await button(page, 'Load more').click();
   await expect(items(page)).toHaveCount(25);
   await page.getByRole('link', { name: 'library' }).click();
-  await page.getByRole('link', { name: 'shelves', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'shelves', exact: true }).click();
   await renameShelf(page, 'Novels');
   const before = service.ranCount('books');
   await page.goBack(); // shelves
@@ -144,7 +144,7 @@ test('ui.screens.query.rules.as-it-was-on-return: a page that fails while catchi
   await button(page, 'Load more').click();
   await expect(items(page)).toHaveCount(25);
   await page.getByRole('link', { name: 'library' }).click();
-  await page.getByRole('link', { name: 'shelves', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'shelves', exact: true }).click();
   await renameShelf(page, 'Novels');
   await page.goBack();
   await page.goBack();
@@ -190,7 +190,7 @@ test('ui.screens.query.rules.as-it-was-on-return: going back across a tenant cha
   await expect(items(page)).toHaveCount(1);
   await button(page, 'Change tenant').click();
   await page.getByRole('link', { name: TENANTS.annex }).click();
-  await page.getByRole('link', { name: 'books', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'books', exact: true }).click();
   await expect(answer(page)).toContainText('Only in the annex');
   await expect(answer(page)).not.toContainText('Kindred');
   const ran = service.ranCount('books');

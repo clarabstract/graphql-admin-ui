@@ -11,6 +11,7 @@ import { entryState, inTenant, operationAddress, placeOf, visitKeyOf, type Place
 import type { ListPath, ListView } from './answer/index.ts';
 import { browserTimeZone } from './answer/value-text.tsx';
 import { AccountBar } from './parts/account-bar.tsx';
+import { OperationMenu } from './parts/operation-menu.tsx';
 import { AskDialog } from './parts/ask-dialog.tsx';
 import type { ActOnRecord } from './record/index.ts';
 import { MutationScreen } from './screens/mutation-screen.tsx';
@@ -226,7 +227,10 @@ export function SignedIn({ session, sessionId, signal }: SignedInProps) {
   return (
     <ApolloProvider client={client}>
       <AccountBar serviceName={serviceName} tenantId={tenantId} tenants={toChooseFrom ? [] : tenants} onSignOut={signOut} />
-      <main>{screen()}</main>
+      <div className="menu-and-screen">
+        {description && isAddressWhole && <OperationMenu description={description} place={place} />}
+        <main>{screen()}</main>
+      </div>
       {blocker.state === 'blocked' && (
         <AskDialog title="Leave this screen?" yes="Leave" no="Stay" onYes={() => blocker.proceed()} onNo={() => blocker.reset()}>
           A change is still being sent, or it isn’t known whether it was made. If you leave, the page stops trying.

@@ -10,7 +10,7 @@ test('ui.screens.start.shows.service and shows.operations: queries then mutation
   const { operations } = service.describe('librarian');
   expect(await operationNames(page, 'query')).toEqual(operations.filter((o) => o.kind === 'query').map((o) => o.name));
   expect(await operationNames(page, 'mutation')).toEqual(operations.filter((o) => o.kind === 'mutation').map((o) => o.name));
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Queries', 'Mutations']);
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Queries', 'Mutations']);
   for (const operation of operations) {
     const item = page.locator('main li').filter({ has: page.getByRole('link', { name: operation.name, exact: true }) });
     await expect(item).toContainText(operation.description!);
@@ -61,23 +61,23 @@ test('ui.screens.start.states.empty: the service, and that there is nothing to r
 
 test('ui.screens.start.actions.open-query: its screen opens with an empty form, each time', async ({ page }) => {
   await signInAs(page, 'librarian');
-  await page.getByRole('link', { name: 'books', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'books', exact: true }).click();
   const title = field(page, 'titleContains').getByRole('textbox');
   await title.fill('typed');
   await page.getByRole('link', { name: 'library' }).click();
-  await page.getByRole('link', { name: 'books', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'books', exact: true }).click();
   await expect(title).toHaveValue('');
 });
 
 test('ui.screens.start.actions.open-mutation: its screen opens with an empty form', async ({ page, service }) => {
   await signInAs(page, 'librarian');
-  await page.getByRole('link', { name: 'createBook', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'createBook', exact: true }).click();
   await expect(heading(page, 'createBook')).toBeVisible();
   const title = field(page, 'title').getByRole('textbox');
   await expect(title).toHaveValue('');
   await title.fill('typed');
   await page.getByRole('link', { name: 'library' }).click();
-  await page.getByRole('link', { name: 'createBook', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'createBook', exact: true }).click();
   await expect(title).toHaveValue('');
   expect(service.ranCount('createBook')).toBe(0);
 });
@@ -91,15 +91,15 @@ test('ui.screens.start.actions.change-tenant: not offered when the description l
 test('ui.screens.start.actions.change-tenant: the start screen for that tenant, and back stays in the one before', async ({ page }) => {
   await signInAs(page, 'roamer');
   await button(page, TENANTS.main).click();
-  await expect(page.getByRole('link', { name: 'createBook' })).toBeVisible();
-  await page.getByRole('link', { name: 'books', exact: true }).click();
+  await expect(page.getByRole('main').getByRole('link', { name: 'createBook' })).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'books', exact: true }).click();
   await expect(heading(page, 'books')).toBeVisible();
   await button(page, 'Change tenant').click();
   await expect(page.getByRole('navigation', { name: 'Other tenants' }).getByRole('link')).toHaveText([TENANTS.annex]);
   await page.getByRole('link', { name: TENANTS.annex }).click();
   await expect(heading(page, 'library')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/admin/\\?tenant=${TENANTS.annex}$`));
-  await expect(page.getByRole('link', { name: 'createBook' })).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('link', { name: 'createBook' })).toHaveCount(0);
   await page.goBack();
   await expect(heading(page, 'books')).toBeVisible();
   await expect(page.getByRole('banner')).toContainText(TENANTS.main);
@@ -118,7 +118,7 @@ for (const [code, check] of [
     await expect(page.getByRole('main')).toContainText(check);
     await expect(page.getByRole('banner')).toContainText(TENANTS.annex);
     await expect(button(page, 'Sign out')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'createBook' })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('link', { name: 'createBook' })).toHaveCount(0);
     await expect(button(page, 'Change tenant')).toBeVisible();
     if (code === 'INTERNAL_SERVER_ERROR') await button(page, 'Try again').click();
     else await page.getByRole('link', { name: /without this tenant/ }).click();

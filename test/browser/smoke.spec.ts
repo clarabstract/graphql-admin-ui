@@ -35,7 +35,7 @@ test('signs in, comes back to the address, and shows what can be run', async ({ 
   await expect(answer(page)).toContainText('Fiction');
   await page.getByRole('link', { name: 'library' }).click();
   await expect(heading(page, 'library')).toBeFocused();
-  await expect(page.getByRole('link', { name: 'createBook' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'createBook' })).toBeVisible();
   await page.goBack();
   await expect(heading(page, 'shelves')).toBeVisible();
   await expect(answer(page)).toContainText('Fiction');
@@ -186,12 +186,12 @@ test('chooses a tenant, then changes it', async ({ page }) => {
   await expect(heading(page, 'Choose a tenant')).toBeFocused();
   await button(page, TENANTS.main).click();
   await expect(heading(page, 'library')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'createBook' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'createBook' })).toBeVisible();
   await button(page, 'Change tenant').click();
   await page.getByRole('link', { name: TENANTS.annex }).click();
   await expect(page.getByRole('banner')).toContainText(TENANTS.annex);
-  await expect(page.getByRole('link', { name: 'shelves' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'createBook' })).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('link', { name: 'shelves' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'createBook' })).toHaveCount(0);
 });
 
 test('a sign-in that ends midway brings back what was entered', async ({ page, service }) => {

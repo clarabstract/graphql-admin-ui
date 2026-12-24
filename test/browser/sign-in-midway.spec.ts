@@ -115,7 +115,7 @@ test.describe('everywhere.sign-in-ends-midway: a mutation', () => {
   test('reading the record refused: what was typed meanwhile is back', async ({ page, service }) => {
     await signIn(page);
     const read = service.next('book', { kind: 'hold', then: { kind: 'error', code: 'UNAUTHENTICATED' } });
-    await page.getByRole('link', { name: 'updateBook', exact: true }).click();
+    await page.getByRole('main').getByRole('link', { name: 'updateBook', exact: true }).click();
     await field(page, 'id').getByRole('textbox').fill(IDS.bookFull);
     await field(page, 'id').getByRole('textbox').blur();
     await read.reached;
@@ -321,7 +321,7 @@ test.describe('everywhere.sign-in-ends-midway: with a pasted token', () => {
     await expect(heading(page, 'createBook')).toBeVisible();
     await button(page, 'Change tenant').click();
     await page.getByRole('link', { name: TENANTS.main }).click();
-    await page.getByRole('link', { name: 'createBook', exact: true }).click();
+    await page.getByRole('main').getByRole('link', { name: 'createBook', exact: true }).click();
     await box(page, 'title').fill(TYPED);
     await box(page, 'shelfId').fill(IDS.shelfFiction);
     refuseNext(service, 'createBook');
@@ -346,7 +346,7 @@ test.describe('everywhere.sign-in-ends-midway: with a pasted token', () => {
     await act(IDS.bookLent);
     await expect(box(page, 'title')).toHaveValue('Kindred');
     await page.getByRole('link', { name: 'library', exact: true }).click();
-    await page.getByRole('link', { name: 'books', exact: true }).click();
+    await page.getByRole('main').getByRole('link', { name: 'books', exact: true }).click();
     await act(IDS.bookFull);
     await endWhileSending(page, service);
     await page.goBack();

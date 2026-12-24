@@ -23,7 +23,7 @@ test('ui.screens.mutation.shows.form: the mutation as the schema has it', async 
   for (const text of await form.locator('.field-heading').allTextContents()) expect(text).not.toMatch(/[!$[\]{}]/);
   // Then the fields that come back, nested the same way.
   await expect(answer(page)).toContainText(/book[\s\S]*title[\s\S]*price[\s\S]*amount[\s\S]*currency[\s\S]*errors/);
-  await expect(page.getByText('Destroys')).toHaveCount(0);
+  await expect(page.getByRole('main').getByText('Destroys')).toHaveCount(0);
   // As deep as they go.
   await presence(form, 'price', 'With a value').check();
   await expect(box(field(form, 'price'), 'amount')).toBeVisible();
@@ -171,7 +171,7 @@ test('ui.screens.mutation.rules.as-it-was-on-return: opened for another record i
 test('ui.screens.mutation.rules.asks-before-losing-track: going back while it is unknown', async ({ page, service }) => {
   await signInAs(page, 'librarian', at('queries/shelves'));
   await page.getByRole('link', { name: 'library' }).click();
-  await page.getByRole('link', { name: 'createBook' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'createBook' }).click();
   await box(page, 'title').fill('Asked first');
   await box(page, 'shelfId').fill(IDS.shelfFiction);
   service.next('createBook', { kind: 'drop' });
