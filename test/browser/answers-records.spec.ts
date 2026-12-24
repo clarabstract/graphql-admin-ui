@@ -1,7 +1,8 @@
 /** `everywhere.records-by-label` and `everywhere.offers-on-records`. */
 import type { Page } from '@playwright/test';
 import type { FakeService } from '../fake/service.ts';
-import { answer, at, bookId, button, expect, field, IDS, items, signInAs, test } from './query-helpers.ts';
+import { answer, at, bookId, expect, field, IDS, items, signInAs, test } from './query-helpers.ts';
+import { openOffers } from './record-menu.ts';
 
 /** The requests for one operation: the variables of each. */
 const asked = (service: FakeService, operation: string) =>
@@ -97,12 +98,18 @@ const offers = (page: Page, entity: string, id: string) => answer(page).getByRol
 
 test('ui.everywhere.offers-on-records: by entity and state, in the schema’s order, links included', async ({ page }) => {
   await signInAs(page, 'librarian', at('queries/books'));
-  await expect(offers(page, 'book', IDS.bookFull).getByRole('button')).toHaveText(['book', 'updateBook', 'chargeFine', 'lendBook', 'markLost', 'deleteBook']);
-  await expect(offers(page, 'book', IDS.bookLent).getByRole('button')).toHaveText(['book', 'updateBook', 'chargeFine', 'returnBook', 'markLost', 'deleteBook']);
-  await expect(offers(page, 'book', bookId(5)).getByRole('button')).toHaveText(['book', 'updateBook', 'chargeFine', 'deleteBook']);
-  await expect(offers(page, 'book', IDS.bookFull).getByRole('button', { name: /^deleteBook.*destructive/ })).toBeVisible();
+  const offered = async (entity: string, id: string, names: string[]) => {
+    const items = await openOffers(page, entity, id);
+    await expect(items).toHaveText(names);
+    if (id === IDS.bookFull) await expect(page.getByRole('menuitem', { name: /^deleteBook.*destructive/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(items).toHaveCount(0);
+  };
+  await offered('book', IDS.bookFull, ['book', 'updateBook', 'chargeFine', 'lendBook', 'markLost', 'deleteBook']);
+  await offered('book', IDS.bookLent, ['book', 'updateBook', 'chargeFine', 'returnBook', 'markLost', 'deleteBook']);
+  await offered('book', bookId(5), ['book', 'updateBook', 'chargeFine', 'deleteBook']);
   // A record only linked to.
-  await expect(offers(page, 'shelf', IDS.shelfFiction).getByRole('button')).toHaveText(['shelf', 'withdrawShelf', 'renameShelf']);
+  await offered('shelf', IDS.shelfFiction, ['shelf', 'withdrawShelf', 'renameShelf']);
   await expect(answer(page).getByText('State unknown')).toHaveCount(0);
 });
 
@@ -110,7 +117,7 @@ test('ui.everywhere.offers-on-records: not the query shown, for that same record
   await signInAs(page, 'librarian', at('queries/book', `&record=${IDS.bookFull.toUpperCase()}`));
   await expect(offers(page, 'book', IDS.bookFull).getByRole('button', { name: 'book', exact: true })).toHaveCount(0);
   await expect(offers(page, 'book', IDS.bookFull).getByRole('button', { name: 'updateBook' })).toBeVisible();
-  await expect(offers(page, 'shelf', IDS.shelfFiction).getByRole('button', { name: 'shelf', exact: true })).toBeVisible();
+  await expect((await openOffers(page, 'shelf', IDS.shelfFiction)).first()).toHaveText('shelf');
 });
 
 for (const [why, state] of [['a value the description lacks', 'BURNED'], ['no value', null]] as const) {
@@ -124,6 +131,5 @@ for (const [why, state] of [['a value the description lacks', 'BURNED'], ['no va
 
 test('ui.everywhere.offers-on-records: only the description’s operations', async ({ page }) => {
   await signInAs(page, 'reader', at('queries/books'));
-  await expect(offers(page, 'book', IDS.bookFull).getByRole('button')).toHaveText(['book']);
-  await expect(button(page, 'updateBook')).toHaveCount(0);
+  await expect(await openOffers(page, 'book', IDS.bookFull)).toHaveText(['book']);
 });

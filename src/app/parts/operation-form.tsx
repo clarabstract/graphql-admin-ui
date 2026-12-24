@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { CallFailure } from '../../calls/call-failure.ts';
 import { listPageOf } from '../../calls/list-page.ts';
-import { OperationFormFields } from '../../forms/controls/index.ts';
+import { OperationFormFields, type PickerFor } from '../../forms/controls/index.ts';
 import type { FormProblem, FormState } from '../../forms/form-state.ts';
 import { argumentPlaces } from '../../forms/places.ts';
 import type { LabelReader } from '../../records/labels.ts';
 import { sameId } from '../../records/records-in-answer.ts';
-import { RecordName } from '../record/index.ts';
+import { listingQuery, RecordName, RecordPicker } from '../record/index.ts';
 import type { Visit } from '../visits/visit.ts';
 import { endLastPress, goesOnWithLastPress, stopHeldEnter } from './same-press.ts';
 import { usePressOnce } from './use-press-once.ts';
@@ -17,6 +18,8 @@ interface OperationFormProps {
   readonly visit: Visit;
   /** Whose labels show beside the IDs in it. */
   readonly labels: LabelReader;
+  /** The service refused a query for the records to pick from. */
+  readonly onRefused: (refusal: Extract<CallFailure, { readonly is: 'refused' }>) => void;
   readonly notes?: readonly FormProblem[];
   readonly disabled: boolean;
   readonly onChange: (change: (form: FormState) => FormState) => void;
@@ -29,7 +32,7 @@ interface OperationFormProps {
 }
 
 /** The arguments of an operation as a form, whose button does one thing. */
-export function OperationForm({ visit, labels, notes, disabled, onChange, turn, onPress, children }: OperationFormProps) {
+export function OperationForm({ visit, labels, onRefused, notes, disabled, onChange, turn, onPress, children }: OperationFormProps) {
   const element = useRef<HTMLFormElement>(null);
   const { context, startedFrom, refusals } = visit;
   const press = usePressOnce(turn, onPress);
@@ -40,6 +43,14 @@ export function OperationForm({ visit, labels, notes, disabled, onChange, turn, 
       return <RecordName entity={entity} id={id} labels={labels} holding={isIt ? startedFrom : undefined} idIsBeside />;
     },
     [labels, startedFrom],
+  );
+  const { description } = context;
+  const pickerFor = useCallback<PickerFor>(
+    ({ entity, ...rest }) => {
+      const query = listingQuery(description, entity);
+      return query && <RecordPicker entity={entity} query={query} description={description} labels={labels} onRefused={onRefused} {...rest} />;
+    },
+    [description, labels, onRefused],
   );
   return (
     // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- only hears keys pressed on the controls inside it
@@ -74,6 +85,7 @@ export function OperationForm({ visit, labels, notes, disabled, onChange, turn, 
           problems={visit.problems}
           notes={notes ?? []}
           labelFor={labelFor}
+          pickerFor={pickerFor}
           disabled={disabled}
           folded={listPageOf(context.description, context.operation) ? PAGING : undefined}
         />

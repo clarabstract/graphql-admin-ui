@@ -192,9 +192,10 @@ test.describe('everywhere.leaves-nothing-behind', () => {
     for (const address of ['mutations/createBook', 'mutations/updateBook', 'mutations/lendBook', 'queries/searchBooks', 'queries/books']) {
       await page.goto(at(address, address.endsWith('updateBook') ? `&record=${IDS.bookFull}` : ''));
       await expect(page.locator('.field').first()).toBeVisible();
-      const add = page.getByRole('button', { name: /^Add/ });
-      // The one that adds an object goes away with it, and can bring others.
-      for (let i = (await add.count()) - 1; i >= 0; i--) await add.nth(i).click();
+      // A record that is read fills some in, and what adds them goes.
+      if (address.endsWith('updateBook')) await expect(box(page, 'title')).toHaveValue(RECORDS[0]!);
+      const adds = await page.getByRole('button', { name: /^Add/ }).evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? ''));
+      for (const name of adds) await page.getByRole('button', { name, exact: true }).first().click();
       const remembers = await page
         .locator('input:not([type=radio], [type=checkbox], [type=hidden]), textarea')
         .evaluateAll((controls) => controls.filter((one) => one.getAttribute('autocomplete') !== 'off' && !one.closest('form[autocomplete=off]')).map((one) => one.outerHTML));

@@ -1,5 +1,6 @@
 /** `screens.choose-tenant`, the tenant in addresses, refusals, operations not offered, and what is sent. */
 import { answer, at, button, expect, field, heading, IDS, items, run, signInAs, TENANTS, test } from './query-helpers.ts';
+import { pickOffer } from './record-menu.ts';
 
 test('ui.screens.choose-tenant.shows.tenants: in the order given, none chosen', async ({ page, service }) => {
   await signInAs(page, 'roamer', '/admin/queries/shelves');
@@ -127,7 +128,7 @@ test('ui.everywhere.secrets: /graphql gets only variables and extensions, with t
   await field(page, 'titleContains').getByRole('textbox').fill('Kindred');
   await run(page);
   await expect(items(page)).toHaveCount(1);
-  await answer(page).getByRole('button', { name: 'updateBook' }).click();
+  await pickOffer(page, 'book', IDS.bookLent, 'updateBook');
   await field(page, 'title').getByRole('textbox').fill('Kindred again');
   await button(page, 'Send').click();
   await expect(page.getByText('It worked.')).toBeVisible();

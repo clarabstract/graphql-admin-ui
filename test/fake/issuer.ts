@@ -43,7 +43,7 @@ export interface FakeIssuer {
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export async function startFakeIssuer(options: { readonly port?: number } = {}): Promise<FakeIssuer> {
+export async function startFakeIssuer(options: { readonly port?: number; readonly reachedAt?: string } = {}): Promise<FakeIssuer> {
   const signer = await createSigner();
   const requests: LoggedRequest[] = [];
   const knobs: IssuerKnobs = {
@@ -179,7 +179,7 @@ export async function startFakeIssuer(options: { readonly port?: number } = {}):
     } else {
       page(res, 404, '<h1>Not found</h1>');
     }
-  });
+  }, options.reachedAt);
 
   return {
     issuer: `${server.origin}/`,

@@ -1,12 +1,13 @@
 /** `screens.query`: acting on records, blocks and tables, and coming back. */
 import type { Page } from '@playwright/test';
 import { answer, at, button, expect, field, heading, IDS, items, run, signInAs, TENANTS, test } from './query-helpers.ts';
+import { pickOffer } from './record-menu.ts';
 
 const toTable = (page: Page, name: string) => answer(page).getByRole('group', { name: `Show ${name} as` }).first().getByRole('button', { name: 'Table' }).click();
 
 test('ui.screens.query.actions.act-on-record: opens filled in with its label, nothing sent', async ({ page, service }) => {
   await signInAs(page, 'librarian', at('queries/books'));
-  await items(page).first().getByRole('button', { name: 'updateBook' }).first().click();
+  await pickOffer(page, 'book', IDS.bookFull, 'updateBook');
   await expect(heading(page, 'updateBook')).toBeVisible();
   await expect(field(page, 'id').getByRole('textbox')).toHaveValue(IDS.bookFull);
   await expect(field(page, 'id')).toContainText('A Wizard of Earthsea (A1 · Fiction)');
@@ -18,13 +19,13 @@ test('ui.screens.query.actions.switch-list-view: the same values and offers, a l
   await signInAs(page, 'librarian', at('queries/shelfReport'));
   const outer = answer(page).locator('.returned-fields > .answer-list').first();
   await expect(outer.locator('> ol > li')).toHaveCount(4);
-  const offersBefore = await answer(page).locator('.record-offer').count();
+  const offersBefore = await answer(page).locator('.record-menu-button').count();
   const inner = answer(page).getByRole('group', { name: 'Show books as' });
   await expect(inner).toHaveCount(3); // A shelf without books has no switch.
   await inner.first().getByRole('button', { name: 'Table' }).click();
   await expect(answer(page).getByRole('table')).toHaveCount(4); // Three inner, and the untouched outer one.
   await expect(inner.nth(1).getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true');
-  expect(await answer(page).locator('.record-offer').count()).toBe(offersBefore);
+  expect(await answer(page).locator('.record-menu-button').count()).toBe(offersBefore);
   // Outer list was never switched: it follows the last choice for any list, the inner ones inside its cells.
   await expect(answer(page).getByRole('group', { name: 'Show shelfReport as' }).getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true');
   expect(service.ranCount('shelfReport')).toBe(1);
@@ -112,7 +113,7 @@ test('ui.screens.query.rules.as-it-was-on-return: arguments and every page, with
 });
 
 async function renameShelf(page: Page, name: string): Promise<void> {
-  await answer(page).getByRole('button', { name: 'renameShelf' }).first().click();
+  await pickOffer(page, 'shelf', IDS.shelfFiction, 'renameShelf');
   await expect(field(page, 'name').getByRole('textbox')).toHaveValue('Fiction');
   await field(page, 'name').getByRole('textbox').fill(name);
   await button(page, 'Send').click();

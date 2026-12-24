@@ -7,6 +7,7 @@ import {
   answer, at, atIssuer, box, button, ended, expect, field, heading, mayHaveGoneThrough, notSent, passAMinute, refuseNext, signIn, signInButton,
   storageOf, test, tripsToSignIn,
 } from './sign-in-support.ts';
+import { pickOffer } from './record-menu.ts';
 
 const TITLE = 'A Wizard of Earthsea';
 const TYPED = 'Typed before the trip';
@@ -340,7 +341,7 @@ test.describe('everywhere.sign-in-ends-midway: with a pasted token', () => {
     await page.goto(at('queries/books'));
     await paste(page, await service.tokenFor('librarian'));
     const act = async (id: string) => {
-      await page.getByRole('group', { name: `Operations on book ${id}` }).getByRole('button', { name: /updateBook/ }).click();
+      await pickOffer(page, 'book', id, 'updateBook');
       await expect(heading(page, 'updateBook')).toBeVisible();
     };
     await act(IDS.bookLent);

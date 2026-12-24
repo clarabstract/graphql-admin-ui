@@ -7,6 +7,7 @@ import { returnsRecord } from '../../calls/settle.ts';
 import { needsNoTyping } from '../../forms/needs-no-typing.ts';
 import { toVariables } from '../../forms/to-variables.ts';
 import { ReturnedFields, StoredText, type ListViews } from '../answer/index.ts';
+import { FoldedStructure } from '../parts/folded-structure.tsx';
 import { FormNotices } from '../parts/form-notices.tsx';
 import { OperationForm } from '../parts/operation-form.tsx';
 import { OperationHeading } from '../parts/operation-heading.tsx';
@@ -54,7 +55,9 @@ export function QueryScreen({ visitKey, visit, actions, outdated, listViews, onA
   }
 
   const structure = (
-    <ReturnedFields operation={operation} description={description} labels={labels} listViews={listViews} onAct={onAct} shown={null} />
+    <FoldedStructure headingId="comes-back">
+      <ReturnedFields operation={operation} description={description} labels={labels} listViews={listViews} onAct={onAct} shown={null} />
+    </FoldedStructure>
   );
   return (
     <>
@@ -63,6 +66,7 @@ export function QueryScreen({ visitKey, visit, actions, outdated, listViews, onA
       <OperationForm
         visit={visit}
         labels={labels}
+        onRefused={actions.refused}
         disabled={false}
         onChange={(change) => actions.changeQuery(visitKey, (now) => withForm(now, change))}
         turn="run"
@@ -79,7 +83,6 @@ export function QueryScreen({ visitKey, visit, actions, outdated, listViews, onA
           <QueryAnswer key={run.id} visitKey={visitKey} run={run} actions={actions} listViews={listViews} onAct={onAct} structure={structure} canRun={!gone} />
         ) : (
           <>
-            <h2 id="comes-back">What comes back</h2>
             <div role="status">{isOutdated && <Running />}</div>
             {structure}
           </>
@@ -173,9 +176,10 @@ function QueryAnswer({ visitKey, run, actions, listViews, onAct, structure, canR
   });
 
   const isNotFound = answer === null && returnsRecord(description, operation);
+  const hasAnswer = answer !== undefined && !isNotFound;
   return (
     <>
-      <h2 id="comes-back">{answer === undefined || isNotFound ? 'What comes back' : 'What came back'}</h2>
+      {hasAnswer && <h2 id="comes-back">What came back</h2>}
       <div role="status">
         {answer === undefined && !failure && <Running />}
         {isNotFound && <p className="outcome">No such record was found.</p>}
@@ -194,7 +198,7 @@ function QueryAnswer({ visitKey, run, actions, listViews, onAct, structure, canR
           </button>
         </div>
       )}
-      {answer === undefined || isNotFound ? (
+      {!hasAnswer ? (
         structure
       ) : (
         <ReturnedFields operation={operation} description={description} answer={answer} labels={labels} listViews={listViews} onAct={onAct} shown={shown} />

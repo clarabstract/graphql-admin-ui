@@ -3,6 +3,7 @@ import {
   answer, asksBeforeUnload, at, box, button, descriptionReads, expect, field, heading, IDS, NOTHING_CHANGED, onRecord, openCreateBook, openUpdateBook, pauseBetweenPresses,
   sending, sent, signInAs, TENANTS, test, WORKED,
 } from './mutation-support.ts';
+import { pickOffer } from './record-menu.ts';
 
 test('ui.screens.mutation.shows.form: the mutation as the schema has it', async ({ page, service }) => {
   await signInAs(page, 'librarian', at('mutations/createBook'));
@@ -156,15 +157,14 @@ test('ui.screens.mutation.rules.as-it-was-on-return', async ({ page, service }) 
 
 test('ui.screens.mutation.rules.as-it-was-on-return: opened for another record it starts fresh', async ({ page }) => {
   await signInAs(page, 'librarian', at('queries/books'));
-  const offers = (id: string) => answer(page).getByRole('group', { name: `Operations on book ${id}` });
-  await offers(IDS.bookFull).getByRole('button', { name: 'updateBook' }).click();
+  await pickOffer(page, 'book', IDS.bookFull, 'updateBook');
   await expect(box(page, 'title')).toHaveValue('A Wizard of Earthsea');
   await box(page, 'title').fill('For the first only');
   await page.goBack();
-  await offers(IDS.bookLost).getByRole('button', { name: 'updateBook' }).click();
+  await pickOffer(page, 'book', IDS.bookLost, 'updateBook');
   await expect(box(page, 'title')).toHaveValue('The Missing Atlas');
   await page.goBack();
-  await offers(IDS.bookFull).getByRole('button', { name: 'updateBook' }).click();
+  await pickOffer(page, 'book', IDS.bookFull, 'updateBook');
   await expect(box(page, 'title')).toHaveValue('A Wizard of Earthsea');
 });
 

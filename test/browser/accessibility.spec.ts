@@ -2,9 +2,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { answer, at, button, expect, field, heading, IDS, signInAs, test } from './query-helpers.ts';
+import { openOffers } from './record-menu.ts';
 
 async function expectAccessible(page: Page): Promise<void> {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  // Base UI's guards at the ends of a popup hand the focus on at once, which axe can't see.
+  const { violations } = await new AxeBuilder({ page }).exclude('[data-base-ui-focus-guard]').analyze();
   const found = violations
     .filter(({ impact }) => impact === 'serious' || impact === 'critical')
     .map(({ id, nodes }) => ({ id, at: nodes.slice(0, 3).map(({ target }) => target.join(' ')) }));
@@ -28,6 +30,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectAccessible(page);
       await button(page, 'Table').click();
       await expectAccessible(page);
+      await expect(await openOffers(page, 'book', IDS.bookFull)).not.toHaveCount(0);
+      await expectAccessible(page);
     });
 
     test('mutation, filled in and refused', async ({ page }) => {
@@ -35,6 +39,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(field(page, 'tags').locator('textarea').first()).toHaveValue('fantasy');
       await expectAccessible(page);
       await page.goto(at('mutations/createBook'));
+      await page.getByRole('combobox', { name: 'Pick shelf for shelfId' }).click();
+      await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(4);
+      await expectAccessible(page);
+      await page.keyboard.press('Escape');
       await button(page, 'Send').click();
       await expect(field(page, 'title').locator('.field-problem')).toBeVisible();
       await expectAccessible(page);
@@ -55,7 +63,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     test('signed out', async ({ page }) => {
       await signInAs(page, 'librarian', '/admin/');
+      // By way of the issuer and back.
+      const back = page.waitForEvent('load');
       await button(page, 'Sign out').click();
+      await back;
       await expect(heading(page, 'Sign in')).toBeVisible();
       await expectAccessible(page);
     });

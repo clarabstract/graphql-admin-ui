@@ -61,6 +61,8 @@ interface At {
   readonly level: number;
   /** In an item of a list, where a field's type and description would be said again and again. */
   readonly repeated: boolean;
+  /** In a table's cell, where long text would make its row too tall. */
+  readonly inCell: boolean;
 }
 
 /** The fields an operation returns, nested as the schema has them, with the answer's values in them. */
@@ -74,7 +76,7 @@ export const ReturnedFields = memo(function ReturnedFields(props: ReturnedFields
     () => ({ description, labels, listViews, onAct, shown, timeZone, locale }),
     [description, labels, listViews, onAct, shown, timeZone, locale],
   );
-  const at: At = { drawing, path: rootPath(operation), name: operation.name, level: headingLevel, repeated: false };
+  const at: At = { drawing, path: rootPath(operation), name: operation.name, level: headingLevel, repeated: false, inCell: false };
   return (
     <div className="returned-fields">
       <p className="answer-type">{typeWords(operation.returns)}</p>
@@ -146,7 +148,7 @@ function Value({ at, shape, value }: ValueProps) {
   }
   const { description, timeZone, locale } = at.drawing;
   const typeName = 'type' in shape ? shape.type : '';
-  return <ValueText value={value} typeName={typeName} description={description} timeZone={timeZone} locale={locale} />;
+  return <ValueText value={value} typeName={typeName} description={description} timeZone={timeZone} locale={locale} clampAs={at.inCell ? at.name : undefined} />;
 }
 
 /** Whether a field's value goes below its name rather than beside it. */
@@ -207,7 +209,7 @@ function ObjectValue({ at, shape, value, number }: ValueProps & { readonly shape
             {number !== undefined && <ItemNumber number={number} />}
             <RecordName entity={record.entity} id={record.id} labels={labels} holding={record} />
           </Heading>
-          <RecordOffers description={description} record={record} shown={shown} onAct={onAct} />
+          <RecordOffers description={description} record={record} shown={shown} onAct={onAct} asMenu={at.repeated} />
         </div>
       ) : (
         number !== undefined && <ItemNumber number={number} />
@@ -239,7 +241,7 @@ function LinkValue({ at, shape, value }: ValueProps & { readonly shape: LinkShap
           )}
         </dd>
       </dl>
-      {record && <RecordOffers description={description} record={record} shown={shown} onAct={onAct} />}
+      {record && <RecordOffers description={description} record={record} shown={shown} onAct={onAct} asMenu />}
     </div>
   );
 }
@@ -309,7 +311,7 @@ interface ItemProps extends Omit<At, 'repeated'> {
 }
 
 const BlockItem = memo(function BlockItem({ shape, value, number, ...place }: ItemProps & { readonly number: number }) {
-  const at: At = { drawing: place.drawing, path: place.path, name: place.name, level: place.level, repeated: true };
+  const at: At = { drawing: place.drawing, path: place.path, name: place.name, level: place.level, repeated: true, inCell: place.inCell };
   return (
     <li>
       {shape.kind === 'object' && isJsonObject(value) ? (
@@ -357,13 +359,14 @@ function TableOfItems({ at, item, items }: { readonly at: At; readonly item: Row
 const TableRow = memo(function TableRow({ shape, value, ...place }: ItemProps & { readonly shape: RowShape }) {
   const { drawing, path, name, level } = place;
   const { description, labels, shown, onAct } = drawing;
+  const at = { drawing, repeated: true, inCell: true };
   const fields = shapeFields(description, shape);
   const hasRecords = holdsRecord(description, shape);
   if (!isJsonObject(value)) {
     return (
       <tr>
         <td colSpan={fields.length + (hasRecords ? 1 : 0)}>
-          <Value at={{ drawing, path, name, level, repeated: true }} shape={shape} value={value} />
+          <Value at={{ ...at, path, name, level }} shape={shape} value={value} />
         </td>
       </tr>
     );
@@ -374,10 +377,10 @@ const TableRow = memo(function TableRow({ shape, value, ...place }: ItemProps & 
       {hasRecords && (
         <th scope="row">
           {record ? (
-            <>
+            <div className="record-cell">
               <RecordName entity={record.entity} id={record.id} labels={labels} holding={record} />
-              <RecordOffers description={description} record={record} shown={shown} onAct={onAct} />
-            </>
+              <RecordOffers description={description} record={record} shown={shown} onAct={onAct} asMenu />
+            </div>
           ) : (
             <Nothing words="no value" />
           )}
@@ -386,7 +389,7 @@ const TableRow = memo(function TableRow({ shape, value, ...place }: ItemProps & 
       {fields.map((field) => (
         <td key={field.name}>
           <Value
-            at={{ drawing, path: fieldPath(path, field.name), name: field.name, level: record ? level + 1 : level, repeated: true }}
+            at={{ ...at, path: fieldPath(path, field.name), name: field.name, level: record ? level + 1 : level }}
             shape={field.shape}
             value={member(value, field.name) ?? null}
           />

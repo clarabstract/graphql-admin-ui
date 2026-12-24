@@ -1,3 +1,4 @@
+import type { PickerFor } from './control-props.ts';
 import type { ReactNode } from 'react';
 import type { FormContext, FormProblem, FormState } from '../form-state.ts';
 import { argumentPlaces, type Place } from '../places.ts';
@@ -13,6 +14,7 @@ export interface OperationFormFieldsProps {
   /** What to know of a value before sending it, beside its control. It isn't marked as wrong. */
   readonly notes?: readonly FormProblem[];
   /** Shown beside an ID that names a record of `entity`, such as its label. */
+  readonly pickerFor?: PickerFor;
   readonly labelFor?: (entity: string, id: string) => ReactNode;
   readonly disabled?: boolean;
   /** Arguments to fold away below the others. */
@@ -20,8 +22,8 @@ export interface OperationFormFieldsProps {
 }
 
 /** The arguments of an operation, nested as its schema has them. */
-export function OperationFormFields({ context, form, onChange, problems, notes = [], labelFor, disabled = false, folded }: OperationFormFieldsProps) {
-  const shared = { context, problems, notes, labelFor, disabled };
+export function OperationFormFields({ context, form, onChange, problems, notes = [], labelFor, pickerFor, disabled = false, folded }: OperationFormFieldsProps) {
+  const shared = { context, problems, notes, labelFor, pickerFor, disabled };
   const ofTheForm = problems.filter((problem) => problem.path.length === 0);
   const places = argumentPlaces(context);
   const isFolded = ({ name }: Place) => folded?.names.includes(name) === true;

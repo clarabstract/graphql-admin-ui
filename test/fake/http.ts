@@ -12,7 +12,7 @@ export interface LoggedRequest {
 }
 
 export interface Listening {
-  /** Such as `http://127.0.0.1:52011`. */
+  /** Such as `http://127.0.0.1:52011`, or the address given in its place. */
   readonly origin: string;
   readonly port: number;
   close(): Promise<void>;
@@ -20,8 +20,11 @@ export interface Listening {
 
 export type Handler = (req: IncomingMessage, res: ServerResponse, logged: LoggedRequest) => Promise<void>;
 
-/** An HTTP server on 127.0.0.1 that logs every request before handling it. */
-export async function listen(port: number, log: LoggedRequest[], handler: Handler): Promise<Listening> {
+/**
+ * An HTTP server on 127.0.0.1 that logs every request before handling it.
+ * `reachedAt` is the origin browsers use when something forwards to it.
+ */
+export async function listen(port: number, log: LoggedRequest[], handler: Handler, reachedAt?: string): Promise<Listening> {
   const server = createServer((req, res) => {
     const time = Date.now();
     const chunks: Buffer[] = [];
@@ -50,7 +53,7 @@ export async function listen(port: number, log: LoggedRequest[], handler: Handle
   });
   const actual = (server.address() as AddressInfo).port;
   return {
-    origin: `http://127.0.0.1:${actual}`,
+    origin: reachedAt ?? `http://127.0.0.1:${actual}`,
     port: actual,
     close: () =>
       new Promise<void>((resolve) => {

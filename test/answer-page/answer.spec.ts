@@ -16,7 +16,7 @@ async function open(page: Page, operation: string, variables: object = {}, more:
 }
 
 const tableOf = (page: Page) => page.getByRole('button', { name: 'Table', exact: true });
-const names = (page: Page) => page.locator('.record-offer').allTextContents();
+const names = (page: Page) => page.locator('.record-menu-button').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')));
 
 test('the same records, values and offers show as blocks and as a table', async ({ page }) => {
   await open(page, 'books', { first: 11 });
@@ -30,7 +30,8 @@ test('the same records, values and offers show as blocks and as a table', async 
   expect(await page.locator('.answer-values, .no-value').allTextContents()).toEqual(values);
   await expect(page.locator('thead th').nth(2)).toHaveText('title String');
   await expect(page.locator('tbody tr')).toHaveCount(11);
-  await page.getByRole('row').filter({ hasText: IDS.bookLent }).getByRole('button', { name: 'returnBook' }).click();
+  await page.getByRole('row').filter({ hasText: IDS.bookLent }).getByRole('button', { name: `Operations on book ${IDS.bookLent}` }).click();
+  await page.getByRole('menuitem', { name: 'returnBook' }).click();
   await expect(page.locator('output')).toHaveText(`returnBook book ${IDS.bookLent}`);
 });
 

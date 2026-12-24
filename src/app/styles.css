@@ -448,6 +448,18 @@ input:is([type='radio'], [type='checkbox']) {
   border-block-start: 1px solid var(--line);
 }
 
+.folded-structure > summary {
+  cursor: pointer;
+}
+
+.folded-structure > summary > h2 {
+  display: inline;
+}
+
+.folded-structure[open] > summary {
+  margin-block-end: calc(var(--space) * 2);
+}
+
 .comes-back > h2 {
   margin-block-end: calc(var(--space) * 2);
 }
@@ -660,6 +672,110 @@ input:is([type='radio'], [type='checkbox']) {
   flex-shrink: 0;
 }
 
+/* What opens over the page: a record's operations, and the records to pick from */
+.popup-place {
+  z-index: 10;
+}
+
+.popup {
+  max-inline-size: min(28rem, calc(100vw - 1rem));
+  max-block-size: var(--available-height);
+  overflow-y: auto;
+  padding: var(--space);
+  border: 1px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--ink);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+  font-size: 0.875rem;
+}
+
+.popup:focus {
+  outline: none;
+}
+
+.popup-item {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 1.5);
+  padding: calc(var(--space) * 1.5) calc(var(--space) * 2);
+  border-radius: var(--radius);
+  font-family: var(--mono);
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+
+.popup-item .kind-icon,
+.popup-item .mark + .mark {
+  margin-inline: 0;
+}
+
+.popup-item[data-highlighted] {
+  background: var(--panel);
+  box-shadow: inset 2px 0 var(--accent);
+}
+
+.popup-item[data-disabled] {
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.popup-item-destructive:not([data-disabled]),
+.popup-item-destructive:not([data-disabled]) .kind-icon {
+  color: var(--danger);
+}
+
+.popup-note {
+  padding: var(--space) calc(var(--space) * 2);
+  color: var(--ink-soft);
+}
+
+.popup-note:empty {
+  display: none;
+}
+
+.operation-form .record-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space);
+}
+
+.record-list {
+  display: flex;
+  flex-direction: column;
+  inline-size: 28rem;
+}
+
+.record-filter {
+  flex: none;
+  inline-size: 100%;
+}
+
+.record-choices {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  max-block-size: 20rem;
+  overflow-y: auto;
+  margin-block-start: var(--space);
+  overscroll-behavior: contain;
+}
+
+.record-choice {
+  flex-wrap: wrap;
+  column-gap: calc(var(--space) * 2);
+  font-family: inherit;
+}
+
+.record-list-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--space) * 2);
+  padding: var(--space) calc(var(--space) * 2);
+  color: var(--ink-soft);
+}
+
 /* More pages */
 .more {
   margin-block-start: calc(var(--space) * 3);
@@ -821,5 +937,89 @@ dialog .buttons {
   /* As far in as the screen below it. */
   .operation-menu {
     padding-inline: calc(var(--space) * 4);
+  }
+}
+
+/* A finger needs more room than a pointer. */
+@media (pointer: coarse) {
+  .button,
+  .operation-form button,
+  .record-offer,
+  .record-menu-button,
+  .answer-view-switch button,
+  :is(input:not([type='radio'], [type='checkbox']), select, textarea) {
+    min-block-size: 2.75rem;
+  }
+
+  .button,
+  .operation-form button,
+  .answer-view-switch button {
+    min-inline-size: 2.75rem;
+  }
+
+  .record-offer,
+  .answer-view-switch button {
+    padding-inline: calc(var(--space) * 3);
+    font-size: 0.875rem;
+  }
+
+  .record-offers {
+    gap: calc(var(--space) * 2);
+  }
+
+  .record-menu-button {
+    inline-size: 2.75rem;
+  }
+
+  .menu-link,
+  .popup-item,
+  .operations li a,
+  .service-name {
+    min-block-size: 2.75rem;
+    align-items: center;
+  }
+
+  a.record-label {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.25rem;
+  }
+
+  .operations li a,
+  .service-name {
+    display: inline-flex;
+  }
+
+  .operations li {
+    padding-block: 0 var(--space);
+  }
+
+  .operation-form .field-sending button,
+  .show-all {
+    min-block-size: 2.25rem;
+    min-inline-size: 2.75rem;
+    text-align: start;
+  }
+
+  .field {
+    align-items: center;
+  }
+
+  :is(.boolean-choice, .date-time-choice) {
+    min-block-size: 2.75rem;
+  }
+
+  input:is([type='radio'], [type='checkbox']) {
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
+  }
+
+  :is(.folded-fields, .folded-structure) > summary {
+    padding-block: calc(var(--space) * 2.5);
+  }
+
+  /* Smaller, and a phone zooms in on the control. */
+  :is(input:not([type='radio'], [type='checkbox']), select, textarea) {
+    font-size: 1rem;
   }
 }

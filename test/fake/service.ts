@@ -52,6 +52,8 @@ export interface Scripted {
 export interface FakeServiceOptions {
   /** Default: any free one. */
   readonly port?: number;
+  /** The origin browsers use when something forwards to the port. Default: the port's own. */
+  readonly reachedAt?: string;
   /** The issuer to sign in with. Without one there is no sign-in app. */
   readonly issuer?: FakeIssuer;
   /** Whether a sign-in app is set. Default: true when `issuer` is given. */
@@ -427,7 +429,7 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
       return admin(req, res, at);
     }
     send(res, 404, {});
-  });
+  }, options.reachedAt);
   issuer?.register({
     clientId: CLIENT_ID,
     redirectUri: `${server.origin}/admin/`,

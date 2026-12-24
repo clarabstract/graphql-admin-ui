@@ -5,6 +5,7 @@ import { toVariables } from '../../forms/to-variables.ts';
 import { isTouched } from '../../forms/who-gave.ts';
 import { isDestructive } from '../../records/id-only.ts';
 import { ReturnedFields, type ListViews } from '../answer/index.ts';
+import { FoldedStructure } from '../parts/folded-structure.tsx';
 import { FormNotices } from '../parts/form-notices.tsx';
 import { OperationForm } from '../parts/operation-form.tsx';
 import { OperationHeading } from '../parts/operation-heading.tsx';
@@ -132,6 +133,17 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
   const outcome = state?.is === 'settled' ? state.outcome : null;
   const answer = outcome?.is === 'worked' || outcome?.is === 'declared-errors' ? outcome.value : undefined;
   const from = answer !== undefined && submission ? submission : { context, labels };
+  const comesBack = (
+    <ReturnedFields
+      operation={from.context.operation}
+      description={from.context.description}
+      answer={answer}
+      labels={from.labels}
+      listViews={listViews}
+      onAct={onAct}
+      shown={null}
+    />
+  );
   return (
     <>
       {/* Drawn anew it takes the focus, which was on a button that is gone. */}
@@ -144,6 +156,7 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
       <OperationForm
         visit={shown}
         labels={labels}
+        onRefused={actions.refused}
         notes={locked ? [] : notesOf(visit)}
         disabled={locked || toPutBack !== null}
         onChange={(change) => actions.changeMutation(visitKey, (now) => withForm(now, change))}
@@ -183,16 +196,14 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
       </OperationForm>
       <div role="status">{submission && <Outcome submission={submission} />}</div>
       <section className="comes-back" aria-labelledby="comes-back">
-        <h2 id="comes-back">{answer === undefined ? 'What comes back' : 'What came back'}</h2>
-        <ReturnedFields
-          operation={from.context.operation}
-          description={from.context.description}
-          answer={answer}
-          labels={from.labels}
-          listViews={listViews}
-          onAct={onAct}
-          shown={null}
-        />
+        {answer === undefined ? (
+          <FoldedStructure headingId="comes-back">{comesBack}</FoldedStructure>
+        ) : (
+          <>
+            <h2 id="comes-back">What came back</h2>
+            {comesBack}
+          </>
+        )}
       </section>
     </>
   );

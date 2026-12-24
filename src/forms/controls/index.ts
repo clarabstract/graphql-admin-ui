@@ -22,4 +22,5 @@
  */
 import './controls.css';
 
+export type { PickerFor } from './control-props.ts';
 export { OperationFormFields, type OperationFormFieldsProps } from './operation-form-fields.tsx';

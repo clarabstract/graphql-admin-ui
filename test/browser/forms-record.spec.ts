@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import {
   answer, at, box, button, expect, field, heading, IDS, onRecord, pauseBetweenPresses, sending, sent, signInAs, state, stopClock, test, WORKED,
 } from './mutation-support.ts';
+import { openOffers, pickOffer } from './record-menu.ts';
 
 const send = (page: Page) => button(page, 'Send');
 const note = (page: Page, name: string) => field(page, name).locator('> .field-note');
@@ -114,8 +115,7 @@ test('ui.screens.mutation.rules.reads-the-record: an ID that was broken and mend
 
 /** From the answer of `books`, so the record is in hand, onto updateBook. */
 async function openFromBooks(page: Page): Promise<void> {
-  const offers = answer(page).getByRole('group', { name: `Operations on book ${IDS.bookFull}` });
-  await offers.getByRole('button', { name: 'updateBook' }).click();
+  await pickOffer(page, 'book', IDS.bookFull, 'updateBook');
   await expect(heading(page, 'updateBook')).toBeVisible();
 }
 
@@ -147,9 +147,13 @@ test('ui.screens.mutation.rules.reads-the-record: 10 seconds at most, and a late
   await signInAs(page, 'librarian', at('queries/books'));
   await expect(answer(page)).toContainText('A Wizard of Earthsea');
   service.data().books[0]!.title = 'Renamed since';
+  // A menu needs the clock to open.
+  const offers = await openOffers(page, 'book', IDS.bookFull);
+  await expect(offers.first()).toBeVisible();
   await stopClock(page);
   const held = service.next('book', { kind: 'hold' });
-  await openFromBooks(page);
+  await offers.filter({ hasText: 'updateBook' }).click();
+  await expect(heading(page, 'updateBook')).toBeVisible();
   await held.reached;
   await page.clock.runFor(9_900);
   await expect(page.getByText(READING)).toBeVisible();

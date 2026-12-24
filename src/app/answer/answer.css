@@ -93,6 +93,60 @@ a.record-label:hover {
   font-weight: 400;
 }
 
+/* The button for a record's operations, beside its name */
+.record-menu-button {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.record-menu-button:is(:hover, [data-popup-open]) {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.record-cell {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: calc(var(--space) * 2);
+}
+
+.record-head:has(> .record-menu-button) {
+  display: flex;
+  align-items: start;
+}
+
+/* Long text. The number of lines is in clamped-text.tsx too. */
+.clamped > .stored-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
+}
+
+.show-all {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 0.85rem/1.5 var(--sans);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
 .record-head {
   display: grid;
   gap: var(--space);
@@ -117,12 +171,16 @@ a.record-label:hover {
 }
 
 .record-link {
-  flex-wrap: wrap;
+  align-items: start;
 }
 
 .record-link dd {
   margin: 0;
   min-inline-size: 0;
+}
+
+.answer-table-box .record-link {
+  justify-content: space-between;
 }
 
 /* The fields that come back */
@@ -346,14 +404,6 @@ a.record-label:hover {
 
 .answer-table-box tbody th {
   font-weight: 400;
-}
-
-.answer-table-box .record-offers {
-  margin-block-start: var(--space);
-}
-
-.answer-table-box .record-link .record-offers {
-  margin-block-start: 0;
 }
 
 .answer-table-box :is(tbody th, td) > * {
