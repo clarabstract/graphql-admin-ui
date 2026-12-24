@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import type { FakeService } from '../fake/service.ts';
 import {
-  box, button, expect, field, IDS, at, onRecord, openCreateBook, openUpdateBook, sending, problem, sent, signInAs, state, test, WORKED,
+  box, button, expect, field, IDS, at, onRecord, openCreateBook, openUpdateBook, pauseBetweenPresses, sending, problem, sent, signInAs, state, test, WORKED,
 } from './mutation-support.ts';
 
 async function sendCreate(page: Page, service: FakeService): Promise<Record<string, unknown>> {
