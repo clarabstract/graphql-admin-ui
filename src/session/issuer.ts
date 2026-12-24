@@ -1,178 +1,84 @@
-import type { SignInDetails } from '../service/description.ts';
-import {
-  SIGN_IN_DETAILS_PATH,
-  SIGN_IN_RETURN_PATH,
-} from '../service/addresses.ts';
-import type { Browser } from './browser.ts';
-import { asObject, subtleOf, toBase64Url } from './encoding.ts';
-import { fetchJson } from './fetch-json.ts';
-import { isBearerToken } from './token.ts';
+import { Auth0Client } from '@auth0/auth0-spa-js';
+import { SIGN_IN_RETURN_PATH } from '../service/addresses.ts';
+import { originToSignInAt, type SignInApp } from './sign-in-details.ts';
 
-export type SignInApp = NonNullable<SignInDetails['app']>;
-
-export interface IssuerEndpoints {
-  readonly authorization: string;
-  readonly token: string;
-  /** Null when there is none on the issuer's own origin. */
-  readonly endSession: string | null;
-}
-
-/** Rejects when they can't be fetched or aren't `SignInDetails`. */
-export async function fetchSignInDetails(
-  browser: Browser,
-  signal: AbortSignal,
-): Promise<SignInDetails> {
-  const { status, body } = await fetchJson(
-    browser,
-    browser.location.origin + SIGN_IN_DETAILS_PATH,
-    {},
-    signal,
-  );
-  const details = status === 200 ? asObject(body) : null;
-  if (!details || typeof details['tokenByHand'] !== 'boolean') {
-    throw new Error('The sign-in details are not as expected.');
-  }
-  const { tokenByHand } = details;
-  if (details['app'] === null) return { app: null, tokenByHand };
-  const app = asObject(details['app']);
-  const { issuer, clientId, audience, scopes } = app ?? {};
-  const [read, write]: unknown[] = Array.isArray(scopes) ? scopes : [];
-  if (
-    typeof issuer !== 'string' ||
-    typeof clientId !== 'string' ||
-    typeof audience !== 'string' ||
-    typeof read !== 'string' ||
-    typeof write !== 'string'
-  ) {
-    throw new Error('The sign-in details are not as expected.');
-  }
-  return {
-    app: { issuer, clientId, audience, scopes: [read, write] },
-    tokenByHand,
-  };
-}
-
-/** Rejects unless the document is as `SignInDetails` requires. */
-export async function discover(
-  browser: Browser,
-  issuer: string,
-  signal: AbortSignal,
-): Promise<IssuerEndpoints> {
-  const { protocol, origin } = new URL(issuer);
-  if (protocol !== 'https:' && protocol !== 'http:') {
-    throw new Error('The issuer is not a web address.');
-  }
-  const base = issuer.endsWith('/') ? issuer : `${issuer}/`;
-  const { status, body } = await fetchJson(
-    browser,
-    `${base}.well-known/openid-configuration`,
-    {},
-    signal,
-  );
-  const document = status === 200 ? asObject(body) : null;
-  const onIssuer = (name: string): string | null => {
-    const url = document?.[name];
-    return typeof url === 'string' &&
-      URL.canParse(url) &&
-      new URL(url).origin === origin
-      ? url
-      : null;
-  };
-  const authorization = onIssuer('authorization_endpoint');
-  const token = onIssuer('token_endpoint');
-  if (document?.['issuer'] !== issuer || !authorization || !token) {
-    throw new Error('The discovery document is not as required.');
-  }
-  return { authorization, token, endSession: onIssuer('end_session_endpoint') };
-}
-
-export async function signInUrl(
-  browser: Browser,
-  app: SignInApp,
-  endpoints: IssuerEndpoints,
-  trip: {
+/** What the session asks of the issuer, so that tests can stand in for it. */
+export interface Issuer {
+  /**
+   * Makes a sign-in ready and hands `leave` where the tab has to go.
+   * What finishes it is then in this tab's storage, under
+   * `KEPT.libraryTripPrefix`. Nothing else runs between the two.
+   */
+  startSignIn(
+    how: { readonly afresh: boolean },
+    leave: (url: string, state: string) => void,
+  ): Promise<void>;
+  /** Trades the code of a sign-in this tab started for an access token. */
+  finishSignIn(answer: {
+    readonly code: string;
     readonly state: string;
-    readonly verifier: string;
-    readonly afresh: boolean;
-  },
-): Promise<string> {
-  const challenge = await subtleOf(browser).digest(
-    'SHA-256',
-    new TextEncoder().encode(trip.verifier),
-  );
-  return withQuery(endpoints.authorization, {
-    response_type: 'code',
-    client_id: app.clientId,
-    redirect_uri: returnAddress(browser),
-    audience: app.audience,
-    scope: app.scopes.join(' '),
-    state: trip.state,
-    code_challenge: toBase64Url(new Uint8Array(challenge)),
-    code_challenge_method: 'S256',
-    ...(trip.afresh ? { prompt: 'login' } : {}),
-  });
+  }): Promise<string>;
+  /** Sends the tab to sign out there. It comes back with `state`. */
+  leaveToSignOut(state: string): Promise<void>;
 }
 
-export function signOutUrl(
-  browser: Browser,
-  app: SignInApp,
-  endSession: string,
-  state: string,
-): string {
-  return withQuery(endSession, {
-    client_id: app.clientId,
-    post_logout_redirect_uri: returnAddress(browser),
-    state,
-  });
-}
+/** Throws when the page can't sign in at `app.issuer`. */
+export type ConnectIssuer = (app: SignInApp) => Issuer;
 
-/** Trades the code for an access token. Anything else in it is dropped. */
-export async function fetchToken(
-  browser: Browser,
-  app: SignInApp,
-  endpoints: IssuerEndpoints,
-  code: string,
-  verifier: string,
-  signal: AbortSignal,
-): Promise<string> {
-  const { status, body } = await fetchJson(
-    browser,
-    endpoints.token,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        client_id: app.clientId,
-        redirect_uri: returnAddress(browser),
-        code,
-        code_verifier: verifier,
-      }).toString(),
+/**
+ * Auth0, through its own library. The library checks `state` and the
+ * ID token's `iss`, `aud` and `nonce`. It is given nothing the person
+ * typed, since it stores what it is given as plain text, and is never
+ * asked for a token it doesn't have, since it would open a frame.
+ */
+export const connectAuth0: ConnectIssuer = (app) => {
+  const origin = originToSignInAt(app.issuer);
+  if (origin === null) throw new Error('The page can’t sign in there.');
+  const returnAddress = window.location.origin + SIGN_IN_RETURN_PATH;
+  const client = new Auth0Client({
+    domain: origin,
+    clientId: app.clientId,
+    authorizationParams: {
+      audience: app.audience,
+      // The library adds `openid`.
+      scope: app.scopes.join(' '),
+      redirect_uri: returnAddress,
     },
-    signal,
-  );
-  const answer = status === 200 ? asObject(body) : null;
-  const token = answer?.['access_token'];
-  const type = answer?.['token_type'];
-  if (
-    !isBearerToken(token) ||
-    typeof type !== 'string' ||
-    type.toLowerCase() !== 'bearer'
-  ) {
-    throw new Error('The issuer gave no bearer token.');
-  }
-  return token;
-}
+    cacheLocation: 'memory',
+    anonymousSessionsCacheMode: 'memory',
+    useRefreshTokens: false,
+    legacySameSiteCookie: false,
+  });
+  return {
+    startSignIn: ({ afresh }, leave) =>
+      client.loginWithRedirect({
+        authorizationParams: afresh ? { prompt: 'login' } : {},
+        openUrl: (url) =>
+          leave(url, new URL(url).searchParams.get('state') ?? ''),
+      }),
 
-function returnAddress(browser: Browser): string {
-  return browser.location.origin + SIGN_IN_RETURN_PATH;
-}
+    async finishSignIn(answer) {
+      const query = new URLSearchParams(answer);
+      try {
+        await client.handleRedirectCallback(`${returnAddress}?${query}`);
+        const given = await client.getTokenSilently({
+          cacheMode: 'cache-only',
+          detailedResponse: true,
+        });
+        if (given?.token_type.toLowerCase() !== 'bearer') {
+          throw new Error('The issuer gave no bearer token.');
+        }
+        return given.access_token;
+      } finally {
+        // It goes nowhere: the library lets go of its tokens, and of a
+        // cookie that says someone is signed in.
+        await client.logout({ openUrl: false });
+      }
+    },
 
-function withQuery(address: string, query: Record<string, string>): string {
-  const url = new URL(address);
-  url.hash = '';
-  for (const [name, value] of Object.entries(query)) {
-    url.searchParams.set(name, value);
-  }
-  return url.href;
-}
+    leaveToSignOut: (state) =>
+      client.logout({
+        logoutParams: { returnTo: `${returnAddress}?state=${state}` },
+      }),
+  };
+};

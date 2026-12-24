@@ -1,18 +1,13 @@
 /** Shared by the query, answer, start and tenant tests. */
 import type { Page } from '@playwright/test';
 import { IDS } from '../fake/domain/store.ts';
-import { expect, signInAs, test as base, type Fixtures } from '../fake/playwright.ts';
+import { expect, signInAs, test as base } from '../fake/playwright.ts';
 import { TENANTS } from '../fake/users.ts';
 
 export { expect, signInAs, IDS, TENANTS };
 
-/** `ADMIN_PAGE_DIR` points the fake at a page built elsewhere. */
-const pageDir = process.env['ADMIN_PAGE_DIR'];
-const options: Fixtures['serviceOptions'] = pageDir === undefined ? {} : { pageDir };
-
 /** Fails on anything in the console, and on what the page's policy stops. */
 export const test = base.extend<{ quiet: void }>({
-  serviceOptions: async ({}, provide) => provide(options),
   quiet: [
     async ({ context }, use) => {
       const heard: string[] = [];

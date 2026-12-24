@@ -296,10 +296,11 @@ test.describe('everywhere.leaves-nothing-behind', () => {
     await signIn(page, updateBook);
     await box(page, 'title').fill(TYPED);
     await button(page, 'Sign out').click();
+    // Back from the issuer.
+    await page.waitForURL((url) => url.pathname === '/admin/' && url.search === '');
     await expect(signedOut(page)).toBeVisible();
     const text = await readable(page);
     for (const word of [...RECORDS, TYPED, 'updateBook', 'library']) expect(text).not.toContain(word);
-    await page.waitForURL((url) => url.pathname === '/admin/' && url.search === '');
     await expectNowhere(page, heard, service, [...RECORDS, TYPED]);
   });
 });

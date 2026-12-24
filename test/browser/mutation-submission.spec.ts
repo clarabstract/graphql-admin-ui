@@ -461,8 +461,9 @@ test('ui.screens.mutation.rules.asks-before-losing-track: not on the trip to sig
   service.next('updateBook', { kind: 'error', code: 'UNAUTHENTICATED' });
   await button(page, 'Send').click();
   const notSent = page.getByText('You had to sign in again, so this wasn’t sent.');
-  await expect(notSent.or(button(page, 'Sign in'))).toBeVisible();
-  if (await button(page, 'Sign in').isVisible()) await button(page, 'Sign in').click();
+  // Refused at once, so they have to ask, and the issuer has them sign in afresh.
+  await button(page, 'Sign in').click();
+  await page.locator('button[name="user"][value="librarian"]').click();
   await expect(notSent).toBeVisible();
   expect(dialogs).toEqual([]);
 });

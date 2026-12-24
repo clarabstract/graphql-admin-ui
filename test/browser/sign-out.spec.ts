@@ -12,7 +12,7 @@ import {
 } from './sign-in-support.ts';
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Sign out?' });
-const tripsToSignOut = (issuer: FakeIssuer) => issuer.requests.filter(({ path: target }) => target.startsWith('/logout')).length;
+const tripsToSignOut = (issuer: FakeIssuer) => issuer.requests.filter(({ path: target }) => target.startsWith('/v2/logout')).length;
 
 async function signOut(page: Page): Promise<void> {
   await button(page, 'Sign out').click();
@@ -21,7 +21,7 @@ async function signOut(page: Page): Promise<void> {
 
 /** The issuer shows a page of its own and hasn't signed them out yet, as when it asks them to confirm. */
 async function issuerAsksFirst(page: Page, issuer: FakeIssuer): Promise<void> {
-  await page.route((url) => url.origin === issuer.origin && url.pathname === '/logout', (route) =>
+  await page.route((url) => url.origin === issuer.origin && url.pathname === '/v2/logout', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Issuer</title><h1>Really sign out?</h1>' }),
   );
 }
@@ -171,18 +171,30 @@ test.describe('screens.start.actions.sign-out', () => {
     const other = await newTab(context, at('queries/books'));
     await expect(answer(other)).toContainText('Earthsea');
     const slow = Promise.withResolvers<void>();
+    const asked = Promise.withResolvers<void>();
     await page.route((url) => url.origin === issuer.origin, async (route) => {
+      asked.resolve();
       await slow.promise;
       await route.continue();
     });
+    // Playwright reads nothing of a tab that is leaving, so the tab
+    // itself notes what it showed when it asked for the issuer.
+    await page.evaluate(() => {
+      window.addEventListener('beforeunload', () => {
+        sessionStorage.setItem('left-with', document.documentElement.outerHTML);
+      });
+    });
     await button(page, 'Sign out').click();
-    await expect(signedOut(page)).toBeVisible();
-    await expect(mayStillKnow(page)).toBeVisible();
+    await asked.promise;
     await expect(signedOut(other)).toBeVisible();
-    await expectNothingOfTheServiceButItsAddress(page);
     await expectNothingOfTheServiceButItsAddress(other);
     expect(tripsToSignOut(issuer)).toBe(0);
     slow.resolve();
+    await page.waitForURL((url) => url.pathname === '/admin/' && url.search === '');
+    const left = await page.evaluate(() => sessionStorage.getItem('left-with'));
+    expect(left).toContain('You are signed out.');
+    expect(left).toContain('may still know you in this browser');
+    for (const word of ['Fiction', 'updateBook', 'Run again']) expect(left).not.toContain(word);
     await expect(mayStillKnow(page)).toHaveCount(0);
     expect(tripsToSignOut(issuer)).toBe(1);
     // Nor did the issuer get the token.

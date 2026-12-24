@@ -22,10 +22,11 @@ const request = (extra: Record<string, string> = {}) =>
     client_id: 'library-admin',
     redirect_uri: `${service.origin}/admin/`,
     state: 's1',
+    nonce: 'n1',
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
     code_challenge_method: 'S256',
     audience: 'https://library.example/api',
-    scope: 'library:read library:write',
+    scope: 'openid library:read library:write',
     ...extra,
   }).toString();
 const authorize = (query: string, cookie = '') =>
@@ -38,7 +39,7 @@ const login = () =>
   });
 const location = (response: Response) => new URL(response.headers.get('location')!);
 const exchange = (code: string, code_verifier = verifier) =>
-  fetch(`${issuer.origin}/token`, {
+  fetch(`${issuer.origin}/oauth/token`, {
     method: 'POST',
     headers: { origin: service.origin },
     body: new URLSearchParams({
@@ -74,29 +75,18 @@ describe('the fake issuer', () => {
 
   it('checks the authorization request', async () => {
     assert.equal((await authorize(request({ redirect_uri: `${service.origin}/admin` }))).status, 400);
-    const broken: Record<string, string>[] = [{ code_challenge_method: 'plain' }, { scope: 'library:read' }, { audience: 'x' }];
+    const broken: Record<string, string>[] = [{ code_challenge_method: 'plain' }, { scope: 'openid library:read' }, { audience: 'x' }];
     for (const extra of broken) {
       assert.equal(location(await authorize(request(extra))).searchParams.get('error'), 'invalid_request');
     }
   });
 
   it('has its knobs', async () => {
-    const discovery = async () =>
-      (await (await fetch(`${issuer.issuer}.well-known/openid-configuration`)).json()) as Record<string, string>;
-    assert.equal((await discovery())['issuer'], issuer.issuer);
-    issuer.knobs.endSession = 'none';
-    issuer.knobs.elsewhere = ['token'];
-    issuer.knobs.discoveryIssuer = 'https://other.example/';
-    const changed = await discovery();
-    assert.equal(changed['end_session_endpoint'], undefined);
-    assert.notEqual(new URL(changed['token_endpoint']!).origin, issuer.origin);
-    assert.equal(changed['issuer'], 'https://other.example/');
     issuer.knobs.authorizeError = 'access_denied';
     assert.equal(location(await authorize(request())).searchParams.get('error'), 'access_denied');
     issuer.knobs.authorizeError = null;
-    issuer.knobs.endSession = 'returns';
     const out = await fetch(
-      `${issuer.origin}/logout?client_id=library-admin&state=z&post_logout_redirect_uri=${encodeURIComponent(`${service.origin}/admin/`)}`,
+      `${issuer.origin}/v2/logout?client_id=library-admin&returnTo=${encodeURIComponent(`${service.origin}/admin/?state=z`)}`,
       { redirect: 'manual' },
     );
     assert.equal(location(out).searchParams.get('state'), 'z');

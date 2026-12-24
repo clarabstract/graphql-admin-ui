@@ -229,6 +229,7 @@ test.describe('everywhere.sign-in-ends-midway: to whom it comes back', () => {
     described.release();
     await expect(signInButton(page)).toBeVisible();
     await signInButton(page).click();
+    await atIssuer(page).click();
     await expect(notSent(page)).toBeVisible();
     await expect(box(page, 'title')).toHaveValue(TYPED);
   });
@@ -240,6 +241,7 @@ test.describe('everywhere.sign-in-ends-midway: to whom it comes back', () => {
     await expect(signInButton(page)).toBeVisible();
     issuer.knobs.token = 'ok';
     await signInButton(page).click();
+    await atIssuer(page).click();
     await expect(notSent(page)).toBeVisible();
     await expect(box(page, 'title')).toHaveValue(TYPED);
   });

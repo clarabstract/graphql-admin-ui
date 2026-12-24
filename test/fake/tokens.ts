@@ -8,14 +8,14 @@ export interface Signer {
 }
 
 export async function createSigner(): Promise<Signer> {
-  const { privateKey, publicKey } = await generateKeyPair('ES256');
+  const { privateKey, publicKey } = await generateKeyPair('RS256');
   return {
     async sign(claims, expiresInSeconds = 3600) {
       const now = Math.floor(Date.now() / 1000);
       const payload = Object.fromEntries(
         Object.entries({ iat: now, exp: now + expiresInSeconds, ...claims }).filter(([, v]) => v !== undefined),
       );
-      return new SignJWT(payload).setProtectedHeader({ alg: 'ES256', kid: 'fake' }).sign(privateKey);
+      return new SignJWT(payload).setProtectedHeader({ alg: 'RS256', kid: 'fake' }).sign(privateKey);
     },
     async verify(token, issuer, audience) {
       try {

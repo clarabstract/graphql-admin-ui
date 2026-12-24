@@ -1,4 +1,4 @@
-/** A small OpenID issuer on its own port: authorization code with PKCE, and sign-out. */
+/** A small stand-in for Auth0 on its own port: `/authorize` with PKCE, `/oauth/token` and `/v2/logout`. */
 import { createHash, randomBytes } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import { listen, type LoggedRequest } from './http.ts';
@@ -14,16 +14,14 @@ export interface IssuerClient {
 }
 
 export interface IssuerKnobs {
-  /** `none`: discovery has no `end_session_endpoint`. `stays`: it shows a page and doesn't send back. */
-  endSession: 'returns' | 'stays' | 'none';
-  /** Endpoints discovery puts on another origin (`localhost` for `127.0.0.1`). */
-  elsewhere: ('authorization' | 'token' | 'endSession')[];
-  /** What discovery says its issuer is, when not the truth. */
-  discoveryIssuer: string | null;
-  /** `fail`: 500. `html`: not JSON. `drop`: the connection breaks. */
-  discovery: 'ok' | 'fail' | 'html' | 'drop';
+  /** `stays`: signing out shows a page and doesn't send back. */
+  endSession: 'returns' | 'stays';
   /** `fail`: 400 `invalid_grant`. */
   token: 'ok' | 'fail' | 'html' | 'drop';
+  /** What the ID token says in place of the truth. `undefined` leaves a claim out. */
+  idToken: Record<string, unknown>;
+  /** The token answer's own words in place of the truth. */
+  tokenAnswer: Record<string, unknown>;
   /** Sends back with `error=` this, such as `access_denied`, in place of a code. */
   authorizeError: string | null;
   /** Seconds an access token lasts. */
@@ -50,16 +48,15 @@ export async function startFakeIssuer(options: { readonly port?: number } = {}):
   const requests: LoggedRequest[] = [];
   const knobs: IssuerKnobs = {
     endSession: 'returns',
-    elsewhere: [],
-    discoveryIssuer: null,
-    discovery: 'ok',
     token: 'ok',
+    idToken: {},
+    tokenAnswer: {},
     authorizeError: null,
     tokenLifetime: 3600,
   };
   const clients: IssuerClient[] = [];
   const sessions = new Map<string, UserName>();
-  const codes = new Map<string, { user: UserName; client: IssuerClient; challenge: string; scope: string }>();
+  const codes = new Map<string, { user: UserName; client: IssuerClient; challenge: string; scope: string; nonce: string }>();
 
   function page(res: ServerResponse, status: number, body: string): void {
     res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -80,7 +77,7 @@ export async function startFakeIssuer(options: { readonly port?: number } = {}):
   function grant(res: ServerResponse, query: URLSearchParams, user: UserName, cookie: Record<string, string> = {}): void {
     const client = clientFor(query)!;
     const code = randomBytes(24).toString('base64url');
-    codes.set(code, { user, client, challenge: query.get('code_challenge')!, scope: query.get('scope')! });
+    codes.set(code, { user, client, challenge: query.get('code_challenge')!, scope: query.get('scope')!, nonce: query.get('nonce')! });
     redirect(res, client.redirectUri, { code, state: query.get('state')! }, cookie);
   }
   const clientFor = (query: URLSearchParams) =>
@@ -98,8 +95,9 @@ export async function startFakeIssuer(options: { readonly port?: number } = {}):
       query.get('response_type') !== 'code' ? 'response_type'
       : query.get('code_challenge_method') !== 'S256' || !query.get('code_challenge') ? 'code_challenge'
       : !query.get('state') ? 'state'
+      : !query.get('nonce') ? 'nonce'
       : query.get('audience') !== client.audience ? 'audience'
-      : !client.scopes.every((s) => scopes.includes(s)) || scopes.includes('offline_access') ? 'scope'
+      : ![...client.scopes, 'openid'].every((s) => scopes.includes(s)) || scopes.includes('offline_access') ? 'scope'
       : null;
     const error = wrong ? 'invalid_request' : knobs.authorizeError;
     if (error === null) return true;
@@ -123,22 +121,8 @@ export async function startFakeIssuer(options: { readonly port?: number } = {}):
     const sid = new RegExp(`(?:^|; )${cookieName}=([^;]+)`).exec(req.headers.cookie ?? '')?.[1];
 
     if (req.method === 'OPTIONS') {
-      res.writeHead(204, { ...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'content-type' });
+      res.writeHead(204, { ...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'content-type, auth0-client' });
       res.end();
-    } else if (url.pathname === '/.well-known/openid-configuration') {
-      if (knobs.discovery === 'drop') return void res.socket?.destroy();
-      if (knobs.discovery === 'html') return page(res, 200, 'not JSON');
-      if (knobs.discovery === 'fail') return json(res, 500, { error: 'server_error' }, cors);
-      const at = (endpoint: IssuerKnobs['elsewhere'][number], path: string) =>
-        `${knobs.elsewhere.includes(endpoint) ? `http://localhost:${server.port}` : server.origin}${path}`;
-      json(res, 200, {
-        issuer: knobs.discoveryIssuer ?? `${server.origin}/`,
-        authorization_endpoint: at('authorization', '/authorize'),
-        token_endpoint: at('token', '/token'),
-        ...(knobs.endSession === 'none' ? {} : { end_session_endpoint: at('endSession', '/logout') }),
-        response_types_supported: ['code'],
-        code_challenge_methods_supported: ['S256'],
-      }, cors);
     } else if (url.pathname === '/authorize' && req.method === 'GET') {
       const query = url.searchParams;
       if (!acceptable(res, query)) return;
@@ -155,7 +139,7 @@ export async function startFakeIssuer(options: { readonly port?: number } = {}):
       const id = randomBytes(18).toString('base64url');
       sessions.set(id, user);
       grant(res, query, user, { 'Set-Cookie': `${cookieName}=${id}; Path=/; HttpOnly; SameSite=Lax` });
-    } else if (url.pathname === '/token' && req.method === 'POST') {
+    } else if (url.pathname === '/oauth/token' && req.method === 'POST') {
       if (knobs.token === 'drop') return void res.socket?.destroy();
       if (knobs.token === 'html') {
         res.writeHead(502, { 'Content-Type': 'text/html', ...cors });
@@ -175,18 +159,21 @@ export async function startFakeIssuer(options: { readonly port?: number } = {}):
         challenge === held.challenge;
       if (!good) return json(res, 400, { error: 'invalid_grant' }, cors);
       const access = await signer.sign(
-        { iss: `${server.origin}/`, ...claimsFor(held.user, held.scope), aud: held.client.audience },
+        { iss: `${server.origin}/`, ...claimsFor(held.user, held.scope), aud: held.client.audience, jti: randomBytes(9).toString('base64url') },
         knobs.tokenLifetime,
       );
-      json(res, 200, { access_token: access, token_type: 'Bearer', expires_in: knobs.tokenLifetime }, cors);
-    } else if (url.pathname === '/logout' && req.method === 'GET') {
-      const back = url.searchParams.get('post_logout_redirect_uri');
-      const client = clients.find((c) => c.clientId === url.searchParams.get('client_id') && c.redirectUri === back);
+      const { sub } = claimsFor(held.user, held.scope) as { sub: string };
+      const id = await signer.sign({ iss: `${server.origin}/`, sub, aud: held.client.clientId, nonce: held.nonce, ...knobs.idToken });
+      const answer = { access_token: access, id_token: id, token_type: 'Bearer', expires_in: knobs.tokenLifetime, scope: held.scope };
+      json(res, 200, { ...answer, ...knobs.tokenAnswer }, cors);
+    } else if (url.pathname === '/v2/logout' && req.method === 'GET') {
+      // Auth0 leaves the query out when it compares this address.
+      const back = url.searchParams.get('returnTo') ?? '';
+      const client = clients.find((c) => c.clientId === url.searchParams.get('client_id') && c.redirectUri === back.split('?')[0]);
       if (!client) return page(res, 400, '<h1>Unknown client or return address</h1>');
       if (sid) sessions.delete(sid);
       if (knobs.endSession === 'stays') return page(res, 200, '<h1>You are signed out here</h1>');
-      const state = url.searchParams.get('state');
-      redirect(res, client.redirectUri, state === null ? {} : { state }, {
+      redirect(res, back, {}, {
         'Set-Cookie': `${cookieName}=; Path=/; Max-Age=0`,
       });
     } else {

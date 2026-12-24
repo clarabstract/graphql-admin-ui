@@ -13,7 +13,6 @@ import {
 } from './fake-browser.ts';
 
 const AT = `/admin/?tenant=${TENANT}`;
-const DISCOVERY = `${ISSUER}.well-known/openid-configuration`;
 const LIST_VIEW = 'graphql-admin-ui:list-view';
 
 const why = (tab: Tab): string =>
@@ -30,9 +29,8 @@ test('the page lets go in every tab before anything else happens', async () => {
   world.shared.set(LIST_VIEW, '"table"');
   const { view, sessionId } = tab;
   const theirs = other.view;
-  world.routes.set(DISCOVERY, () => new Promise(() => {}));
+  world.leaving = new Promise(() => {});
   tab.session.signOut();
-  // Not awaited: the discovery document hasn't been answered.
   assert.equal(why(tab), 'signed-out');
   assert.equal(why(other), 'signed-out');
   assert.ok(view.is === 'signed-in' && view.signal.aborted);
@@ -47,13 +45,11 @@ test('then the tab goes to the issuer with nothing but what it may', async () =>
   tab.session.signOut();
   await settle();
   const url = new URL(tab.wentTo ?? '');
-  assert.equal(url.origin + url.pathname, `${ISSUER}logout`);
-  const { state, ...rest } = Object.fromEntries(url.searchParams);
-  assert.match(state ?? '', /^[\w-]{43}$/);
-  assert.deepEqual(rest, {
-    client_id: 'admin-page',
-    post_logout_redirect_uri: `${ORIGIN}/admin/`,
-  });
+  assert.equal(url.origin + url.pathname, `${ISSUER}v2/logout`);
+  assert.deepEqual([...url.searchParams.keys()], ['returnTo']);
+  const back = new URL(url.searchParams.get('returnTo') ?? '');
+  assert.equal(back.origin + back.pathname, `${ORIGIN}/admin/`);
+  assert.match(back.search, /^\?state=[\w-]{43}$/);
 });
 
 test('it counts as done at the issuer only when back with that state', async () => {
@@ -95,16 +91,21 @@ test('back with another state, or without one, the issuer may know them', async 
   }
 });
 
-test('no usable end of session leaves them signed out here', async () => {
-  for (const endpoint of [undefined, 'https://evil.example/logout']) {
-    const world = new World();
-    world.discovery = { ...world.discovery, end_session_endpoint: endpoint };
-    const tab = await signedInTab(world);
-    tab.session.signOut();
-    await settle();
-    assert.equal(tab.wentTo, null);
-    assert.equal(mayKnow(tab), true);
-  }
+test('an issuer that is not as required leaves them signed out here', async () => {
+  const world = new World();
+  const { app } = world.details as { app: object };
+  world.details = {
+    app: { ...app, issuer: 'https://issuer.example/realm/' },
+    tokenByHand: true,
+  };
+  world.routes.set(`${ORIGIN}/admin/description.json`, () => json({}));
+  const tab = await new Tab(world).open(AT);
+  tab.session.usePastedToken('abc');
+  await settle();
+  tab.session.signOut();
+  await settle();
+  assert.equal(tab.wentTo, null);
+  assert.equal(mayKnow(tab), true);
 });
 
 test('it holds for tabs opened later, until someone asks', async () => {
@@ -159,13 +160,13 @@ test('a sign-out while the code is being traded wins', async () => {
   const tab = await signedInTab(world);
   const racing = await new Tab(world).open(AT);
   const gate = later<Response>();
-  world.routes.set(`${ISSUER}token`, () => gate.promise);
+  world.routes.set(`${ISSUER}oauth/token`, () => gate.promise);
   await racing.throughIssuer();
   assert.equal(racing.view.is, 'signing-in');
   // Its own events are late, so only the check before use can help.
   world.isSlow = true;
   tab.session.signOut();
-  gate.resolve(json({ access_token: world.token(), token_type: 'Bearer' }));
+  gate.resolve(json({ access_token: world.token() }));
   await settle();
   assert.equal(why(racing), 'signed-out');
   world.deliver();
@@ -177,13 +178,13 @@ test('a sign-out while the code is being traded wins', async () => {
 test('a sign-out while the sign-in is still leaving wins', async () => {
   const world = new World();
   const tab = await signedInTab(world);
-  const gate = later<Response>();
-  world.routes.set(DISCOVERY, () => gate.promise);
+  const gate = later<void>();
+  world.leaving = gate.promise;
   const racing = await new Tab(world).open(AT);
   assert.equal(racing.view.is, 'signing-in');
   world.isSlow = true;
   tab.session.signOut();
-  gate.resolve(json(world.discovery));
+  gate.resolve();
   await settle();
   assert.equal(racing.wentTo, null);
   assert.equal(racing.own.size, 0);
@@ -237,14 +238,11 @@ test('two tabs signing out at once are both signed out', async () => {
   assert.equal(why(await new Tab(world).open(AT)), 'signed-out');
 });
 
-test('asking to sign in again stops the trip to sign out', async () => {
+test('asking to sign in again wins from the trip to sign out', async () => {
   const world = new World();
   const tab = await signedInTab(world);
-  const gate = later<Response>();
-  world.routes.set(DISCOVERY, () => gate.promise);
   tab.session.signOut();
   tab.session.signIn();
-  gate.resolve(json(world.discovery));
   await settle();
   assert.ok(tab.wentTo?.startsWith(`${ISSUER}authorize`));
 });
@@ -271,7 +269,6 @@ test('a token waiting to be checked again is gone too', async () => {
 test('a pasted token does not count as signing in afresh', async () => {
   const world = new World();
   world.details = { ...(world.details as object), tokenByHand: true };
-  world.discovery = { ...world.discovery, end_session_endpoint: undefined };
   world.routes.set(`${ORIGIN}/admin/description.json`, () => json({}));
   const tab = await new Tab(world).open(AT);
   tab.session.usePastedToken('abc');

@@ -11,6 +11,9 @@ export interface Fixtures {
   service: FakeService;
 }
 
+// Points the tests at another build than `dist/page`.
+const pageDir = process.env['ADMIN_PAGE_DIR'];
+
 export const test = base.extend<Fixtures>({
   serviceOptions: [{}, { option: true }],
   issuer: async ({}, provide) => {
@@ -19,7 +22,7 @@ export const test = base.extend<Fixtures>({
     await issuer.close();
   },
   service: async ({ issuer, serviceOptions }, provide) => {
-    const service = await startFakeService({ ...serviceOptions, issuer });
+    const service = await startFakeService({ ...(pageDir ? { pageDir } : {}), ...serviceOptions, issuer });
     await provide(service);
     await service.close();
   },

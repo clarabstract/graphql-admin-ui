@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { safeReturnAddress } from '../../../src/session/address.ts';
+import { originToSignInAt } from '../../../src/session/sign-in-details.ts';
 import {
   ISSUER,
   ORIGIN,
@@ -8,7 +9,6 @@ import {
   Tab,
   World,
   json,
-  later,
   settle,
   signedInTab,
 } from './fake-browser.ts';
@@ -21,19 +21,7 @@ test('opening an address goes to the issuer without asking', async () => {
   const tab = await new Tab(world).open(AT);
   const url = new URL(tab.wentTo ?? '');
   assert.equal(url.origin + url.pathname, `${ISSUER}authorize`);
-  const { state, code_challenge, ...rest } = Object.fromEntries(
-    url.searchParams,
-  );
-  assert.match(state ?? '', /^[\w-]{43}$/);
-  assert.match(code_challenge ?? '', /^[\w-]{43}$/);
-  assert.deepEqual(rest, {
-    response_type: 'code',
-    client_id: 'admin-page',
-    redirect_uri: `${ORIGIN}/admin/`,
-    audience: 'https://api.example',
-    scope: 'svc:read svc:write',
-    code_challenge_method: 'S256',
-  });
+  assert.equal(url.searchParams.get('prompt'), null);
   assert.ok(!decodeURIComponent(url.href).includes(TENANT));
   assert.ok(!decodeURIComponent(url.href).includes('items'));
 });
@@ -56,7 +44,6 @@ test('the token is in no storage, view, address or serialised session', async ()
     world.stored() +
     JSON.stringify([tab.view, tab.session, tab.addresses, tab.wentTo]);
   assert.ok(!seen.includes(token));
-  assert.ok(!seen.includes('never-asked-for'));
 });
 
 test('the token is given for this origin only, and only to its own sign-in', async () => {
@@ -94,7 +81,7 @@ test('an answer nobody asked for is dropped and never described', async () => {
     const world = new World();
     const tab = await new Tab(world).open(injected);
     assert.deepEqual(tab.addresses.slice(1), ['/admin/']);
-    assert.ok(!world.requests.some(({ url }) => url.endsWith('/token')));
+    assert.ok(!world.requests.some(({ url }) => url.endsWith('/oauth/token')));
     assert.ok(!tab.views.includes('sign-in'));
     assert.ok(tab.wentTo?.startsWith(`${ISSUER}authorize`));
     assert.ok(!world.stored().includes('evil'));
@@ -110,7 +97,7 @@ test('an injected code with another state uses the pending sign-in up', async ()
   assert.notDeepEqual(tab.own, own);
   // The real answer now comes too late.
   await tab.open(mine);
-  assert.ok(!world.requests.some(({ url }) => url.endsWith('/token')));
+  assert.ok(!world.requests.some(({ url }) => url.endsWith('/oauth/token')));
 });
 
 test('a state given twice is not the state', async () => {
@@ -118,7 +105,7 @@ test('a state given twice is not the state', async () => {
   const tab = await new Tab(world).open(AT);
   const back = world.authorize(tab.wentTo ?? '');
   await tab.open(`${back}&state=evil`);
-  assert.ok(!world.requests.some(({ url }) => url.endsWith('/token')));
+  assert.ok(!world.requests.some(({ url }) => url.endsWith('/oauth/token')));
 });
 
 test('an answer that names another issuer fails', async () => {
@@ -127,7 +114,7 @@ test('an answer that names another issuer fails', async () => {
   const back = world.authorize(tab.wentTo ?? '');
   await tab.open(`${back}&iss=https%3A%2F%2Fevil.example%2F`);
   assert.equal(tab.view.is === 'sign-in' && tab.view.why, 'failed');
-  assert.ok(!world.requests.some(({ url }) => url.endsWith('/token')));
+  assert.ok(!world.requests.some(({ url }) => url.endsWith('/oauth/token')));
 });
 
 test('an answer is used once: a reload of it signs nobody in', async () => {
@@ -185,51 +172,34 @@ test('a tampered return address in storage is not followed', async () => {
   assert.equal(tab.address, '/admin/');
 });
 
-test('a discovery document that is not as required ends in failed', async () => {
-  const world = new World();
-  const good = world.discovery;
-  for (const wrong of [
-    { issuer: 'https://issuer.example' },
-    { authorization_endpoint: 'https://evil.example/authorize' },
-    { token_endpoint: 'https://evil.example/token' },
-    { token_endpoint: 'http://issuer.example/token' },
-    { token_endpoint: '/token' },
-    { authorization_endpoint: undefined },
-    { authorization_endpoint: 'javascript:alert(1)' },
-  ]) {
-    world.discovery = { ...good, ...wrong };
-    const tab = await new Tab(world).open(AT);
-    assert.equal(tab.wentTo, null, JSON.stringify(wrong));
-    assert.equal(tab.view.is === 'sign-in' && tab.view.why, 'failed');
-    tab.leave();
+test('an issuer the page can sign in at is one origin, written with its /', () => {
+  for (const [issuer, origin] of [
+    ['https://tenant.eu.auth0.com/', 'https://tenant.eu.auth0.com'],
+    ['http://127.0.0.1:9411/', 'http://127.0.0.1:9411'],
+    ['http://localhost:9411/', 'http://localhost:9411'],
+    ['http://issuer.example/', null],
+    ['https://issuer.example', null],
+    ['https://issuer.example/realm/', null],
+    ['https://ISSUER.example/', null],
+    ['https://user@issuer.example/', null],
+    ['https://issuer.example/?x', null],
+    ['javascript:alert(1)//', null],
+    ['', null],
+  ] as const) {
+    assert.equal(originToSignInAt(issuer), origin, issuer);
   }
 });
 
-test('a token endpoint that moved while away gets no code', async () => {
+test('an issuer that is not as required ends in failed', async () => {
   const world = new World();
-  const tab = await new Tab(world).open(AT);
-  world.discovery = {
-    ...world.discovery,
-    token_endpoint: 'https://evil.example/token',
+  const { app } = world.details as { app: object };
+  world.details = {
+    app: { ...app, issuer: 'https://issuer.example/realm/' },
+    tokenByHand: false,
   };
-  await tab.throughIssuer();
-  assert.equal(tab.view.is === 'sign-in' && tab.view.why, 'failed');
-  assert.ok(!world.requests.some(({ url }) => url.includes('evil')));
-});
-
-test('discovery that is not JSON, redirects nowhere and never hangs', async () => {
-  const world = new World();
-  const address = `${ISSUER}.well-known/openid-configuration`;
-  world.routes.set(address, () => new Response('<html>'));
   const tab = await new Tab(world).open(AT);
+  assert.equal(tab.wentTo, null);
   assert.equal(tab.view.is === 'sign-in' && tab.view.why, 'failed');
-  world.routes.set(address, () => new Promise(() => {}));
-  tab.session.signIn();
-  await settle();
-  assert.equal(tab.view.is, 'signing-in');
-  await world.pass(30_000);
-  assert.equal(tab.view.is, 'sign-in');
-  assert.ok(world.requests.every(({ init }) => init.redirect === 'error'));
 });
 
 test('after a failed sign-in it waits to be asked, through reloads', async () => {
@@ -361,13 +331,12 @@ test('a code is not lost when the details fail on the way back', async () => {
 test('an issuer answer without a usable bearer token fails', async () => {
   const world = new World();
   for (const answer of [
-    { access_token: 'a b', token_type: 'Bearer' },
-    { access_token: 'a\nb', token_type: 'Bearer' },
-    { access_token: 'abc', token_type: 'DPoP' },
-    { access_token: 7, token_type: 'Bearer' },
+    { access_token: 'a b' },
+    { access_token: 'a\nb' },
+    { access_token: 7 },
     {},
   ]) {
-    world.routes.set(`${ISSUER}token`, () => json(answer));
+    world.routes.set(`${ISSUER}oauth/token`, () => json(answer));
     const tab = await new Tab(world).open(AT);
     await tab.throughIssuer();
     assert.equal(tab.view.is === 'sign-in' && tab.view.why, 'failed');
@@ -495,13 +464,98 @@ test('a sign-in asked for twice makes one trip', async () => {
   const tab = await signedInTab(world);
   tab.session.signOut();
   await settle();
-  const gate = later<Response>();
-  world.routes.set(
-    `${ISSUER}.well-known/openid-configuration`,
-    () => gate.promise,
-  );
-  const before = world.requests.length;
+  tab.wentTo = null;
+  const before = tab.views.length;
   tab.session.signIn();
   tab.session.signIn();
-  assert.equal(world.requests.length, before + 1);
+  assert.deepEqual(tab.views.slice(before), ['signing-in']);
+  await settle();
+  assert.ok(tab.wentTo);
+});
+
+const promptOf = (tab: Tab): string | null =>
+  new URL(tab.wentTo ?? '').searchParams.get('prompt');
+
+/** Signs in, and the service refuses the token at once. */
+async function refusedTab(world: World): Promise<Tab> {
+  const tab = await new Tab(world).open(AT);
+  await tab.throughIssuer();
+  const { session, sessionId } = tab;
+  session.serviceRefusedToken({ sessionId, message: 'No.', handOver: null });
+  await settle();
+  return tab;
+}
+
+test('after a refusal they are asked afresh, until a token is accepted', async () => {
+  const world = new World();
+  const tab = await refusedTab(world);
+  await tab.open(AT);
+  assert.equal(tab.wentTo, null);
+  tab.session.signIn();
+  await settle();
+  assert.equal(promptOf(tab), 'login');
+  // They go back instead. The page then signs in by itself, which never
+  // asks for it, and the refusal that follows still counts.
+  await tab.open(AT);
+  assert.equal(promptOf(tab), null);
+  await tab.throughIssuer();
+  tab.session.serviceRefusedToken({
+    sessionId: tab.sessionId,
+    message: 'No.',
+    handOver: null,
+  });
+  tab.session.signIn();
+  await settle();
+  assert.equal(promptOf(tab), 'login');
+  await tab.throughIssuer();
+  const { session, sessionId } = tab;
+  session.serviceAccepted({ sessionId, tenantId: TENANT });
+  assert.equal(tab.own.size, 0);
+  await tab.open(AT);
+  assert.equal(promptOf(tab), null);
+});
+
+test('after a failed sign-in they are asked afresh, in this tab only', async () => {
+  const world = new World();
+  const tab = await new Tab(world).open(AT);
+  const state = new URL(tab.wentTo ?? '').searchParams.get('state') ?? '';
+  await tab.open(`/admin/?${new URLSearchParams({ error: 'access_denied', state })}`);
+  tab.session.signIn();
+  await settle();
+  assert.equal(promptOf(tab), 'login');
+  assert.equal(promptOf(await new Tab(world).open(AT)), null);
+});
+
+test('an error nobody asked for does not make the next one afresh', async () => {
+  const world = new World();
+  const tab = await new Tab(world).open('/admin/?error=access_denied&state=x');
+  assert.equal(promptOf(tab), null);
+});
+
+test('a refusal that made it afresh does not settle a sign-out', async () => {
+  const world = new World();
+  const tab = await signedInTab(world);
+  const refused = await refusedTab(world);
+  refused.session.signIn();
+  await settle();
+  const back = world.authorize(refused.wentTo ?? '');
+  refused.leave();
+  tab.session.signOut();
+  await refused.open(back);
+  assert.equal(refused.view.is === 'sign-in' && refused.view.why, 'signed-out');
+  refused.session.signIn();
+  await settle();
+  assert.equal(promptOf(refused), 'login');
+});
+
+test('a pasted token that is refused asks for nothing afresh', async () => {
+  const world = new World();
+  world.details = { ...(world.details as object), tokenByHand: true };
+  world.routes.set(`${ORIGIN}/admin/description.json`, () => json({}, 401));
+  const tab = await new Tab(world).open(AT);
+  tab.session.usePastedToken('abc');
+  await settle();
+  tab.session.signIn();
+  await settle();
+  assert.equal(promptOf(tab), null);
 });

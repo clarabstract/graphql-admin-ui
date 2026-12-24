@@ -2,7 +2,7 @@
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import type { FakeIssuer } from '../fake/issuer.ts';
 import { expect, test as base } from '../fake/playwright.ts';
-import { startFakeService, type FakeService } from '../fake/service.ts';
+import type { FakeService } from '../fake/service.ts';
 import { TENANTS, type UserName } from '../fake/users.ts';
 
 /** All that left the browser, and all it wrote to the console, in every tab. */
@@ -12,13 +12,6 @@ export interface Heard {
 }
 
 export const test = base.extend<{ heard: Heard }>({
-  // `ADMIN_PAGE_DIR` points the tests at another build than `dist/page`.
-  service: async ({ issuer, serviceOptions }, provide) => {
-    const pageDir = process.env['ADMIN_PAGE_DIR'];
-    const service = await startFakeService({ ...(pageDir ? { pageDir } : {}), ...serviceOptions, issuer });
-    await provide(service);
-    await service.close();
-  },
   heard: [
     async ({ context }, provide) => {
       const heard: Heard = { requests: [], console: [] };

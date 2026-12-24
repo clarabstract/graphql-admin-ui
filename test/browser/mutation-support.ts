@@ -9,11 +9,8 @@ export { expect, signInAs } from '../fake/playwright.ts';
 export { IDS } from '../fake/domain/store.ts';
 export { TENANTS } from '../fake/users.ts';
 
-const pageDir = process.env['ADMIN_PAGE_DIR'];
-
 /** Fails on anything in the console, and on what the page's policy stops. */
 export const test = base.extend<{ quiet: void }>({
-  serviceOptions: pageDir ? { pageDir } : {},
   quiet: [
     async ({ context }, use) => {
       const heard: string[] = [];

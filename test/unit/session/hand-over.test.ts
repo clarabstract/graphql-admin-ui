@@ -73,8 +73,8 @@ test('it is dropped for another person, issuer or tenant', async () => {
   ] as const) {
     const world = new World();
     const tab = await refusedTab(world);
-    world.routes.set(`${ISSUER}token`, () =>
-      json({ access_token: token, token_type: 'Bearer' }),
+    world.routes.set(`${ISSUER}oauth/token`, () =>
+      json({ access_token: token }),
     );
     await tab.throughIssuer();
     assert.equal(accept(tab, tenantId), null, token);
@@ -84,8 +84,8 @@ test('it is dropped for another person, issuer or tenant', async () => {
 
 test('nothing is kept when the first token cannot be read', async () => {
   const world = new World();
-  world.routes.set(`${ISSUER}token`, () =>
-    json({ access_token: 'opaque', token_type: 'Bearer' }),
+  world.routes.set(`${ISSUER}oauth/token`, () =>
+    json({ access_token: 'opaque' }),
   );
   await refusedTab(world);
   assert.deepEqual(keptKeys(world), []);
@@ -99,7 +99,7 @@ test('only that tab can read it', async () => {
   assert.equal(accept(other), null);
   assert.ok(entry && world.shared.has(entry[0]), 'another tab leaves it');
   // The key is in the tab at the issuer and nowhere in shared storage.
-  const trip = JSON.parse([...tab.own.values()][0] ?? '') as {
+  const trip = JSON.parse(tab.own.get('graphql-admin-ui:trip') ?? '') as {
     handOver: { key: string };
   };
   assert.ok(!JSON.stringify([...world.shared]).includes(trip.handOver.key));
@@ -311,8 +311,8 @@ test('one of a tab at the issuer is known until its form is back', async () => {
 test('it is known also when nobody can be tied to it', async () => {
   const world = new World();
   const other = await signedInTab(world);
-  world.routes.set(`${ISSUER}token`, () =>
-    json({ access_token: 'opaque', token_type: 'Bearer' }),
+  world.routes.set(`${ISSUER}oauth/token`, () =>
+    json({ access_token: 'opaque' }),
   );
   const tab = await refusedTab(world, { ...typed, outcomeUnknown: true });
   tab.leave();

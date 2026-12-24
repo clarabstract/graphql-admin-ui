@@ -80,6 +80,8 @@ test.describe('everywhere.signs-in-by-itself', () => {
     await expect(refused(page)).toBeVisible();
     expect(tripsToSignIn(issuer)).toHaveLength(1);
     await signInButton(page).click();
+    // The issuer is asked to have them sign in afresh.
+    await atIssuer(page).click();
     await expect(heading(page, 'shelves')).toBeVisible();
   });
 
@@ -205,6 +207,8 @@ test.describe('screens.sign-in.states', () => {
       expect(await readable(page)).not.toContain('invalid_grant');
       issuer.knobs.token = 'ok';
       await signInButton(page).click();
+      // The issuer is asked to have them sign in afresh.
+      await atIssuer(page).click();
       await expect(heading(page, 'shelves')).toBeVisible();
     });
   }

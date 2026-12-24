@@ -1,5 +1,7 @@
-import { createHash, webcrypto } from 'node:crypto';
+import { createHash, randomBytes, webcrypto } from 'node:crypto';
 import type { Browser, KeyStore } from '../../../src/session/browser.ts';
+import type { ConnectIssuer } from '../../../src/session/issuer.ts';
+import { originToSignInAt } from '../../../src/session/sign-in-details.ts';
 import { createSession, type Session } from '../../../src/session/session.ts';
 
 export const ORIGIN = 'https://service.example';
@@ -44,20 +46,13 @@ export class World {
     },
     tokenByHand: false,
   };
-  discovery: Record<string, unknown> = {
-    issuer: ISSUER,
-    authorization_endpoint: `${ISSUER}authorize`,
-    token_endpoint: `${ISSUER}token`,
-    end_session_endpoint: `${ISSUER}logout`,
-  };
+  /** The issuer's library waits for this before the tab leaves. */
+  leaving: Promise<void> = Promise.resolve();
   readonly challenges = new Map<string, string>();
 
   constructor() {
     this.routes.set(`${ORIGIN}/admin/sign-in.json`, () => json(this.details));
-    this.routes.set(`${ISSUER}.well-known/openid-configuration`, () =>
-      json(this.discovery),
-    );
-    this.routes.set(`${ISSUER}token`, (init) => {
+    this.routes.set(`${ISSUER}oauth/token`, (init) => {
       const form = new URLSearchParams(String(init.body));
       const code = form.get('code') ?? '';
       const challenge = createHash('sha256')
@@ -67,8 +62,6 @@ export class World {
       this.challenges.delete(code);
       return json({
         access_token: this.token(),
-        token_type: 'Bearer',
-        refresh_token: 'never-asked-for',
       });
     });
   }
@@ -89,8 +82,8 @@ export class World {
   }
 
   signOutAtIssuer(url: string): string {
-    const query = new URL(url).searchParams;
-    return `/admin/?state=${query.get('state')}`;
+    const back = new URL(new URL(url).searchParams.get('returnTo') ?? '');
+    return back.pathname + back.search;
   }
 
   /** All that is in the browser's storage, as one text. */
@@ -173,7 +166,7 @@ export class Tab {
     this.wentTo = null;
     this.isOpen = true;
     this.views = [];
-    this.#session = createSession(this.#browser());
+    this.#session = createSession(this.#browser(), this.#connect());
     this.views.push(this.view.is);
     this.#session.subscribe(() => this.views.push(this.view.is));
     await settle();
@@ -208,6 +201,55 @@ export class Tab {
 
   showAgain(): void {
     for (const hear of this.#hear.shown) hear();
+  }
+
+  /** Stands in for Auth0's library, down to where it keeps its trip. */
+  #connect(): ConnectIssuer {
+    const { world, own } = this;
+    const { fetch, location } = this.#browser();
+    const random = (): string => randomBytes(32).toString('base64url');
+    return ({ issuer, clientId }) => {
+      if (originToSignInAt(issuer) === null) throw new Error('Not there.');
+      const key = `a0.spajs.txs.${clientId}`;
+      return {
+        async startSignIn({ afresh }, leave) {
+          await world.leaving;
+          const [state, verifier] = [random(), random()];
+          own.set(key, JSON.stringify({ state, verifier }));
+          const query = new URLSearchParams({
+            redirect_uri: `${ORIGIN}/admin/`,
+            state,
+            code_challenge: createHash('sha256')
+              .update(verifier)
+              .digest('base64url'),
+            ...(afresh ? { prompt: 'login' } : {}),
+          });
+          leave(`${issuer}authorize?${query}`, state);
+        },
+        async finishSignIn({ code, state }) {
+          const trip = JSON.parse(own.get(key) ?? '{}') as Record<string, string>;
+          own.delete(key);
+          if (trip['state'] !== state) throw new Error('Invalid state');
+          const { signal } = new AbortController();
+          const response = await fetch(`${issuer}oauth/token`, {
+            signal,
+            body: new URLSearchParams({
+              code,
+              code_verifier: trip['verifier'] ?? '',
+            }).toString(),
+          });
+          if (!response.ok) throw new Error('No token.');
+          const answer = (await response.json()) as { access_token: string };
+          return answer.access_token;
+        },
+        async leaveToSignOut(state) {
+          await world.leaving;
+          const returnTo = `${ORIGIN}/admin/?state=${state}`;
+          const query = new URLSearchParams({ returnTo });
+          location.replace(`${issuer}v2/logout?${query}`);
+        },
+      };
+    };
   }
 
   #browser(): Browser {

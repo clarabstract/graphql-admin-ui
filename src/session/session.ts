@@ -21,15 +21,9 @@ import {
   type HandOverFor,
   type SealedHandOver,
 } from './hand-over.ts';
-import {
-  discover,
-  fetchSignInDetails,
-  fetchToken,
-  signInUrl,
-  signOutUrl,
-  type SignInApp,
-} from './issuer.ts';
+import type { ConnectIssuer } from './issuer.ts';
 import { BROUGHT_BACK_FOR_MS, KEPT } from './kept.ts';
+import { fetchSignInDetails, type SignInApp } from './sign-in-details.ts';
 import { createSignOutMark } from './sign-out-mark.ts';
 import { isBearerToken, readPerson, type Person } from './token.ts';
 import { createUnsettled } from './unsettled.ts';
@@ -119,9 +113,12 @@ interface Trip {
   readonly signOutId: string;
   readonly issuer: string;
   readonly clientId: string;
-  readonly verifier: string;
   readonly returnTo: string;
-  readonly afresh: boolean;
+  /**
+   * It asks the issuer to sign them in afresh because of the sign-out
+   * `signOutId`, so that one is done there once this is.
+   */
+  readonly settlesSignOut: boolean;
   readonly handOver: { readonly id: string; readonly key: string } | null;
 }
 
@@ -156,7 +153,10 @@ type WhyHere = 'failed' | 'token-refused' | 'signed-out' | 'issuer-signed-out';
 const REFUSED_AT_ONCE_MS = 60_000;
 
 /** Call it before anything renders: it first cleans the address. */
-export function createSession(browser: Browser): Session {
+export function createSession(
+  browser: Browser,
+  connect: ConnectIssuer,
+): Session {
   const answer = takeIssuerAnswer(browser);
 
   const mark = createSignOutMark(browser);
@@ -192,17 +192,16 @@ export function createSession(browser: Browser): Session {
   function comeBack(): Returned | null {
     const trip = readTrip(browser.tabStore.get(KEPT.trip));
     browser.tabStore.remove(KEPT.trip);
+    const isAsked =
+      answer !== null &&
+      trip !== null &&
+      answer.state === trip.state &&
+      trip.signOutId === knownSignOut;
+    if (!isAsked || trip.purpose === 'sign-out') dropTrip();
     handOvers.sweep();
     const entry = trip?.handOver ? handOvers.take(trip.handOver.id) : null;
     if (mark.isSignedOut()) browser.sharedStore.remove(KEPT.listView);
-    if (
-      !answer ||
-      !trip ||
-      answer.state !== trip.state ||
-      trip.signOutId !== knownSignOut
-    ) {
-      return null;
-    }
+    if (!isAsked) return null;
     if (trip.purpose === 'sign-out') {
       if (!answer.isError && answer.code === null) {
         mark.issuerDoneAfter(trip.signOutId);
@@ -287,7 +286,7 @@ export function createSession(browser: Browser): Session {
     ) {
       return false;
     }
-    void leaveToSignIn(details.app);
+    void leaveToSignIn(details.app, { isAskedFor: false });
     return true;
   }
 
@@ -302,47 +301,55 @@ export function createSession(browser: Browser): Session {
     return noticeSignOut() || signal.aborted;
   }
 
-  async function leaveToSignIn(app: SignInApp): Promise<void> {
+  async function leaveToSignIn(
+    app: SignInApp,
+    { isAskedFor }: { readonly isAskedFor: boolean },
+  ): Promise<void> {
     const signal = startWork();
     const signOutId = knownSignOut;
-    const afresh = mark.issuerMayKnowThem();
+    const settlesSignOut = isAskedFor && mark.issuerMayKnowThem();
+    const afresh =
+      settlesSignOut ||
+      (isAskedFor && browser.tabStore.get(KEPT.askAfresh) !== null);
     show({ is: 'signing-in' });
     try {
-      const endpoints = await discover(browser, app.issuer, signal);
-      const state = randomText(browser);
-      const verifier = randomText(browser);
-      const trip = { state, verifier, afresh };
-      const url = await signInUrl(browser, app, endpoints, trip);
+      const issuer = connect(app);
       if (held && !isStillFor(held)) dropHeld();
       const id = handOvers.newId();
       const sealed = held?.content
         ? await sealHandOver(browser, id, held.content)
         : null;
-      if (isOver(signal)) return;
-      // From here to the end nothing else can run in this tab.
-      const isKept =
-        held !== null &&
-        (sealed !== null || held.unsettled) &&
-        handOvers.keep(id, {
-          expires: held.expires,
+      await issuer.startSignIn({ afresh }, (url, state) => {
+        if (isOver(signal)) {
+          dropTrip();
+          return;
+        }
+        // From here to the end nothing else can run in this tab.
+        const isKept =
+          held !== null &&
+          (sealed !== null || held.unsettled) &&
+          handOvers.keep(id, {
+            expires: held.expires,
+            signOutId,
+            unsettled: held.unsettled,
+            sealed: sealed?.sealed ?? null,
+          });
+        const isTripKept = keepTrip({
+          purpose: 'sign-in',
+          state,
+          settlesSignOut,
           signOutId,
-          unsettled: held.unsettled,
-          sealed: sealed?.sealed ?? null,
+          issuer: app.issuer,
+          clientId: app.clientId,
+          returnTo: addressNow(),
+          handOver: isKept ? { id, key: sealed?.key ?? '' } : null,
         });
-      const isTripKept = keepTrip({
-        purpose: 'sign-in',
-        ...trip,
-        signOutId,
-        issuer: app.issuer,
-        clientId: app.clientId,
-        returnTo: addressNow(),
-        handOver: isKept ? { id, key: sealed?.key ?? '' } : null,
+        if (!isTripKept) {
+          handOvers.take(id);
+          throw new Error('The browser keeps nothing for this tab.');
+        }
+        browser.location.replace(url);
       });
-      if (!isTripKept) {
-        handOvers.take(id);
-        throw new Error('The browser keeps nothing for this tab.');
-      }
-      browser.location.replace(url);
     } catch {
       if (!isOver(signal)) failSignIn();
     }
@@ -357,28 +364,22 @@ export function createSession(browser: Browser): Session {
       const content = sealed ? await openHandOver(browser, sealed) : null;
       if (isOver(signal)) return;
       if (held) held.content = content;
-      const { code, isError, issuer } = back.answer;
+      const { code, state, isError, issuer } = back.answer;
       if (
         isError ||
-        !code ||
+        code === null ||
+        state === null ||
         (issuer !== null && issuer !== app.issuer) ||
         trip.issuer !== app.issuer ||
         trip.clientId !== app.clientId
       ) {
         throw new Error('The issuer gave no code.');
       }
-      const endpoints = await discover(browser, app.issuer, signal);
-      const token = await fetchToken(
-        browser,
-        app,
-        endpoints,
-        code,
-        trip.verifier,
-        signal,
-      );
+      const token = await connect(app).finishSignIn({ code, state });
+      if (!isBearerToken(token)) throw new Error('That is no bearer token.');
       if (isOver(signal)) return;
       mark.signedInAfter(trip.signOutId);
-      if (trip.afresh) mark.issuerDoneAfter(trip.signOutId);
+      if (trip.settlesSignOut) mark.issuerDoneAfter(trip.signOutId);
       startSignedIn(token, {
         now: browser.clock.now(),
         ticks: browser.clock.ticks(),
@@ -389,6 +390,8 @@ export function createSession(browser: Browser): Session {
   }
 
   function failSignIn(): void {
+    dropTrip();
+    browser.tabStore.set(KEPT.askAfresh, 'yes');
     noteWhyHere('failed');
     showSignIn({ why: 'failed' });
   }
@@ -456,7 +459,7 @@ export function createSession(browser: Browser): Session {
     pastedToken = null;
     returned = null;
     dropHeld();
-    browser.tabStore.remove(KEPT.trip);
+    dropTrip();
     browser.tabStore.remove(KEPT.whyHere);
     endSignedIn();
   }
@@ -476,10 +479,9 @@ export function createSession(browser: Browser): Session {
   }
 
   async function leaveToSignOut(app: SignInApp): Promise<void> {
-    const signal = startWork();
+    startWork();
     try {
-      const { endSession } = await discover(browser, app.issuer, signal);
-      if (endSession === null || isOver(signal)) return;
+      const issuer = connect(app);
       const state = randomText(browser);
       const isTripKept = keepTrip({
         purpose: 'sign-out',
@@ -487,14 +489,11 @@ export function createSession(browser: Browser): Session {
         signOutId: knownSignOut,
         issuer: app.issuer,
         clientId: app.clientId,
-        verifier: '',
         returnTo: '',
-        afresh: false,
+        settlesSignOut: false,
         handOver: null,
       });
-      if (isTripKept) {
-        browser.location.replace(signOutUrl(browser, app, endSession, state));
-      }
+      if (isTripKept) await issuer.leaveToSignOut(state);
     } catch {
       // The screen already says that the issuer may still know them.
     }
@@ -502,6 +501,14 @@ export function createSession(browser: Browser): Session {
 
   function keepTrip(trip: Trip): boolean {
     return browser.tabStore.set(KEPT.trip, JSON.stringify(trip));
+  }
+
+  /** Also what Auth0's library keeps of it. */
+  function dropTrip(): void {
+    browser.tabStore.remove(KEPT.trip);
+    for (const key of browser.tabStore.keys()) {
+      if (key.startsWith(KEPT.libraryTripPrefix)) browser.tabStore.remove(key);
+    }
   }
 
   function noteWhyHere(why: WhyHere): void {
@@ -574,7 +581,7 @@ export function createSession(browser: Browser): Session {
       if (!details?.app || view.is !== 'sign-in') return;
       pastedToken = null;
       browser.tabStore.remove(KEPT.whyHere);
-      void leaveToSignIn(details.app);
+      void leaveToSignIn(details.app, { isAskedFor: true });
     },
 
     usePastedToken(text) {
@@ -618,6 +625,7 @@ export function createSession(browser: Browser): Session {
     serviceAccepted({ sessionId, tenantId }) {
       const now = current(sessionId);
       if (!now) return;
+      if (now.fromIssuer) browser.tabStore.remove(KEPT.askAfresh);
       const person = readPerson(now.token);
       now.accepted = { person, tenantId };
       const content = held?.content;
@@ -654,7 +662,10 @@ export function createSession(browser: Browser): Session {
       }
       endSignedIn();
       if (fromIssuer ? isJustIssued(fromIssuer) : !accepted) {
-        if (fromIssuer) noteWhyHere('token-refused');
+        if (fromIssuer) {
+          browser.tabStore.set(KEPT.askAfresh, 'yes');
+          noteWhyHere('token-refused');
+        }
         showSignIn({ why: 'token-refused', message });
       } else if (!signInByItself()) {
         showSignIn({ why: 'ended' });
@@ -701,7 +712,7 @@ function readTrip(text: string | null): Trip | null {
   const trip = readObject(text);
   const isWhole =
     trip !== null &&
-    ['state', 'signOutId', 'issuer', 'clientId', 'verifier'].every(
+    ['state', 'signOutId', 'issuer', 'clientId'].every(
       (name) => typeof trip[name] === 'string',
     );
   return isWhole ? (trip as unknown as Trip) : null;

@@ -154,9 +154,10 @@ test('everywhere.comes-back-from-sign-in: it is gone too when they come back wit
   await page.goto(at('queries/shelves'));
   await expect(atIssuer(page)).toBeVisible();
   const state = lastState(issuer);
-  await page.route((url) => url.origin === issuer.origin, (route) => route.abort());
+  await page.route((url) => url.origin === issuer.origin, (route) => route.fulfill({ status: 204 }));
   await page.goto('/admin/');
-  await expect(failed(page)).toBeVisible();
+  // On the way there again, and staying: a 204 leaves the tab where it is.
+  await expect(page.getByText('Signing you in…')).toBeVisible();
   expect(await storageOf(page)).not.toContain(state);
   expect(service.requests.filter(({ path }) => path === '/graphql')).toEqual([]);
 });

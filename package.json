@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@apollo/client": "4.3.12",
+    "@auth0/auth0-spa-js": "2.32.0",
     "@cfworker/json-schema": "4.1.9",
     "graphql": "17.1.0",
     "react": "19.3.1",

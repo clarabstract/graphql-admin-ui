@@ -5,6 +5,8 @@
  * | Key | Storage | Holds | Until |
  * | --- | --- | --- | --- |
  * | `trip` | session | `Trip`: what finishes a trip to the issuer | the page next opens in the tab, or a sign-out is heard |
+ * | `a0.spajs.txs.<client ID>` | session | what Auth0's library finishes a sign-in with: the code verifier, the nonce and `state` | as `trip` |
+ * | `ask-afresh` | session | that the last sign-in here failed or its token was refused at once | the service accepts a token from the issuer |
  * | `why-here` | session | a reason code and a sign-out's ID | they ask to sign in, a sign-in works, or a sign-out |
  * | `sign-out` | local | the ID of the last sign-out, random | the next sign-out replaces it |
  * | `signed-in-after` | local | the sign-out ID someone has signed in since | replaced |
@@ -19,6 +21,8 @@
  */
 export const KEPT = {
   trip: 'graphql-admin-ui:trip',
+  libraryTripPrefix: 'a0.spajs.txs.',
+  askAfresh: 'graphql-admin-ui:ask-afresh',
   whyHere: 'graphql-admin-ui:why-here',
   signOut: 'graphql-admin-ui:sign-out',
   signedInAfter: 'graphql-admin-ui:signed-in-after',
