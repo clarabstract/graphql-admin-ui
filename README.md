@@ -78,6 +78,10 @@ another folder. `npm run fake` takes `-- --token-by-hand` and `-- --no-app`.
 - A code that Auth0 refuses to trade fails the sign-in, and so does a computer
   clock that is far off.
 - Editing a text whose line ends are mixed makes them all `\n`.
+- After a refused account, Sign in asks Auth0 to have the person sign in
+  afresh. If they press Back there instead of signing in, the page signs in by
+  itself again with the account Auth0 remembers. The next Sign in after the
+  refusal asks afresh once more.
 - If a list was changed before a sign-in in the middle of a form, its items are
   put back by position, marked to be checked.
 
