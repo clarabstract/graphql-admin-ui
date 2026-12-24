@@ -1,19 +1,15 @@
 import type { AdminOperation } from '../../service/description.ts';
-import { isDestructive } from '../../records/id-only.ts';
 import { StoredText } from '../answer/index.ts';
+import { KindIcon, OperationMarks } from './operation-marks.tsx';
 import { ScreenHeading } from './screen-heading.tsx';
 
 export function OperationHeading({ operation }: { readonly operation: AdminOperation }) {
   return (
     <div className="operation-heading">
       <p className="operation-kind">
+        <KindIcon kind={operation.kind} />
         {operation.kind}
-        {isDestructive(operation) && (
-          <>
-            {' '}
-            <strong className="tag-destroys">Destroys</strong>
-          </>
-        )}
+        <OperationMarks operation={operation} words />
       </p>
       <ScreenHeading>
         <code>{operation.name}</code>

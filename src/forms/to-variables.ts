@@ -82,7 +82,7 @@ const EMPTY = Symbol('empty');
 
 function missing(place: Place): string {
   if (place.omittable) return 'Fill this in, or leave it out.';
-  return place.nullable ? 'Fill this in, or set it to no value.' : 'This is needed.';
+  return place.nullable ? 'Fill this in, or set it to no value.' : 'This is required.';
 }
 
 function singleToWire(

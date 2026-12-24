@@ -193,7 +193,8 @@ test.describe('everywhere.leaves-nothing-behind', () => {
       await page.goto(at(address, address.endsWith('updateBook') ? `&record=${IDS.bookFull}` : ''));
       await expect(page.locator('.field').first()).toBeVisible();
       const add = page.getByRole('button', { name: /^Add/ });
-      for (let i = (await add.count()) - 1; i >= 0; i--) if (await add.nth(i).isEnabled()) await add.nth(i).click();
+      // The one that adds an object goes away with it, and can bring others.
+      for (let i = (await add.count()) - 1; i >= 0; i--) await add.nth(i).click();
       const remembers = await page
         .locator('input:not([type=radio], [type=checkbox], [type=hidden]), textarea')
         .evaluateAll((controls) => controls.filter((one) => one.getAttribute('autocomplete') !== 'off' && !one.closest('form[autocomplete=off]')).map((one) => one.outerHTML));

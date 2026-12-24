@@ -1,7 +1,7 @@
 /** What the mutation screen shows, its states before anything is sent, and coming back to it. */
 import {
   answer, asksBeforeUnload, at, box, button, descriptionReads, expect, field, heading, IDS, NOTHING_CHANGED, onRecord, openCreateBook, openUpdateBook, pauseBetweenPresses,
-  presence, sent, signInAs, TENANTS, test, WORKED,
+  sending, sent, signInAs, TENANTS, test, WORKED,
 } from './mutation-support.ts';
 
 test('ui.screens.mutation.shows.form: the mutation as the schema has it', async ({ page, service }) => {
@@ -14,8 +14,8 @@ test('ui.screens.mutation.shows.form: the mutation as the schema has it', async 
   expect(names).toEqual(['input', ...(type.kind === 'input' ? type.fields.map(({ name }) => name) : [])]);
   await expect(form).not.toContainText('idempotencyKey');
   await expect(field(form, 'note')).toContainText('For the accession log.');
-  await expect(field(form, 'title').locator('> .field-heading')).toContainText('needed');
-  await expect(field(form, 'blurb').locator('> .field-heading')).toContainText('may be left out');
+  await expect(field(form, 'title').locator('> .field-heading')).toContainText('required');
+  await expect(field(form, 'blurb').locator('> .field-heading')).toContainText('optional');
   for (const [name, typeName] of [['pages', 'Int'], ['rating', 'Decimal'], ['format', 'BookFormat'], ['shelfId', 'ID'], ['price', 'PriceInput']] as const) {
     await expect(field(form, name).locator('> .field-heading .field-type')).toContainText(typeName);
   }
@@ -23,15 +23,15 @@ test('ui.screens.mutation.shows.form: the mutation as the schema has it', async 
   for (const text of await form.locator('.field-heading').allTextContents()) expect(text).not.toMatch(/[!$[\]{}]/);
   // Then the fields that come back, nested the same way.
   await expect(answer(page)).toContainText(/book[\s\S]*title[\s\S]*price[\s\S]*amount[\s\S]*currency[\s\S]*errors/);
-  await expect(page.getByRole('main').getByText('Destroys')).toHaveCount(0);
+  await expect(page.getByRole('main').getByText('destructive')).toHaveCount(0);
   // As deep as they go.
-  await presence(form, 'price', 'With a value').check();
+  await sending(form, 'price', 'Add').click();
   await expect(box(field(form, 'price'), 'amount')).toBeVisible();
 });
 
 test('ui.screens.mutation.shows.form: one that destroys says so', async ({ page }) => {
   await signInAs(page, 'librarian', at('mutations/deleteBook'));
-  await expect(page.getByRole('main')).toContainText('Destroys');
+  await expect(page.getByRole('main')).toContainText('destructive');
 });
 
 test('ui.screens.mutation.shows.outcome: a change shows only once the service has answered', async ({ page, service }) => {
@@ -128,7 +128,7 @@ test('ui.screens.mutation.rules.as-it-was-on-return', async ({ page, service }) 
   await answer(page).getByRole('button', { name: /updateBook/ }).click();
   await expect(box(page, 'title')).toHaveValue('A Wizard of Earthsea');
   await box(page, 'title').fill('Half done');
-  await presence(page, 'blurb', 'No value').check();
+  await sending(page, 'blurb', 'No value').click();
   await page.goBack();
   await expect(heading(page, 'book')).toBeVisible();
   // It is still in the page, so closing it loses it.
@@ -137,7 +137,7 @@ test('ui.screens.mutation.rules.as-it-was-on-return', async ({ page, service }) 
   service.data().books[0]!.pages = 999;
   await page.goForward();
   await expect(box(page, 'title')).toHaveValue('Half done');
-  await expect(presence(page, 'blurb', 'No value')).toBeChecked();
+  await expect(field(page, 'blurb')).toHaveClass(/field-is-null/);
   // The record isn't read again for it.
   await expect(box(page, 'pages')).toHaveValue('183');
   await page.waitForTimeout(200);

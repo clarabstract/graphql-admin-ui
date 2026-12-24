@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { namedType, typeInWords } from '../../service/type-ref.ts';
 import { withValue } from '../change-entry.ts';
 import { controlFor, samePath, type ControlKind } from '../control-kind.ts';
@@ -14,7 +14,7 @@ import { IdControl } from './id-control.tsx';
 import { ListControl } from './list-control.tsx';
 import { NumberControl } from './number-control.tsx';
 import { ObjectControl } from './object-control.tsx';
-import { PresenceSwitch } from './presence-switch.tsx';
+import { SendingButtons } from './sending-buttons.tsx';
 import { LongTextControl, TextControl } from './text-control.tsx';
 
 type FieldKind = ControlKind | 'list';
@@ -32,7 +32,7 @@ const CONTROLS: { readonly [kind in FieldKind]: (props: ControlProps) => ReactNo
   list: ListControl,
 };
 
-/** Drawn as a group with a legend, having no one element that a label could be for. */
+/** Named as a group, having no one element that a label could be for. */
 const GROUPS: ReadonlySet<FieldKind> = new Set(['date-time', 'boolean', 'object', 'list']);
 /** Types whose control tells what they are. */
 const EVIDENT_TYPES: ReadonlySet<string> = new Set(['String', 'Boolean', 'Date', 'DateTime']);
@@ -58,8 +58,22 @@ export function PlaceField({ shared, place, label, path, entry, onEntry }: Place
   const problems = shared.problems.filter((problem) => samePath(problem.path, path));
   const notes = shared.notes.filter((note) => samePath(note.path, path));
   const defaultShown = defaultText(context, place);
-  const state = stateText(kind, entry, defaultShown !== null);
+  // The problem under it already says that a blank one has to be filled in.
+  const state = entry.is === 'blank' && problems.length > 0 ? null : stateText(kind, entry, defaultShown !== null);
   const canBeEmptyOnPurpose = entry.is === 'blank' && (kind === 'text' || kind === 'long-text' || kind === 'list');
+
+  // The button that was pressed is gone afterwards, and the focus would be lost with it.
+  const element = useRef<HTMLDivElement>(null);
+  const focusNext = useRef(false);
+  useEffect(() => {
+    if (!focusNext.current) return;
+    focusNext.current = false;
+    element.current?.querySelector<HTMLElement>(':scope > :not(.field-heading, .field-sending) :is(input, select, textarea, button), :scope > textarea, :scope > .field-sending button')?.focus();
+  });
+  const onSending: ChangeEntry = (update) => {
+    focusNext.current = true;
+    onEntry(update);
+  };
 
   const about = {
     description: place.description ? `${id}-description` : null,
@@ -73,11 +87,25 @@ export function PlaceField({ shared, place, label, path, entry, onEntry }: Place
   const beside = (
     <>
       {typeShown !== '' && <span className="field-type">{typeShown}</span>}{' '}
-      <span className="field-need">{place.omittable ? 'may be left out' : 'needed'}</span>
+      <span className="field-need">{place.omittable ? 'optional' : 'required'}</span>
     </>
   );
   const body = (
     <>
+      {about.state && (
+        <span id={about.state} className="field-state">
+          {state}
+        </span>
+      )}
+      <SendingButtons
+        context={context}
+        place={place}
+        label={label}
+        entry={entry}
+        hasToBeAdded={kind === 'object'}
+        onEntry={onSending}
+        disabled={disabled}
+      />
       {about.description && (
         <p id={about.description} className="field-description">
           <bdi>{place.description}</bdi>
@@ -88,7 +116,6 @@ export function PlaceField({ shared, place, label, path, entry, onEntry }: Place
           Default: <bdi>{defaultShown}</bdi>
         </p>
       )}
-      <PresenceSwitch context={context} place={place} label={label} entry={entry} onEntry={onEntry} disabled={disabled} />
       <Control
         shared={shared}
         place={place}
@@ -101,13 +128,8 @@ export function PlaceField({ shared, place, label, path, entry, onEntry }: Place
       />
       {canBeEmptyOnPurpose && (
         <button type="button" className="field-empty" disabled={disabled} onClick={() => onEntry((now) => withValue(context, place, now))}>
-          {kind === 'list' ? 'Send an empty list' : 'Send an empty text'}
+          {kind === 'list' ? 'Use an empty list' : 'Use an empty text'}
         </button>
-      )}
-      {about.state && (
-        <p id={about.state} className="field-state">
-          {state}
-        </p>
       )}
       {about.note && (
         <p id={about.note} className="field-note">
@@ -124,14 +146,17 @@ export function PlaceField({ shared, place, label, path, entry, onEntry }: Place
 
   const classes = `field field-${kind} field-is-${entry.is}${problems.length > 0 ? ' field-invalid' : ''}`;
   return grouped ? (
-    <fieldset className={classes} aria-describedby={describedBy}>
-      <legend className="field-heading">
-        <span className="field-name">{label}</span> {beside}
-      </legend>
+    <div ref={element} className={classes} role="group" aria-labelledby={`${id}-name`} aria-describedby={describedBy}>
+      <div className="field-heading">
+        <span id={`${id}-name`} className="field-name">
+          {label}
+        </span>{' '}
+        {beside}
+      </div>
       {body}
-    </fieldset>
+    </div>
   ) : (
-    <div className={classes}>
+    <div ref={element} className={classes}>
       <div className="field-heading">
         <label className="field-name" htmlFor={id}>
           {label}
@@ -147,9 +172,9 @@ export function PlaceField({ shared, place, label, path, entry, onEntry }: Place
 function stateText(kind: FieldKind, entry: FormEntry, hasDefault: boolean): string | null {
   switch (entry.is) {
     case 'left-out':
-      return hasDefault ? 'Left out: the service uses its default.' : 'Left out: nothing is sent.';
+      return hasDefault ? 'Left out, so the default is used' : 'Left out';
     case 'null':
-      return 'Sent as no value.';
+      return 'Sent as no value';
     case 'blank':
       return 'Not filled in yet.';
     case 'value':

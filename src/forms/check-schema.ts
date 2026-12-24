@@ -98,7 +98,7 @@ function problemsOf(error: OutputUnit, schema: SchemaNode, variables: Variables,
     const value = at(variables, error.instanceLocation);
     return limit
       .filter((name) => member(value, String(name)) === undefined)
-      .map((name) => ({ path: [...path, String(name)], message: 'This is needed.' }));
+      .map((name) => ({ path: [...path, String(name)], message: 'This is required.' }));
   }
   if (error.keyword === 'additionalProperties') {
     const taken = at(schema, error.keywordLocation.replace(/additionalProperties$/, 'properties'));

@@ -37,9 +37,9 @@ export const answer = (page: Page) => page.getByRole('region', { name: /What (co
 export const field = (within: Within, name: string) =>
   within.locator('.field').filter({ has: pageOf(within).locator(`> .field-heading .field-name:text-is("${name}")`) });
 export const box = (within: Within, name: string) => field(within, name).locator('input[type="text"], textarea');
-/** How a value is sent: left out, no value or with one. */
-export const presence = (within: Within, name: string, how: 'Left out' | 'No value' | 'With a value') =>
-  field(within, name).locator('> .presence').getByRole('radio', { name: how, exact: true });
+/** The button that changes whether a value is sent. Typing or picking one gives it. */
+export const sending = (within: Within, name: string, how: 'Leave out' | 'No value' | 'Add') =>
+  field(within, name).locator('> .field-sending').getByRole('button', { name: how === 'No value' ? `Send no value for ${name}` : `${how} ${name}`, exact: true });
 export const state = (within: Within, name: string) => field(within, name).locator('> .field-state');
 export const problem = (within: Within, name: string) => field(within, name).locator('> .field-problem');
 

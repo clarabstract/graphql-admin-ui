@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { AdminDescription } from '../../service/description.ts';
 import { operationAddress, startAddress } from '../addresses.ts';
 import { StoredText } from '../answer/index.ts';
+import { KindIcon, OperationMarks } from '../parts/operation-marks.tsx';
 import { ScreenHeading } from '../parts/screen-heading.tsx';
 
 export function LoadingScreen({ children = 'Loading the service…' }: { readonly children?: ReactNode }) {
@@ -132,17 +133,16 @@ export function StartScreen({ description }: { readonly description: AdminDescri
         return (
           listed.length > 0 && (
             <section key={kind} className="operations" aria-labelledby={`operations-${kind}`}>
-              <h2 id={`operations-${kind}`}>{title}</h2>
+              <h2 id={`operations-${kind}`}>
+                <KindIcon kind={kind} />
+                {title}
+              </h2>
               <ul>
                 {listed.map((operation) => (
                   <li key={operation.name}>
                     <Link to={operationAddress(operation, tenantId)}>{operation.name}</Link>
                     <span>
-                      {operation.effect === 'DESTRUCTIVE' && (
-                        <>
-                          <strong className="tag-destroys">Destroys</strong>{' '}
-                        </>
-                      )}
+                      <OperationMarks operation={operation} words />{' '}
                       {operation.description !== null && <StoredText text={operation.description} />}
                     </span>
                   </li>

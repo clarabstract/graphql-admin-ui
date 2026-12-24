@@ -289,6 +289,9 @@ test('acts on a record by keyboard alone', async ({ page, service }) => {
   await page.keyboard.press('Enter');
   await expect(heading(page, 'Send deleteBook?')).toBeFocused();
   await expect(button(page, 'Confirm')).toBeEnabled();
+  // What the record is called comes first, and opens it.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('main').getByRole('link')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'Cancel')).toBeFocused();
   await page.keyboard.press('Tab');

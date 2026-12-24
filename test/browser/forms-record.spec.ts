@@ -1,7 +1,7 @@
 /** How a form starts from the record it acts on, and how that record is read. */
 import type { Page } from '@playwright/test';
 import {
-  answer, at, box, button, expect, field, heading, IDS, onRecord, pauseBetweenPresses, presence, sent, signInAs, state, stopClock, test, WORKED,
+  answer, at, box, button, expect, field, heading, IDS, onRecord, pauseBetweenPresses, sending, sent, signInAs, state, stopClock, test, WORKED,
 } from './mutation-support.ts';
 
 const send = (page: Page) => button(page, 'Send');
@@ -30,7 +30,7 @@ test('ui.screens.mutation.rules.starts-as-the-record: null shows as no value', a
   await signInAs(page, 'librarian', onRecord('updateBook', IDS.bookEmpty));
   await expect(state(page, 'title')).toHaveText('Sent as an empty text.');
   for (const name of ['pages', 'rating', 'acquiredOn', 'lastSeenAt', 'price']) {
-    await expect(presence(page, name, 'No value')).toBeChecked();
+    await expect(field(page, name)).toHaveClass(/field-is-null/);
   }
   await expect(state(page, 'tags')).toHaveText('Sent as an empty list.');
 });
@@ -41,13 +41,13 @@ test('ui.screens.mutation.rules.starts-as-the-record: the current value comes be
   service.change({ operation: 'renameShelf', addArgument: { name: 'code', type: 'String', description: null, refersTo: null } });
   await signInAs(page, 'librarian', onRecord('renameShelf', IDS.shelfFiction));
   await expect(box(page, 'mark')).toHaveValue('A1');
-  await expect(presence(page, 'code', 'Left out')).toBeChecked();
+  await expect(field(page, 'code')).toHaveClass(/field-is-left-out/);
   // Not known, it is never at its default.
   service.next('shelf', { kind: 'error', code: 'INTERNAL_SERVER_ERROR' });
   service.next('shelf', { kind: 'error', code: 'INTERNAL_SERVER_ERROR' });
   await page.reload();
   await expect(note(page, 'mark')).toContainText('The record’s current value isn’t known.');
-  await expect(presence(page, 'mark', 'Left out')).toBeChecked();
+  await expect(field(page, 'mark')).toHaveClass(/field-is-left-out/);
   await expect(box(page, 'mark')).toHaveValue('');
   // Needed, it is blank.
   await expect(state(page, 'name')).toHaveText('Not filled in yet.');
@@ -58,7 +58,7 @@ test('ui.screens.mutation.rules.starts-as-the-record: the current value comes be
 
 test('ui.screens.mutation.rules.starts-as-the-record: also for an ID that is typed, and for another one after it', async ({ page, service }) => {
   await signInAs(page, 'librarian', at('mutations/updateBook'));
-  await expect(presence(page, 'title', 'Left out')).toBeChecked();
+  await expect(field(page, 'title')).toHaveClass(/field-is-left-out/);
   await box(page, 'id').fill(` ${IDS.bookFull.toUpperCase()} `);
   await expect(box(page, 'title')).toHaveValue('A Wizard of Earthsea');
   await box(page, 'blurb').fill('Mine');
@@ -82,7 +82,7 @@ test('ui.screens.mutation.rules.reads-the-record: not sent while reading, and wh
   await held.reached;
   await expect(page.getByText(READING)).toBeVisible();
   await box(page, 'title').fill('Typed meanwhile');
-  await presence(page, 'pages', 'No value').check();
+  await sending(page, 'pages', 'No value').click();
   await send(page).click({ force: true });
   await page.locator('form').evaluate((form: HTMLFormElement) => form.requestSubmit());
   await page.waitForTimeout(200);
@@ -91,7 +91,7 @@ test('ui.screens.mutation.rules.reads-the-record: not sent while reading, and wh
   label.release();
   await expect(box(page, 'rating')).toHaveValue('4.90');
   await expect(box(page, 'title')).toHaveValue('Typed meanwhile');
-  await expect(presence(page, 'pages', 'No value')).toBeChecked();
+  await expect(field(page, 'pages')).toHaveClass(/field-is-null/);
   await pauseBetweenPresses(page);
   await send(page).click();
   await expect(page.getByText(WORKED)).toBeVisible();
@@ -185,7 +185,7 @@ test('ui.screens.mutation.rules.reads-the-record: with no query to read it, from
   await expect(note(page, 'title')).toContainText('out of date');
   await page.reload();
   await expect(note(page, 'title')).toContainText('The record’s current value isn’t known.');
-  await expect(presence(page, 'title', 'Left out')).toBeChecked();
+  await expect(field(page, 'title')).toHaveClass(/field-is-left-out/);
 });
 
 test('ui.screens.mutation.rules.reads-the-record: when it finds nothing the form says so', async ({ page, service }) => {
@@ -201,9 +201,9 @@ test('ui.screens.mutation.rules.starts-as-the-record: an input object that may b
   service.change({ operation: 'markLost', addArgument: { name: 'also', type: 'BookChanges', description: null, refersTo: null } });
   service.change({ operation: 'markLost', addArgument: { name: 'fee', type: 'PriceInput', description: null, refersTo: null } });
   await signInAs(page, 'librarian', onRecord('markLost', IDS.bookFull));
-  await expect(presence(page, 'also', 'With a value')).toBeChecked();
+  await expect(field(page, 'also')).toHaveClass(/field-is-value/);
   await expect(box(field(page, 'also'), 'title')).toHaveValue('A Wizard of Earthsea');
-  await expect(presence(page, 'fee', 'Left out')).toBeChecked();
+  await expect(field(page, 'fee')).toHaveClass(/field-is-left-out/);
 });
 
 test('ui.screens.mutation.rules.checked-before-sending: what the record fills in is no longer said to be wrong', async ({ page }) => {
@@ -214,4 +214,20 @@ test('ui.screens.mutation.rules.checked-before-sending: what the record fills in
   await expect(box(page, 'name')).toHaveValue('Fiction');
   await expect(box(page, 'name')).toHaveAttribute('aria-invalid', 'false');
   await expect(page.locator('.field-problem')).toHaveCount(0);
+});
+
+test('ui.everywhere.records-by-label: a label in a form opens its record, and going back finds what was typed', async ({ page, service }) => {
+  await signInAs(page, 'librarian', onRecord('updateBook', IDS.bookFull));
+  await expect(box(page, 'title')).toHaveValue('A Wizard of Earthsea');
+  await box(page, 'title').fill('Half typed');
+  const label = field(page, 'shelfId').getByRole('link', { name: 'A1 · Fiction', exact: true });
+  await label.click();
+  await expect(heading(page, 'shelf')).toBeVisible();
+  await expect(answer(page)).toContainText('Fiction');
+  // On the record's own screen it leads nowhere else.
+  await expect(answer(page).getByRole('link', { name: 'A1 · Fiction' })).toHaveCount(0);
+  await page.goBack();
+  await expect(box(page, 'title')).toHaveValue('Half typed');
+  await expect(label).toBeVisible();
+  expect(sent(service, 'updateBook')).toEqual([]);
 });

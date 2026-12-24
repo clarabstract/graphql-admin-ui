@@ -7,7 +7,7 @@
  *   blank, value) and field-invalid
  * field-heading, field-name, field-type, field-need, field-description,
  *   field-default, field-state, field-note, field-problem, field-empty
- * presence, presence-choice
+ * field-sending, folded-fields, folded-field
  * text-control, text-control-long
  * number-control, number-input, number-step
  * id-control, id-input, id-label

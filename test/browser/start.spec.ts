@@ -14,7 +14,7 @@ test('ui.screens.start.shows.service and shows.operations: queries then mutation
   for (const operation of operations) {
     const item = page.locator('main li').filter({ has: page.getByRole('link', { name: operation.name, exact: true }) });
     await expect(item).toContainText(operation.description!);
-    await expect(item.getByText('Destroys')).toHaveCount(operation.effect === 'DESTRUCTIVE' ? 1 : 0);
+    await expect(item.getByText('destructive')).toHaveCount(operation.effect === 'DESTRUCTIVE' ? 1 : 0);
   }
 });
 

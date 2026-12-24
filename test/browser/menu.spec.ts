@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test';
 import { answer, at, button, expect, field, heading, IDS, signInAs, TENANTS, test } from './query-helpers.ts';
 
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Menu' });
-const entry = (page: Page, name: string) => menu(page).getByRole('link', { name, exact: true });
+/** Its marks come after its name. */
+const entry = (page: Page, name: string) => menu(page).getByRole('link', { name: new RegExp(`^${name}( idempotent)?( destructive)?$`) });
 const here = (page: Page) => menu(page).locator('[aria-current="page"]');
 
 test('ui.everywhere.menu-on-every-screen: from any screen to any other, saying where they are', async ({ page }) => {
@@ -21,15 +22,17 @@ test('ui.everywhere.menu-on-every-screen: from any screen to any other, saying w
   await expect(heading(page, 'library')).toBeVisible();
 });
 
-test('ui.everywhere.menu-on-every-screen: grouped by record type, and what destroys says so', async ({ page }) => {
+test('ui.everywhere.menu-on-every-screen: grouped by record type, each marked for what it is', async ({ page }) => {
   await signInAs(page, 'librarian', '/admin/');
-  await expect(menu(page).getByRole('region', { name: 'shelf' }).getByRole('link', { name: 'withdrawShelf destroys', exact: true })).toBeVisible();
+  await expect(menu(page).getByRole('region', { name: 'shelf' }).getByRole('link', { name: 'withdrawShelf idempotent destructive', exact: true })).toBeVisible();
   const books = menu(page).getByRole('region', { name: 'book' }).getByRole('link');
-  await expect(books.filter({ hasText: /^createBook$/ })).toHaveCount(1);
-  await expect(books.filter({ hasText: /^books$/ })).toHaveCount(1);
+  await expect(books.filter({ hasText: /^createBook\s*$/ })).toHaveCount(1);
+  await expect(books.filter({ hasText: /^books\s*$/ })).toHaveCount(1);
+  await expect(menu(page).getByRole('link', { name: 'createBook', exact: true })).toHaveAttribute('title', 'Mutation: makes a change');
+  await expect(entry(page, 'books')).toHaveAttribute('title', 'Query: reads only');
   const listed = await page.locator('main .operations a').allInnerTexts();
   const offered = await menu(page).locator('li a').allInnerTexts();
-  expect(offered.map((text) => text.replace(' destroys', '')).sort()).toEqual(listed.sort());
+  expect(offered.map((text) => text.trim()).sort()).toEqual(listed.sort());
 });
 
 test('ui.everywhere.menu-on-every-screen: the same operation again is a new form, and going back finds the old one', async ({ page }) => {

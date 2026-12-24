@@ -13,7 +13,7 @@ import { browserTimeZone } from './answer/value-text.tsx';
 import { AccountBar } from './parts/account-bar.tsx';
 import { OperationMenu } from './parts/operation-menu.tsx';
 import { AskDialog } from './parts/ask-dialog.tsx';
-import type { ActOnRecord } from './record/index.ts';
+import { RecordLinks, type ActOnRecord } from './record/index.ts';
 import { MutationScreen } from './screens/mutation-screen.tsx';
 import { ChooseTenantScreen, LoadingScreen, NothingHereScreen, RefusedScreen, StartScreen, UnavailableScreen } from './screens/plain-screens.tsx';
 import { QueryScreen } from './screens/query-screen.tsx';
@@ -229,7 +229,7 @@ export function SignedIn({ session, sessionId, signal }: SignedInProps) {
       <AccountBar serviceName={serviceName} tenantId={tenantId} tenants={toChooseFrom ? [] : tenants} onSignOut={signOut} />
       <div className="menu-and-screen">
         {description && isAddressWhole && <OperationMenu description={description} place={place} />}
-        <main>{screen()}</main>
+        <RecordLinks value={description}><main>{screen()}</main></RecordLinks>
       </div>
       {blocker.state === 'blocked' && (
         <AskDialog title="Leave this screen?" yes="Leave" no="Stay" onYes={() => blocker.proceed()} onNo={() => blocker.reset()}>

@@ -6,7 +6,7 @@ const toTable = (page: Page, name: string) => answer(page).getByRole('group', { 
 
 test('ui.screens.query.actions.act-on-record: opens filled in with its label, nothing sent', async ({ page, service }) => {
   await signInAs(page, 'librarian', at('queries/books'));
-  await items(page).first().getByRole('button', { name: 'updateBook', exact: true }).first().click();
+  await items(page).first().getByRole('button', { name: 'updateBook' }).first().click();
   await expect(heading(page, 'updateBook')).toBeVisible();
   await expect(field(page, 'id').getByRole('textbox')).toHaveValue(IDS.bookFull);
   await expect(field(page, 'id')).toContainText('A Wizard of Earthsea (A1 · Fiction)');
@@ -112,7 +112,7 @@ test('ui.screens.query.rules.as-it-was-on-return: arguments and every page, with
 });
 
 async function renameShelf(page: Page, name: string): Promise<void> {
-  await answer(page).getByRole('button', { name: 'renameShelf', exact: true }).first().click();
+  await answer(page).getByRole('button', { name: 'renameShelf' }).first().click();
   await expect(field(page, 'name').getByRole('textbox')).toHaveValue('Fiction');
   await field(page, 'name').getByRole('textbox').fill(name);
   await button(page, 'Send').click();
@@ -208,7 +208,8 @@ test('ui.screens.query.rules.as-it-was-on-return: going back across a tenant cha
 test('ui.screens.query.rules.filling-in: left out, no value and empty text are told apart; bad values are not sent', async ({ page, service }) => {
   await signInAs(page, 'librarian', at('queries/books'));
   await expect(items(page)).toHaveCount(10);
-  await expect(field(page, 'titleContains')).toContainText('Left out: nothing is sent.');
+  await expect(field(page, 'titleContains')).toContainText('Left out');
+  await page.locator('.folded-fields > summary').click();
   await field(page, 'first').getByRole('spinbutton').fill('abc');
   const ran = service.requests.length;
   await run(page);

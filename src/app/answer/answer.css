@@ -36,6 +36,16 @@
   font-weight: 600;
 }
 
+a.record-label {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a.record-label:hover {
+  border-color: currentColor;
+  text-decoration: underline;
+}
+
 .record-id {
   color: var(--ink-soft);
   font-family: var(--mono);
@@ -50,6 +60,9 @@
 }
 
 .record-offer {
+  display: inline-flex;
+  align-items: center;
+  column-gap: calc(var(--space) * 1.25);
   padding: 0 calc(var(--space) * 1.5);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -59,17 +72,18 @@
   cursor: pointer;
 }
 
+.record-offer .kind-icon,
+.record-offer .mark + .mark {
+  margin-inline: 0;
+}
+
 .record-offer:hover {
   border-color: currentColor;
 }
 
-.record-offer-destroys {
+.record-offer-destructive,
+.record-offer-destructive .kind-icon {
   color: var(--danger);
-}
-
-.destroys {
-  font-family: var(--sans);
-  font-style: italic;
 }
 
 .record-held-back {
@@ -163,7 +177,7 @@
 }
 
 .answer-field > dt {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .answer-field > dd {
@@ -251,7 +265,9 @@
 
 .answer-table-box {
   max-inline-size: 100%;
-  overflow-x: auto;
+  /* Never taller than the window, so that its sideways scrollbar is always in sight. */
+  max-block-size: calc(100vh - 6rem);
+  overflow: auto;
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
@@ -259,7 +275,10 @@
 .answer-table-box table {
   /* As wide as what is in it, up to the limits below. The box scrolls. */
   inline-size: max-content;
-  border-collapse: collapse;
+  min-inline-size: 100%;
+  /* Collapsed borders don't move with a cell that stays in place. */
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .answer-table-box :is(th, td) {
@@ -275,6 +294,50 @@
   font-size: 0.85rem;
   font-weight: 400;
   white-space: nowrap;
+}
+
+/* The names of the fields, and of the record, stay in sight. */
+.answer-table-box > table > thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.answer-table-box > table > tbody > tr > th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  border-inline-end: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.answer-table-box > table > thead th.answer-record-column {
+  inset-inline-start: 0;
+  z-index: 3;
+  border-inline-end: 1px solid var(--line);
+}
+
+/* A table inside a table scrolls with the outer one: two scrollbars hide each other. */
+.answer-table-box .answer-table-box {
+  max-inline-size: none;
+  max-block-size: none;
+  overflow: visible;
+}
+
+.answer-table-box .answer-table-box :is(thead th, tbody > tr > th) {
+  position: static;
+}
+
+/* In a narrow window a column that stays would leave no room for the others. */
+@media (max-width: 52rem) {
+  .answer-table-box > table > tbody > tr > th,
+  .answer-table-box > table > thead th.answer-record-column {
+    inset-inline-start: auto;
+  }
+
+  .answer-table-box > table > tbody > tr > th > * {
+    max-inline-size: 12rem;
+  }
 }
 
 .answer-table-box tbody > tr:last-child > * {
@@ -302,7 +365,7 @@
 }
 
 .answer-table-box td > .answer-list {
-  max-inline-size: 45rem;
+  max-inline-size: none;
 }
 
 /* Declared errors */

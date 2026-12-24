@@ -72,8 +72,8 @@ describe('what isn’t sent', () => {
   it('is a needed value not given, said at its own control', () => {
     const context = contextOf([input('a', 'String!'), input('ref', 'BookRef!')]);
     assert.deepEqual(problems(context, startForm(context)), [
-      { path: ['a'], message: 'This is needed.' },
-      { path: ['ref', 'id'], message: 'This is needed.' },
+      { path: ['a'], message: 'This is required.' },
+      { path: ['ref', 'id'], message: 'This is required.' },
     ]);
   });
   it('says what else can be done with an optional one', () => assert.match(refusesOne('Int', { is: 'blank', by: 'person' }), /leave it out/));

@@ -19,7 +19,7 @@ test('ui.screens.confirm.shows: the operation, the record and every other value'
   await button(page, 'Send').click();
   await expect(asked(page)).toBeVisible();
   const main = page.getByRole('main');
-  await expect(main).toContainText('Destroys');
+  await expect(main).toContainText('destructive');
   await expect(main).toContainText('Removes a shelf, moving its books elsewhere.');
   const record = page.locator('.confirm-record');
   await expect(record).toContainText('shelf');
@@ -28,7 +28,7 @@ test('ui.screens.confirm.shows: the operation, the record and every other value'
   await expect(value(page, 'moveBooksTo')).toContainText('B2 · <a href="https://evil.example">Click me</a>');
   await expect(value(page, 'moveBooksTo')).toContainText(IDS.shelfMarkup);
   await expect(value(page, 'reason')).toHaveText('Two\nlines', { useInnerText: true });
-  await expect(main.locator('a')).toHaveCount(0);
+  await expect(main.locator('a:not(.record-label[href^="/admin/queries/"])')).toHaveCount(0);
   // The record's ID isn't among the others.
   await expect(page.locator('.sent-values dt')).toHaveText(['moveBooksTo', 'reason']);
   expect(sent(service, 'withdrawShelf')).toEqual([]);
@@ -36,12 +36,12 @@ test('ui.screens.confirm.shows: the operation, the record and every other value'
 
 test('ui.screens.confirm.shows.values: no value and an empty text are told apart, and what is left out isn’t there', async ({ page }) => {
   await signInAs(page, 'librarian', onRecord('withdrawShelf', IDS.shelfFiction));
-  await button(field(page, 'reason'), 'Send an empty text').click();
+  await button(field(page, 'reason'), 'Use an empty text').click();
   await button(page, 'Send').click();
   await expect(value(page, 'reason')).toHaveText('empty text');
   await expect(page.locator('.sent-values dt')).toHaveText(['reason']);
   await button(page, 'Cancel').click();
-  await field(page, 'moveBooksTo').getByRole('radio', { name: 'No value' }).check();
+  await button(field(page, 'moveBooksTo'), 'Send no value for moveBooksTo').click();
   await button(page, 'Send').click();
   await expect(value(page, 'moveBooksTo')).toHaveText('no value');
 });
@@ -189,7 +189,9 @@ test('ui.screens.confirm.shows.values: lists, objects and IDs in them, as values
   await field(item, 'signed').getByRole('radio', { name: 'Yes' }).check();
   await field(item, 'lastSeenAt').getByRole('textbox', { name: 'Date' }).fill('2025-07-01');
   await field(item, 'lastSeenAt').getByRole('textbox', { name: 'Time' }).fill('14:05');
-  await field(item, 'tags').locator('> .presence').getByRole('radio', { name: 'With a value' }).check();
+  // Emptied again, it is an empty list and not left out.
+  await button(item, 'Add an item to tags').click();
+  await button(item, 'Remove item 1 of tags').click();
   await button(page, 'Send').click();
   const instead = value(page, 'instead');
   await expect(instead.locator('dt')).toHaveText(['title', 'shelfId', 'rating', 'signed', 'lastSeenAt', 'tags']);

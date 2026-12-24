@@ -334,7 +334,7 @@ function TableOfItems({ at, item, items }: { readonly at: At; readonly item: Row
       <table>
         <thead>
           <tr>
-            {holdsRecord(description, item) && <th scope="col">Record</th>}
+            {holdsRecord(description, item) && <th scope="col" className="answer-record-column">Record</th>}
             {shapeFields(description, item).map((field) => (
               <th key={field.name} scope="col">
                 <code className="answer-name">{field.name}</code>

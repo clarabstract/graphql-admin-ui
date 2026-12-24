@@ -127,7 +127,7 @@ test('ui.everywhere.secrets: /graphql gets only variables and extensions, with t
   await field(page, 'titleContains').getByRole('textbox').fill('Kindred');
   await run(page);
   await expect(items(page)).toHaveCount(1);
-  await answer(page).getByRole('button', { name: 'updateBook', exact: true }).click();
+  await answer(page).getByRole('button', { name: 'updateBook' }).click();
   await field(page, 'title').getByRole('textbox').fill('Kindred again');
   await button(page, 'Send').click();
   await expect(page.getByText('It worked.')).toBeVisible();

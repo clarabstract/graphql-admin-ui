@@ -96,11 +96,11 @@ const offers = (page: Page, entity: string, id: string) => answer(page).getByRol
 
 test('ui.everywhere.offers-on-records: by entity and state, in the schema’s order, links included', async ({ page }) => {
   await signInAs(page, 'librarian', at('queries/books'));
-  await expect(offers(page, 'book', IDS.bookFull).getByRole('button')).toHaveText(['book', 'updateBook', 'chargeFine', 'lendBook', 'markLost', 'deleteBook destroys']);
-  await expect(offers(page, 'book', IDS.bookLent).getByRole('button')).toHaveText(['book', 'updateBook', 'chargeFine', 'returnBook', 'markLost', 'deleteBook destroys']);
-  await expect(offers(page, 'book', bookId(5)).getByRole('button')).toHaveText(['book', 'updateBook', 'chargeFine', 'deleteBook destroys']);
+  await expect(offers(page, 'book', IDS.bookFull).getByRole('button')).toHaveText(['book', 'updateBook', 'chargeFine', 'lendBook', 'markLost', 'deleteBook']);
+  await expect(offers(page, 'book', IDS.bookLent).getByRole('button')).toHaveText(['book', 'updateBook', 'chargeFine', 'returnBook', 'markLost', 'deleteBook']);
+  await expect(offers(page, 'book', bookId(5)).getByRole('button')).toHaveText(['book', 'updateBook', 'chargeFine', 'deleteBook']);
   // A record only linked to.
-  await expect(offers(page, 'shelf', IDS.shelfFiction).getByRole('button')).toHaveText(['shelf', 'withdrawShelf destroys', 'renameShelf']);
+  await expect(offers(page, 'shelf', IDS.shelfFiction).getByRole('button')).toHaveText(['shelf', 'withdrawShelf', 'renameShelf']);
   await expect(answer(page).getByText('State unknown')).toHaveCount(0);
 });
 
@@ -115,7 +115,7 @@ for (const [why, state] of [['a value the description lacks', 'BURNED'], ['no va
   test(`ui.everywhere.offers-on-records: held back and named when the state is unknown (${why})`, async ({ page }) => {
     await answering(page, 'book', (data) => ({ book: { ...(data['book'] as object), state } }));
     await signInAs(page, 'librarian', at('queries/book', `&record=${IDS.bookFull}`));
-    await expect(offers(page, 'book', IDS.bookFull).getByRole('button')).toHaveText(['updateBook', 'chargeFine', 'deleteBook destroys']);
+    await expect(offers(page, 'book', IDS.bookFull).getByRole('button')).toHaveText(['updateBook', 'chargeFine', 'deleteBook']);
     await expect(answer(page).locator('.record-held-back')).toHaveText('State unknown, so not offered: lendBook, returnBook, markLost');
   });
 }

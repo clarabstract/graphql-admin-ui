@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { listPageOf } from '../../calls/list-page.ts';
 import { OperationFormFields } from '../../forms/controls/index.ts';
 import type { FormProblem, FormState } from '../../forms/form-state.ts';
 import { argumentPlaces } from '../../forms/places.ts';
@@ -8,6 +9,9 @@ import { RecordName } from '../record/index.ts';
 import type { Visit } from '../visits/visit.ts';
 import { endLastPress, stopHeldEnter } from './same-press.ts';
 import { usePressOnce } from './use-press-once.ts';
+
+/** What picks a page of a list query. The answer's own Load more does it for most people. */
+const PAGING = { title: 'Pagination', names: ['first', 'after'] };
 
 interface OperationFormProps {
   readonly visit: Visit;
@@ -62,6 +66,7 @@ export function OperationForm({ visit, labels, notes, disabled, onChange, turn, 
           notes={notes ?? []}
           labelFor={labelFor}
           disabled={disabled}
+          folded={listPageOf(context.description, context.operation) ? PAGING : undefined}
         />
       )}
       {children}

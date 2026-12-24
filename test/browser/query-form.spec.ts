@@ -6,9 +6,9 @@ test('ui.screens.query.shows.form: arguments and what comes back, in the schemaâ
   await expect(heading(page, 'books')).toBeVisible();
   await expect(page.getByRole('main')).toContainText('The books, a page at a time.');
   const names = await page.locator('form .field > .field-heading .field-name').allTextContents();
-  expect(names).toEqual(['first', 'after', 'states', 'format', 'titleContains', 'signed', 'acquiredAfter']);
+  expect(names).toEqual(['states', 'format', 'titleContains', 'signed', 'acquiredAfter', 'first', 'after']);
   await expect(field(page, 'first')).toContainText('How many to a page.');
-  await expect(field(page, 'first')).toContainText('may be left out');
+  await expect(field(page, 'first')).toContainText('optional');
   await expect(field(page, 'states')).toContainText('LoanState');
   await expect(field(page, 'format')).toContainText('BookFormat');
   await expect(answer(page).locator('.answer-fields > div > dt > code.answer-name').first()).toHaveText('items');
@@ -16,12 +16,36 @@ test('ui.screens.query.shows.form: arguments and what comes back, in the schemaâ
   expect(text.replace(/\d{4}-\d\d-\d\d[^\n]*/g, '')).not.toMatch(/[{}$]|\bString!|\]!|!\]/);
 });
 
+test('ui.screens.query.shows.form: what picks a page is folded away, and says what is set', async ({ page, service }) => {
+  await signInAs(page, 'librarian', at('queries/books'));
+  const paging = page.locator('details.folded-fields');
+  const line = paging.locator('summary');
+  const size = field(page, 'first').getByRole('spinbutton');
+  await expect(line).toHaveText('Pagination firstafter');
+  await expect(size).toBeHidden();
+  await line.click();
+  await size.fill('3');
+  await line.click();
+  await expect(size).toBeHidden();
+  await expect(line).toContainText('first: 3');
+  await run(page);
+  await expect(items(page)).toHaveCount(3);
+  await line.click();
+  await size.fill('abc');
+  await line.click();
+  await expect(size).toBeHidden();
+  const ran = service.requests.length;
+  await run(page);
+  await expect(size).toBeFocused();
+  expect(service.requests.length).toBe(ran);
+});
+
 test('ui.screens.query.shows.form: fields of input types nest as deep as they go', async ({ page }) => {
   await signInAs(page, 'librarian', at('queries/searchBooks'));
   const filter = field(page, 'filter');
-  await expect(filter).toContainText('needed');
+  await expect(filter).toContainText('required');
   for (const name of ['title', 'shelfId', 'states', 'price']) await expect(field(page, name)).toBeVisible();
-  const give = (name: string) => page.getByRole('radiogroup', { name: `What is sent for ${name}` }).getByRole('radio', { name: 'With a value' }).check();
+  const give = (name: string) => button(page, `Add ${name}`).click();
   await give('price');
   await expect(field(page, 'min')).toBeVisible();
   await give('min');

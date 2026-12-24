@@ -18,10 +18,10 @@ test('ui.everywhere.stored-text-is-text: markup and addresses are only text', as
   await expect(answer(page)).toContainText('<i>tag</i>');
   await expect(answer(page)).toContainText('https://evil.example/claim?you=won');
   await expect(answer(page)).toContainText('javascript:alert(1)');
-  await expect(answer(page).locator('img, script, b, i, a')).toHaveCount(0);
+  await expect(answer(page).locator('img, script, b, i, a:not(.record-label[href^="/admin/queries/"])')).toHaveCount(0);
   await answer(page).getByRole('button', { name: 'Table' }).first().click();
   await expect(answer(page).getByRole('table')).toContainText('<b>not bold</b>');
-  await expect(answer(page).locator('img, script, b, i, a')).toHaveCount(0);
+  await expect(answer(page).locator('img, script, b, i, a:not(.record-label[href^="/admin/queries/"])')).toHaveCount(0);
 });
 
 test('ui.everywhere.stored-text-is-text: line breaks kept, direction changes stay inside', async ({ page }) => {
@@ -76,6 +76,7 @@ test('ui.everywhere.stored-text-is-text: descriptions of arguments and of their 
     await route.fulfill({ json: body });
   });
   await signInAs(page, 'librarian', at('queries/books'));
+  await page.locator('.folded-fields > summary').click();
   await expect(page.locator('.field-description').first()).toBeVisible();
   expect(await page.locator('.field-description').first().innerText()).toBe('one\ntwo');
   await page.getByRole('combobox').selectOption('HARDBACK');

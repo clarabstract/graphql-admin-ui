@@ -21,7 +21,8 @@ export function BooleanControl({ shared, place, entry, onEntry, describedBy, inv
           {value ? 'Yes' : 'No'}
         </label>
       ))}
-      {chosen !== null && (
+      {/* Otherwise the field has buttons for it. */}
+      {chosen !== null && !place.omittable && !place.nullable && (
         <button type="button" className="boolean-clear" disabled={shared.disabled} onClick={() => onEntry((before) => emptied(place, before))}>
           Choose neither
         </button>

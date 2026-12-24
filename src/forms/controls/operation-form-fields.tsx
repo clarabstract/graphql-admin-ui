@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import type { FormContext, FormProblem, FormState } from '../form-state.ts';
-import { argumentPlaces } from '../places.ts';
+import { argumentPlaces, type Place } from '../places.ts';
 import { startEntry } from '../start-form.ts';
+import { FoldedFields } from './folded-fields.tsx';
 import { PlaceField } from './place-field.tsx';
 
 export interface OperationFormFieldsProps {
@@ -14,12 +15,28 @@ export interface OperationFormFieldsProps {
   /** Shown beside an ID that names a record of `entity`, such as its label. */
   readonly labelFor?: (entity: string, id: string) => ReactNode;
   readonly disabled?: boolean;
+  /** Arguments to fold away below the others. */
+  readonly folded?: { readonly title: string; readonly names: readonly string[] } | undefined;
 }
 
 /** The arguments of an operation, nested as its schema has them. */
-export function OperationFormFields({ context, form, onChange, problems, notes = [], labelFor, disabled = false }: OperationFormFieldsProps) {
+export function OperationFormFields({ context, form, onChange, problems, notes = [], labelFor, disabled = false, folded }: OperationFormFieldsProps) {
   const shared = { context, problems, notes, labelFor, disabled };
   const ofTheForm = problems.filter((problem) => problem.path.length === 0);
+  const places = argumentPlaces(context);
+  const isFolded = ({ name }: Place) => folded?.names.includes(name) === true;
+  const foldedPlaces = places.filter(isFolded);
+  const fieldOf = (place: Place) => (
+    <PlaceField
+      key={place.name}
+      shared={shared}
+      place={place}
+      label={place.name}
+      path={[place.name]}
+      entry={form[place.name] ?? startEntry(context, place)}
+      onEntry={(update) => onChange((current) => ({ ...current, [place.name]: update(current[place.name] ?? startEntry(context, place)) }))}
+    />
+  );
   return (
     <div className="operation-form">
       {ofTheForm.length > 0 && (
@@ -31,19 +48,17 @@ export function OperationFormFields({ context, form, onChange, problems, notes =
           ))}
         </ul>
       )}
-      {argumentPlaces(context).map((place) => (
-        <PlaceField
-          key={place.name}
-          shared={shared}
-          place={place}
-          label={place.name}
-          path={[place.name]}
-          entry={form[place.name] ?? startEntry(context, place)}
-          onEntry={(update) =>
-            onChange((current) => ({ ...current, [place.name]: update(current[place.name] ?? startEntry(context, place)) }))
-          }
-        />
-      ))}
+      {places.filter((place) => !isFolded(place)).map(fieldOf)}
+      {folded && foldedPlaces.length > 0 && (
+        <FoldedFields
+          title={folded.title}
+          names={foldedPlaces.map(({ name }) => name)}
+          form={form}
+          hasProblem={problems.some(({ path }) => folded.names.includes(path[0] ?? ''))}
+        >
+          {foldedPlaces.map(fieldOf)}
+        </FoldedFields>
+      )}
     </div>
   );
 }

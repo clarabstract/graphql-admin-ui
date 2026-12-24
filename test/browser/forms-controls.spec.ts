@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import type { FakeService } from '../fake/service.ts';
 import {
-  box, button, expect, field, IDS, at, onRecord, openCreateBook, openUpdateBook, presence, problem, sent, signInAs, state, test, WORKED,
+  box, button, expect, field, IDS, at, onRecord, openCreateBook, openUpdateBook, sending, problem, sent, signInAs, state, test, WORKED,
 } from './mutation-support.ts';
 
 async function sendCreate(page: Page, service: FakeService): Promise<Record<string, unknown>> {
@@ -16,7 +16,7 @@ const time = (page: Page, name: string) => field(page, name).getByRole('textbox'
 test('ui.screens.mutation.rules.filling-in: what may be left out starts so, with its default beside it, and sends nothing', async ({ page, service }) => {
   await openCreateBook(page);
   for (const name of ['blurb', 'pages', 'rating', 'signed', 'acquiredOn', 'lastSeenAt', 'format', 'price', 'tags', 'note']) {
-    await expect(presence(page, name, 'Left out')).toBeChecked();
+    await expect(field(page, name)).toHaveClass(/field-is-left-out/);
     await expect(state(page, name)).toContainText('Left out');
   }
   for (const [name, shown] of [['signed', 'no'], ['format', 'PAPERBACK'], ['tags', 'an empty list'], ['note', 'new arrival']] as const) {
@@ -28,22 +28,21 @@ test('ui.screens.mutation.rules.filling-in: what may be left out starts so, with
 
 test('ui.screens.mutation.rules.filling-in: left out, no value and an empty text are told apart', async ({ page, service }) => {
   await openCreateBook(page);
-  await presence(page, 'blurb', 'No value').check();
-  await expect(state(page, 'blurb')).toHaveText('Sent as no value.');
-  await presence(page, 'note', 'With a value').check();
-  await expect(box(page, 'note')).toHaveValue('new arrival');
+  await sending(page, 'blurb', 'No value').click();
+  await expect(state(page, 'blurb')).toHaveText('Sent as no value');
+  await box(page, 'note').fill('x');
   await box(page, 'note').fill('');
   await expect(state(page, 'note')).toHaveText('Sent as an empty text.');
-  await presence(page, 'price', 'No value').check();
+  await sending(page, 'price', 'No value').click();
   // A Boolean that can't be null isn't offered to be.
-  await expect(field(page, 'signed').getByRole('radio', { name: 'No value' })).toHaveCount(0);
+  await expect(sending(page, 'signed', 'No value')).toHaveCount(0);
   expect(await sendCreate(page, service)).toEqual({ title: 'Brand new', shelfId: IDS.shelfFiction, blurb: null, note: '', price: null });
 });
 
 test('ui.screens.mutation.rules.filling-in: an input object shows its fields once it is added', async ({ page, service }) => {
   await openCreateBook(page);
   const price = field(page, 'price');
-  await presence(page, 'price', 'With a value').check();
+  await sending(page, 'price', 'Add').click();
   await box(price, 'amount').fill('0012.340000000000000000000000001');
   await button(page, 'Send').click();
   await expect(box(price, 'currency')).toHaveAttribute('aria-invalid', 'true');
@@ -77,17 +76,17 @@ test('ui.screens.mutation.rules.filling-in: a list of input objects', async ({ p
     await box(item(n), 'title').fill(title);
     if (n !== 2) await box(item(n), 'shelfId').fill(IDS.shelfFiction);
   }
-  await presence(item(1), 'price', 'With a value').check();
+  await sending(item(1), 'price', 'Add').click();
   await box(field(item(1), 'price'), 'amount').fill('1.50');
   await box(field(item(1), 'price'), 'currency').fill('CAD');
   await button(page, 'Send').click();
   // What is wrong shows at its own control, and the rest stays.
-  await expect(problem(item(2), 'shelfId')).toHaveText('This is needed.');
+  await expect(problem(item(2), 'shelfId')).toHaveText('This is required.');
   await expect(page.locator('.field-problem')).toHaveCount(1);
   await expect(box(item(2), 'shelfId')).toBeFocused();
   await button(page, 'Move item 3 of books up').click();
   await expect(box(item(2), 'title')).toHaveValue('Third in');
-  await expect(problem(item(3), 'shelfId')).toHaveText('This is needed.');
+  await expect(problem(item(3), 'shelfId')).toHaveText('This is required.');
   await box(item(3), 'shelfId').fill(IDS.shelfMarkup);
   await button(page, 'Remove item 2 of books').click();
   await button(page, 'Send').click();
@@ -126,7 +125,7 @@ test('ui.screens.mutation.rules.control-for-each-type: the control of each', asy
   const heightOf = async (name: string) => (await box(page, name).boundingBox())!.height;
   // Large whether or not there is something in it.
   expect(await heightOf('blurb')).toBeGreaterThan(2 * (await heightOf('title')));
-  await presence(page, 'blurb', 'With a value').check();
+  await box(page, 'blurb').fill('x');
   expect(await heightOf('blurb')).toBeGreaterThan(2 * (await heightOf('title')));
 });
 
@@ -146,7 +145,7 @@ test('ui.screens.mutation.rules.control-for-each-type: nothing typed is changed 
     await expect(box(page, name)).toHaveAttribute('aria-invalid', 'true');
     await expect(problem(page, name)).not.toBeEmpty();
     await expect(box(page, name)).toHaveValue(typed);
-    await presence(page, name, 'Left out').check();
+    await sending(page, name, 'Leave out').click();
     await expect(problem(page, name)).toHaveCount(0);
   }
   expect(sent(service, 'updateBook')).toEqual([]);
@@ -262,21 +261,21 @@ test('ui.screens.mutation.rules.what-a-control-sends: emptied, the record’s va
   for (const name of ['pages', 'rating', 'acquiredOn', 'shelfId']) await box(page, name).fill('');
   await date(page, 'lastSeenAt').fill('');
   await time(page, 'lastSeenAt').fill('');
-  await button(field(page, 'signed'), 'Choose neither').click();
+  await sending(page, 'signed', 'No value').click();
   await field(page, 'format').getByRole('combobox').selectOption('');
   const emptied = ['pages', 'rating', 'acquiredOn', 'shelfId', 'lastSeenAt', 'signed', 'format'];
   for (const name of emptied) {
-    await expect(state(page, name)).toHaveText('Sent as no value.');
-    await expect(presence(page, name, 'No value')).toBeChecked();
+    await expect(state(page, name)).toHaveText('Sent as no value');
+    await expect(field(page, name)).toHaveClass(/field-is-null/);
   }
   // Typed again and emptied again, it is still the record's.
   await box(page, 'pages').fill('5');
   await box(page, 'pages').fill('');
-  await expect(state(page, 'pages')).toHaveText('Sent as no value.');
+  await expect(state(page, 'pages')).toHaveText('Sent as no value');
   // Text stays text, and they can still switch.
   await box(page, 'title').fill('');
   await expect(state(page, 'title')).toHaveText('Sent as an empty text.');
-  await presence(page, 'rating', 'Left out').check();
+  await sending(page, 'rating', 'Leave out').click();
   await button(page, 'Send').click();
   await expect(page.getByText(WORKED)).toBeVisible();
   const { changes } = sent(service, 'updateBook')[0]!;
@@ -288,22 +287,22 @@ test('ui.screens.mutation.rules.what-a-control-sends: emptied, any other value i
   await openCreateBook(page);
   for (const name of ['pages', 'rating', 'acquiredOn']) {
     await box(page, name).fill(name === 'acquiredOn' ? '2025-01-01' : '5');
-    await expect(presence(page, name, 'With a value')).toBeChecked();
+    await expect(field(page, name)).toHaveClass(/field-is-value/);
     await box(page, name).fill('');
   }
   await date(page, 'lastSeenAt').fill('2025-01-01');
   await date(page, 'lastSeenAt').fill('');
   await field(page, 'signed').getByRole('radio', { name: 'Yes' }).check();
-  await button(field(page, 'signed'), 'Choose neither').click();
+  await sending(page, 'signed', 'Leave out').click();
   await field(page, 'format').getByRole('combobox').selectOption('HARDBACK');
   await field(page, 'format').getByRole('combobox').selectOption('');
   for (const name of ['pages', 'rating', 'acquiredOn', 'lastSeenAt', 'signed', 'format']) {
     await expect(state(page, name)).toContainText('Left out');
-    await expect(presence(page, name, 'Left out')).toBeChecked();
+    await expect(field(page, name)).toHaveClass(/field-is-left-out/);
   }
   await box(page, 'shelfId').fill('');
   await button(page, 'Send').click();
-  await expect(problem(page, 'shelfId')).toHaveText('This is needed.');
+  await expect(problem(page, 'shelfId')).toHaveText('This is required.');
   expect(sent(service, 'createBook')).toEqual([]);
   await box(page, 'shelfId').fill(IDS.shelfFiction);
   expect(await sendCreate(page, service)).toEqual({ title: 'Brand new', shelfId: IDS.shelfFiction });
@@ -314,8 +313,8 @@ test('ui.screens.mutation.rules.checked-before-sending: each at its own control,
   await box(page, 'pages').fill('many');
   await box(page, 'note').fill('stays');
   await button(page, 'Send').click();
-  await expect(problem(page, 'title')).toHaveText('This is needed.');
-  await expect(problem(page, 'shelfId')).toHaveText('This is needed.');
+  await expect(problem(page, 'title')).toHaveText('This is required.');
+  await expect(problem(page, 'shelfId')).toHaveText('This is required.');
   await expect(problem(page, 'pages')).toContainText('whole number');
   await expect(page.locator('.field-problem')).toHaveCount(3);
   await expect(box(page, 'note')).toHaveValue('stays');

@@ -2,6 +2,7 @@ import { isDestructive } from '../../records/id-only.ts';
 import { offersFor, type ShownQuery } from '../../records/offers.ts';
 import type { RecordInHand } from '../../records/records-in-answer.ts';
 import type { AdminDescription, AdminOperation } from '../../service/description.ts';
+import { KindIcon, kindWords, OperationMarks } from '../parts/operation-marks.tsx';
 
 export type ActOnRecord = (operation: AdminOperation, record: RecordInHand) => void;
 
@@ -24,11 +25,12 @@ export function RecordOffers({ description, record, shown, onAct }: RecordOffers
             <button
               key={`${operation.kind} ${operation.name}`}
               type="button"
-              className={isDestructive(operation) ? 'record-offer record-offer-destroys' : 'record-offer'}
+              className={isDestructive(operation) ? 'record-offer record-offer-destructive' : 'record-offer'}
+              title={kindWords(operation)}
               onClick={() => onAct(operation, record)}
             >
-              {operation.name}
-              {isDestructive(operation) && <span className="destroys"> destroys</span>}
+              <KindIcon kind={operation.kind} />
+              {operation.name} <OperationMarks operation={operation} />
             </button>
           ))}
         </span>

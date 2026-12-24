@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { sameRecord } from '../../records/records-in-answer.ts';
 import { StoredText } from '../answer/index.ts';
+import { OperationMarks } from '../parts/operation-marks.tsx';
 import { ScreenHeading } from '../parts/screen-heading.tsx';
 import { goesOnWithLastPress, stopHeldEnter } from '../parts/same-press.ts';
 import { usePressOnce } from '../parts/use-press-once.ts';
@@ -45,14 +46,24 @@ export function ConfirmScreen({ visit, confirming, actions, onConfirm, onCancel 
     return true;
   });
 
+  const cancel = useEffectEvent(() => answer('cancel'));
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.repeat) cancel();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
     <div className="confirm">
       <ScreenHeading>
         Send <code>{operation.name}</code>?
       </ScreenHeading>
       <p>
-        <strong className="tag-destroys">Destroys</strong> It can’t be undone from this page.
+        <OperationMarks operation={operation} words />
       </p>
+      <p>It can’t be undone from this page.</p>
       {operation.description !== null && (
         <p className="lead">
           <StoredText text={operation.description} />
