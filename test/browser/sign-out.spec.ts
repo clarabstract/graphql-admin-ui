@@ -184,12 +184,14 @@ test.describe('screens.start.actions.sign-out', () => {
         sessionStorage.setItem('left-with', document.documentElement.outerHTML);
       });
     });
-    await button(page, 'Sign out').click();
+    // Not awaited: Playwright can wait here for the trip that is held.
+    const clicked = button(page, 'Sign out').click();
     await asked.promise;
     await expect(signedOut(other)).toBeVisible();
     await expectNothingOfTheServiceButItsAddress(other);
     expect(tripsToSignOut(issuer)).toBe(0);
     slow.resolve();
+    await clicked;
     await page.waitForURL((url) => url.pathname === '/admin/' && url.search === '');
     const left = await page.evaluate(() => sessionStorage.getItem('left-with'));
     expect(left).toContain('You are signed out.');
