@@ -24,6 +24,8 @@ components:
       - keeping the token in the page's memory and nowhere else
       - showing stored values as plain text
       - picking the tenant when the token lists several
+      - showing which tenant the person is working in, by name, or by
+        ID where there is no name
       - taking a token by hand in place of sign-in, in development and
         test mode only
     does-not:
@@ -32,6 +34,7 @@ components:
       - take code or layout written for one service
       - fill in a query, search or edit the service doesn't declare
     requirements:
+      - requirements.memberships.named-groups
       - requirements.admin.generated-from-contract
       - requirements.admin.actions-on-records
       - requirements.admin.records-by-label
@@ -67,3 +70,8 @@ connections:
     to: components.auth0
     uses: [sign a person in and get a token for the service]
     contract-owner: components.auth0
+  page-served-from-cloud-run:
+    from: components.graphql-admin-ui
+    to: components.google-cloud
+    uses: [serve the page's files from the service's container]
+    contract-owner: components.google-cloud

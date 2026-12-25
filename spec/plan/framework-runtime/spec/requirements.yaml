@@ -3,11 +3,14 @@
 admin:
   actions-on-records: >
     Wherever the admin page lists records, each one offers the
-    operations that act on it, with what identifies the record
-    already filled in. An operation that moves a record out of a
-    state it isn't in isn't offered on it. Where the schema and
-    entity specs don't say which record an operation acts on, the
-    operation still has its own form, and the person types the ID.
+    operations that act on it, with the record's ID already filled
+    in. An operation that moves a record out of a state it isn't in
+    isn't offered on it. If an operation on a record is refused, the
+    page reads that record's list again, so a change somebody else
+    made shows, and only what fits the record now is offered. Where
+    the schema and entity specs don't say which record an operation
+    acts on, the operation still has its own form, and the person
+    types the ID.
   forms-like-graphql: >
     On the admin page, an operation's form has the structure of the
     query or mutation it runs, so a person who knows the schema
@@ -47,9 +50,11 @@ admin:
     hold of it: not another website they visit, not a page that
     frames this one, not the author of a text stored in a record,
     and not whoever uses the browser after they sign out, unless
-    that browser is still signed in to the owner's Google account.
-    The service's own code, the page's own files and the token
-    issuer are trusted.
+    that browser is still signed in to the provider account that
+    person signed in with. Signing out of the page also ends that
+    person's sign-in at the token issuer, so a password account
+    doesn't get back in without its password. The service's own
+    code, the page's own files and the token issuer are trusted.
 deploy:
   stays-signed-in: >
     The owner signs in to a service once and isn't made to do it
@@ -61,3 +66,13 @@ deploy:
     app's access away, that app has to sign in again; and once an
     app and someone holding a copy of its sign-in have both used it,
     both have to.
+memberships:
+  named-groups: >
+    Every tenancy group has a name, which the owner can change. The
+    admin page says which tenancy group a person is working in by
+    its name, not its ID. Where the person can choose between
+    several, each choice shows its ID beside its name, so that no
+    name can pass for another group. A token without names still
+    works, and the page then shows the ID. A changed name shows once
+    the token is renewed. A name is only text for people: it never
+    decides who may do what.
