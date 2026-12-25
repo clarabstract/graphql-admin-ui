@@ -30,6 +30,10 @@ and random source as arguments where a test needs to replace them.
   form, last run or submission are kept in `useState` in the component
   above the screens, never in `history.state`: the spec keeps values out
   of the browser's history. A reload forgets them.
+  `app/visits/memory.ts` counts what may have made an answer out of date:
+  a mutation that ran or may have, and any operation on a record that was
+  refused or found none. Coming back to a query from before the last of
+  those runs it again.
 - **The token** is in the session object's closure and nowhere else.
 - **Browser storage** holds only what `session/kept.ts` lists, and the
   last list view chosen (`use-local-storage-state`).

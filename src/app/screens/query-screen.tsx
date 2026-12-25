@@ -22,7 +22,7 @@ interface QueryScreenProps {
   readonly visitKey: string;
   readonly visit: QueryVisit;
   readonly actions: VisitActions;
-  /** Something was sent since its last run that could have changed the answer. */
+  /** Something happened since its last run that could have changed the answer, or showed that somebody else may have. */
   readonly outdated: boolean;
   readonly listViews: ListViews;
   readonly onAct: ActOnRecord;
@@ -126,6 +126,13 @@ function QueryAnswer({ visitKey, run, actions, listViews, onAct, structure, canR
     if (code !== undefined && message !== undefined) actions.refused({ code, message });
   }, [actions, code, message]);
 
+  const isNotFound = answer === null && returnsRecord(description, operation);
+  const isRecordRefused = shown !== null && (isNotFound || refusal !== null);
+  const tellRefused = useEffectEvent(() => actions.recordRefused(run));
+  useEffect(() => {
+    if (isRecordRefused) tellRefused();
+  }, [isRecordRefused]);
+
   // Coming back to several pages, it goes on to the last one by itself.
   const isCatchingUp = cursors.length + 1 < pagesWanted && cursor !== null && more.is === 'idle';
   const isLoadingMore = isCatchingUp || more.is === 'loading';
@@ -175,7 +182,6 @@ function QueryAnswer({ visitKey, run, actions, listViews, onAct, structure, canR
     return true;
   });
 
-  const isNotFound = answer === null && returnsRecord(description, operation);
   const hasAnswer = answer !== undefined && !isNotFound;
   return (
     <>

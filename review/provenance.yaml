@@ -314,6 +314,15 @@ ui.screens.query.rules.filling-in:
   origin: own
 ui.screens.query.rules.as-it-was-on-return:
   origin: own
+  added: >
+    that an operation that found no such record counts as refused, and
+    that every query of that tenant from before it runs again, not only
+    that record's list. What was there before is the agent's own too:
+    the arguments and the answer kept, as many pages as were shown, and
+    what a reload keeps
+  # That the list is read again after a refusal is the plan's, in
+  # actions-on-records. Clara approved the plan on 2026-12-24: "I
+  # approved everything in framework runtime".
 ui.screens.mutation:
   origin: own
 ui.screens.mutation.shows.form:

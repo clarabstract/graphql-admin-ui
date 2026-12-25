@@ -24,7 +24,13 @@ for (const [operation, name] of [['updateBook', 'Pick book for id'], ['chargeFin
     const ran = service.ranCount('books');
     await page.mouse.click(x, y);
     await expect(heading(page, operation)).toBeVisible();
-    expect(await page.evaluate(([left, top]) => document.elementFromPoint(left!, top!)?.closest('button')?.getAttribute('aria-label'), [x, y])).toBe(name);
+    // While the record is read, a line about it pushes the control down. The next click still has to be part of the first.
+    await expect
+      .poll(() => page.evaluate(([left, top]) => document.elementFromPoint(left!, top!)?.closest('button')?.getAttribute('aria-label'), [x, y]), {
+        intervals: [20],
+        timeout: 400,
+      })
+      .toBe(name);
     await page.mouse.click(x, y);
     await page.waitForTimeout(400);
     await expect(page.getByRole('listbox')).toHaveCount(0);

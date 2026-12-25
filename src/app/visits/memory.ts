@@ -15,7 +15,7 @@ export interface Memory {
   /** The history entries of this page load, as far as they are known. */
   readonly entries: readonly { readonly key: string; readonly visit: string }[];
   readonly currentEntry: string | null;
-  /** How often something happened that could have changed a record. */
+  /** How often something happened that could have changed a record, or showed that somebody else may have. */
   readonly changeCount: number;
   readonly changes: ReadonlyMap<string, Change>;
   /** The view the person gave each list. */
@@ -24,9 +24,9 @@ export interface Memory {
 
 interface Change {
   readonly tenantId: string;
-  /** `changeCount` when it was sent or last worked. */
+  /** `changeCount` when it was sent, or when its answer came if that was news of a record. */
   readonly at: number;
-  /** False once the service has said that nothing was changed. */
+  /** False once the service has said that nothing was changed, unless it refused an operation on a record. */
   readonly possible: boolean;
 }
 
@@ -73,17 +73,22 @@ export function arrivedAt(
   return { ...memory, entries, visits, currentEntry: entry.key };
 }
 
-/** What is now known of a submission: whether it could have changed something. */
-export function withChange(memory: Memory, token: string, tenantId: string, state: SubmissionState): Memory {
+/** What is now known of a submission: whether it, or somebody else before it, could have changed something. */
+export function withChange(memory: Memory, token: string, tenantId: string, state: SubmissionState, isOnRecord: boolean): Memory {
   const before = memory.changes.get(token);
-  const worked = state.is === 'settled' && state.outcome.is === 'worked';
-  const isNews = !before || worked;
-  const changeCount = memory.changeCount + (isNews ? 1 : 0);
-  const change = { tenantId, possible: worked || isUnsettled(state), at: isNews ? changeCount : before.at };
-  return { ...memory, changeCount, changes: new Map(memory.changes).set(token, change) };
+  // Refused on a record, that record may not be as the list it was picked from has it.
+  const tellsOfRecord = state.is === 'settled' && (state.outcome.is === 'worked' || isOnRecord);
+  if (!before || tellsOfRecord) return withNews(memory, token, tenantId);
+  return { ...memory, changes: new Map(memory.changes).set(token, { ...before, possible: isUnsettled(state) }) };
 }
 
-/** Whether something was sent since the run that could have changed its answer. */
+/** Whatever was read before this may be out of date. `token` is that of the submission, the run or the read that told. */
+export function withNews(memory: Memory, token: string, tenantId: string): Memory {
+  const changeCount = memory.changeCount + 1;
+  return { ...memory, changeCount, changes: new Map(memory.changes).set(token, { tenantId, possible: true, at: changeCount }) };
+}
+
+/** Whether something happened since the run that could have changed its answer, or showed that somebody else may have. */
 export function isOutdated(memory: Memory, run: Run): boolean {
   const { tenantId } = run.context.description;
   return [...memory.changes.values()].some((change) => change.possible && change.tenantId === tenantId && change.at > run.at);

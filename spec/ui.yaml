@@ -635,11 +635,13 @@ screens:
         rule: >
           Going back to a query within the page shows it with the
           arguments it had, and its answer if nothing was sent that
-          could have changed something. Otherwise it runs again, for
-          as many pages as were shown. After a reload only what the
-          address holds is filled in.
+          could have changed something, and no operation on a record
+          was refused or found no such record. Otherwise it runs
+          again, for as many pages as were shown. After a reload only
+          what the address holds is filled in.
         serves:
-          partly: framework-runtime:requirements.admin.no-unmeant-change
+          - partly: framework-runtime:requirements.admin.no-unmeant-change
+          - partly: framework-runtime:requirements.admin.actions-on-records
   mutation:
     url: /admin/mutations/:mutation?tenant=<id>&record=<id>
     description: >

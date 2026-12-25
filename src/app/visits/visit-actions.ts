@@ -13,9 +13,9 @@ import { readCurrentRecord } from '../../records/read-record.ts';
 import type { AdminDescription } from '../../service/description.ts';
 import { browserTimeZone } from '../answer/value-text.tsx';
 import { freshId } from './fresh-id.ts';
-import { withChange, withVisit, type Memory } from './memory.ts';
+import { withChange, withNews, withVisit, type Memory } from './memory.ts';
 import { withRecordRead } from './start-visit.ts';
-import { isUnsettled, type MutationVisit, type QueryVisit, type Sent, type Visit } from './visit.ts';
+import { isUnsettled, type MutationVisit, type QueryVisit, type Run, type Sent, type Visit } from './visit.ts';
 
 /** What was filled in, checked and ready to go. */
 export interface Filled {
@@ -33,6 +33,8 @@ export interface VisitActions {
   run(key: string, filled: Filled, byItself: boolean): void;
   /** Runs this run again as it was, for as many pages as were shown. */
   runAsBefore(key: string, runId: string): void;
+  /** A query on a record was refused, or found none. */
+  recordRefused(run: Run): void;
   readRecord(key: string, context: FormContext, id: string): void;
   send(key: string, filled: Filled): void;
   newLabels(description: AdminDescription): LabelReader;
@@ -92,10 +94,11 @@ export function createVisitActions(options: VisitActionsOptions): VisitActions {
     const idempotent = isDeclaredIdempotent(operation);
     const sent = idempotent ? variables : { ...variables, [IDEMPOTENCY_KEY]: freshIdempotencyKey() };
     const labels = newLabels(description);
+    const isOnRecord = recordIdIn(context, form) !== null;
 
     function onChange(state: SubmissionState): void {
       if (!isUnsettled(state)) settled();
-      update((memory) => withChange(memory, token, tenantId, state));
+      update((memory) => withChange(memory, token, tenantId, state, isOnRecord));
       follow(key, token, (one) => ({ ...one, state }));
       if (state.is !== 'sending') changeMutation(key, (visit) => ({ ...visit, turn: visit.turn + 1 }));
       if (state.is === 'settled' && state.outcome.is === 'refused') refused(state.outcome);
@@ -170,6 +173,10 @@ export function createVisitActions(options: VisitActionsOptions): VisitActions {
       );
     },
 
+    recordRefused({ id, context }) {
+      update((memory) => withNews(memory, id, context.description.tenantId));
+    },
+
     readRecord(key, context, id) {
       const { operation, description } = context;
       if (!operation.actsOn) return;
@@ -179,6 +186,7 @@ export function createVisitActions(options: VisitActionsOptions): VisitActions {
       const record = { entity: operation.actsOn.entity, id };
       void readCurrentRecord({ client, description, tenantId, record, clock }).then((current) => {
         changeMutation(key, (visit) => withRecordRead(visit, token, current));
+        if (current.is === 'not-found') update((memory) => withNews(memory, token, tenantId));
         if (current.is === 'unauthenticated') onSignInEnded(current.message);
         if (current.is === 'failed' && current.refused) onDescriptionInDoubt();
       });
