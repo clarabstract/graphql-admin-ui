@@ -56,8 +56,8 @@ export interface PageFile {
 
 /**
  * The page's built files, by their path below `/admin/`, such as
- * `index.html` and `assets/main.js`. This package takes them from
- * the host and knows nothing else of the page.
+ * `index.html` and `assets/main-CnU1f7Tg.js`. This package takes
+ * them from the host and knows nothing else of the page.
  *
  * - `index.html` has to be there. It is the page.
  * - A path is one or more names joined by `/`. A name is made of
@@ -67,6 +67,12 @@ export interface PageFile {
  *
  * `createAdminUiSurface` checks these three and each `contentType`.
  * It never looks at what is in a file.
+ *
+ * Browsers may keep a file whose path starts with `assets/` for up
+ * to a year without asking for it again. So its name has to change
+ * whenever its body or its `contentType` does, as a name with a hash
+ * of the body in it does. A file whose name stays the same belongs
+ * outside `assets/`. Nothing here checks that.
  *
  * The page has to work under the headers `AdminUiSurface` gives. So
  * it is built to be served from `/admin/`, holds no inline script or
@@ -84,7 +90,10 @@ export type PageFiles = { readonly [path: string]: PageFile };
 export interface SignInApp {
   /**
    * One of the token check's `trustedIssuers`, written exactly the
-   * same.
+   * same, which `signInProblems` checks. The page can sign in only
+   * when it is also an Auth0 tenant or its custom domain, written
+   * `https://<domain>/`. Nothing here checks that, and in
+   * development and test mode it may be a local http issuer.
    */
   readonly issuer: string;
   /** The app's client ID, a non-empty string. */
@@ -98,24 +107,36 @@ export interface SignInApp {
  *
  * With an `app`, the page signs in like this:
  *
- * - It reads `<issuer>.well-known/openid-configuration`, the issuer
- *   given a final `/` if it has none. It signs in only when that
- *   document's `issuer` is exactly `app.issuer` and its
- *   `authorization_endpoint` and `token_endpoint` are on the
- *   issuer's origin. An issuer that keeps either elsewhere can't be
- *   used.
+ * - It signs in at Auth0's own addresses, on the origin of
+ *   `app.issuer`: `/authorize`, `/oauth/token` and, for signing out,
+ *   `/v2/logout`. It reads no discovery document.
  * - It uses an authorization code flow with PKCE. The code challenge
  *   method is `S256`. The page sends a fresh `state` each time and
  *   takes a code only with the `state` it sent. It asks for
- *   `audience` and every one of `scopes`, and for no refresh token.
+ *   `audience`, every one of `scopes` and `openid`, and for no
+ *   refresh token.
+ * - `openid` only gets it an ID token, taken from `/oauth/token`.
+ *   The page signs in only when that token's `iss` is exactly
+ *   `app.issuer`, its `aud` is `app.clientId` and its `nonce` is the
+ *   fresh one the page sent. It doesn't check the signature. It
+ *   keeps the token in memory and never sends it to the service,
+ *   and what a person may do never comes from it.
  * - The one return address is the page's own origin followed by
- *   `ADMIN_UI_PATHS.signInReturn`, exactly, for signing in and for
- *   coming back after signing out. The deployment setup registers
- *   that address and no other, with no wildcard.
- * - On return the page takes `code` and `state` out of the address
- *   before it does anything else. If it then goes back to where the
- *   person was, that is a path under `/admin/` on its own origin and
- *   nothing else.
+ *   `ADMIN_UI_PATHS.signInReturn`: exactly that for signing in,
+ *   and that with only `?state=` and a value after it for coming
+ *   back after signing out. The deployment setup registers that
+ *   address and no other, with no wildcard.
+ * - To sign out, the page lets go of its tokens and then sends the
+ *   whole tab to `/v2/logout` with the app's client ID and, as
+ *   `returnTo`, the return address with a fresh `state`. It sends
+ *   no token, no hint and no `federated`. Signing out at the issuer
+ *   counts as done only when the tab is back with that `state`,
+ *   which counts once.
+ * - On return, from signing in or from signing out, the page takes
+ *   `code`, `state`, `error` and `error_description` out of the
+ *   address before it does anything else. If it then goes back to
+ *   where the person was, that is a path under `/admin/` on its own
+ *   origin and nothing else.
  *
  * @spec(partly: "framework-runtime:requirements.auth.valid-token")
  * @spec(partly: "framework-runtime:requirements.admin.sign-in-not-borrowed")
@@ -325,7 +346,14 @@ export declare function createAdminUiSurface(
  * | `Referrer-Policy` | `no-referrer` |
  * | `Cross-Origin-Opener-Policy` | `same-origin` |
  * | `Cross-Origin-Resource-Policy` | `same-origin` |
- * | `Cache-Control` | `no-store` |
+ * | `Cache-Control` | `no-store`, but for the files below |
+ *
+ * A 200 that gives a file whose own path in `files` starts with
+ * `assets/` has `Cache-Control: max-age=31536000, immutable`
+ * instead. So a browser that has loaded the page can usually load it
+ * again without fetching those files. A forced reload fetches them.
+ * `index.html` is always `no-store`, whatever address it is given
+ * at, so a new version of the page is seen at the next load.
  *
  * The policy holds these directives, and no other:
  *
