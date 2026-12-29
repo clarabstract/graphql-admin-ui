@@ -42,7 +42,7 @@ export class World {
       issuer: ISSUER,
       clientId: 'admin-page',
       audience: 'https://api.example',
-      scopes: ['svc:read', 'svc:write'],
+      scopes: ['svc:read', 'svc:write', 'svc:admin'],
     },
     tokenByHand: false,
   };

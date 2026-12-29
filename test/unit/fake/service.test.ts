@@ -72,7 +72,7 @@ describe('the admin paths', () => {
 
   it('give the sign-in details to anyone', async () => {
     assert.deepEqual(await (await get('/admin/sign-in.json')).json(), {
-      app: { issuer: issuer.issuer, clientId: 'library-admin', audience: 'https://library.example/api', scopes: ['library:read', 'library:write'] },
+      app: { issuer: issuer.issuer, clientId: 'library-admin', audience: 'https://library.example/api', scopes: ['library:read', 'library:write', 'library:admin'] },
       tokenByHand: false,
     });
     const byHand = await startFakeService({ pageDir });

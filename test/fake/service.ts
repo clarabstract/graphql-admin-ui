@@ -17,7 +17,7 @@ import { seed, type TenantData } from './domain/store.ts';
 import { breakConnection, listen, type LoggedRequest } from './http.ts';
 import type { FakeIssuer } from './issuer.ts';
 import { createSigner } from './tokens.ts';
-import { AUDIENCE, CLAIMS, CLIENT_ID, claimsFor, READ_SCOPE, TENANTS, USERS, WRITE_SCOPE, type FakeUser, type UserName } from './users.ts';
+import { ADMIN_SCOPE, AUDIENCE, CLAIMS, CLIENT_ID, claimsFor, READ_SCOPE, TENANTS, USERS, WRITE_SCOPE, type FakeUser, type UserName } from './users.ts';
 
 export type ErrorCode = 'BAD_USER_INPUT' | 'FORBIDDEN' | 'UNAUTHENTICATED' | 'INTERNAL_SERVER_ERROR';
 
@@ -312,7 +312,7 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
       tenantId: caller.tenantId,
       tenants: caller.tenants,
       roles: ['LIBRARIAN', 'READER'],
-      scopes: [READ_SCOPE, WRITE_SCOPE],
+      scopes: [READ_SCOPE, WRITE_SCOPE, ADMIN_SCOPE],
     });
     const root = (args: Record<string, unknown>): unknown => {
       const variables = sent.variables ?? {};
@@ -388,7 +388,7 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
       if (target === 'sign-in.json') {
         value = {
           app: signIn.app
-            ? { issuer: issuerUrl, clientId: CLIENT_ID, audience: AUDIENCE, scopes: [READ_SCOPE, WRITE_SCOPE] }
+            ? { issuer: issuerUrl, clientId: CLIENT_ID, audience: AUDIENCE, scopes: [READ_SCOPE, WRITE_SCOPE, ADMIN_SCOPE] }
             : null,
           tokenByHand: signIn.tokenByHand,
         };
@@ -434,7 +434,7 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
     clientId: CLIENT_ID,
     redirectUri: `${server.origin}/admin/`,
     audience: AUDIENCE,
-    scopes: [READ_SCOPE, WRITE_SCOPE],
+    scopes: [READ_SCOPE, WRITE_SCOPE, ADMIN_SCOPE],
   });
 
   return {
@@ -472,7 +472,7 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
         tenantId: tenant,
         tenants: Object.keys(u.tenants),
         roles: u.tenants[tenant] ?? [],
-        scopes: [READ_SCOPE, WRITE_SCOPE],
+        scopes: [READ_SCOPE, WRITE_SCOPE, ADMIN_SCOPE],
       });
     },
     data(tenantId = TENANTS.main) {

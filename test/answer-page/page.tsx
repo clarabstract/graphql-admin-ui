@@ -16,7 +16,7 @@ import { describe as describeModel } from '../fake/domain/describe.ts';
 import { HANDLERS } from '../fake/domain/handlers.ts';
 import { LIBRARY } from '../fake/domain/model.ts';
 import { seed } from '../fake/domain/store.ts';
-import { READ_SCOPE, TENANTS, WRITE_SCOPE } from '../fake/users.ts';
+import { ADMIN_SCOPE, READ_SCOPE, TENANTS, WRITE_SCOPE } from '../fake/users.ts';
 import './page.css';
 
 const asked = new URLSearchParams(location.search);
@@ -34,7 +34,7 @@ const description: AdminDescription = describeModel(LIBRARY, {
   tenantId: TENANTS.main,
   tenants: [TENANTS.main],
   roles: ['LIBRARIAN'],
-  scopes: [READ_SCOPE, WRITE_SCOPE],
+  scopes: [READ_SCOPE, WRITE_SCOPE, ADMIN_SCOPE],
 });
 const operation = description.operations.find((one) => one.name === name)!;
 

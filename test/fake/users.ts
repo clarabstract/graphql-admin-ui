@@ -9,6 +9,7 @@ export const AUDIENCE = 'https://library.example/api';
 export const CLIENT_ID = 'library-admin';
 export const READ_SCOPE = 'library:read';
 export const WRITE_SCOPE = 'library:write';
+export const ADMIN_SCOPE = 'library:admin';
 
 const NAMESPACE = 'https://library.example/claims/';
 export const CLAIMS = {
@@ -60,7 +61,7 @@ export const USERS = {
 export type UserName = keyof typeof USERS;
 
 /** The claims of an access token for `name`, but for `iss`, `exp` and `iat`. */
-export function claimsFor(name: UserName, scopes: string = `${READ_SCOPE} ${WRITE_SCOPE}`): Record<string, unknown> {
+export function claimsFor(name: UserName, scopes: string = `${READ_SCOPE} ${WRITE_SCOPE} ${ADMIN_SCOPE}`): Record<string, unknown> {
   const u: FakeUser = USERS[name];
   return {
     sub: u.sub,

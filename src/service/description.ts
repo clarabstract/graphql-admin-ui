@@ -250,8 +250,8 @@ export interface SignInDetails {
   readonly app:
     | (SignInApp & {
         readonly audience: string;
-        /** The service's read scope, then its write scope. */
-        readonly scopes: readonly [string, string];
+        /** The service's read scope, its write scope, then its admin scope. */
+        readonly scopes: readonly [string, string, string];
       })
     | null;
   /**

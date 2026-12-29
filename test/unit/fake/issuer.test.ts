@@ -26,7 +26,7 @@ const request = (extra: Record<string, string> = {}) =>
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
     code_challenge_method: 'S256',
     audience: 'https://library.example/api',
-    scope: 'openid library:read library:write',
+    scope: 'openid library:read library:write library:admin',
     ...extra,
   }).toString();
 const authorize = (query: string, cookie = '') =>

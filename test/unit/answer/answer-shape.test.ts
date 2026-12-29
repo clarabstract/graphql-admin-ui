@@ -6,9 +6,9 @@ import { typeWords } from '../../../src/app/answer/type-words.ts';
 import type { ObjectShape, ResponseShape } from '../../../src/service/description.ts';
 import { describe } from '../../fake/domain/describe.ts';
 import { LIBRARY } from '../../fake/domain/model.ts';
-import { READ_SCOPE, WRITE_SCOPE } from '../../fake/users.ts';
+import { ADMIN_SCOPE, READ_SCOPE, WRITE_SCOPE } from '../../fake/users.ts';
 
-const description = describe(LIBRARY, { tenantId: 't', tenants: ['t'], roles: ['LIBRARIAN'], scopes: [READ_SCOPE, WRITE_SCOPE] });
+const description = describe(LIBRARY, { tenantId: 't', tenants: ['t'], roles: ['LIBRARIAN'], scopes: [READ_SCOPE, WRITE_SCOPE, ADMIN_SCOPE] });
 const shapeOf = (name: string) => description.operations.find((one) => one.name === name)!.responseShape;
 const itemOf = (shape: ResponseShape) => (shape as Extract<ResponseShape, { kind: 'list' }>).item as ObjectShape;
 
