@@ -78,26 +78,10 @@ ui.everywhere.renewal-fails:
     - spec/conventions/less-machinery-conditions.md
   date: 2026-12-28
 ui.everywhere.sign-in-ends-midway:
-  origin: own
-  title: When a sign-in ends, the page waits for a click
-  added: >
-    that the screen stays until they choose to sign in again, where the
-    page went to sign in by itself before
-  gets: >
-    The page never leaves while someone is in the middle of a form or
-    reading an answer. They can finish reading or copy something, and
-    sign in when they are ready.
-  costs: >
-    One more click, at most weekly for a page left open, or after
-    three days unused. Nothing can be run until then. The form comes
-    back afterwards, but an answer on the screen doesn't.
-  alternative:
-    text: The page goes to sign in by itself, as it does today.
-    gets: No click when the issuer still knows them.
-    costs: >
-      The screen goes away without warning, at whatever moment the
-      sign-in ends. The form comes back, but an answer they were
-      reading is gone before they could copy anything from it.
+  # Asked: the page stays put when a sign-in ends and offers to sign in again
+  origin: told
+  quote: "ok"
+  date: 2026-12-29
   specialist-review:
     specialist: security
     outcome: decided
@@ -544,39 +528,10 @@ ui.screens.mutation.rules.filling-in:
     how a value is left out, set to no value or added, and how a
     list's items are moved
 ui.screens.mutation.rules.picks-a-record:
-  origin: own
-  title: Searching a pick list finds only records loaded so far
-  added: >
-    Picking a record from a list was agreed by Clara on 2026-12-24
-    ("yes proceed with what you recommended"), and that a record there
-    can only be picked ("the only thing you can do with results is
-    select them to insert their ID"). On 2026-12-27 she agreed to
-    filter the list with the query's own arguments ("Can we use
-    available queries to filter for a specific item in the list?") and
-    to a list that needs a value first ("1 yes"). The rest: that the
-    list is asked for only when opened, a page at a time, that looking
-    for a label covers only what is loaded, that the filters are
-    submitted rather than applied as they type, that they are
-    forgotten after picking, that one of them can be a picked record
-    too, and that `first` is 50 where the query needs one
-  gets: >
-    Opening a form asks the service for nothing extra, and a query that
-    lists a kind of record in pages is all its pick list needs.
-  costs: >
-    In a long list without a name filter they load page after page,
-    about 50 records each, or paste the ID. Filters take a button press
-    and are entered again for every pick.
-  alternative:
-    text: >
-      Filters apply while they type, and stay filled in for the next
-      pick.
-    gets: >
-      One press less for each search, and a second pick from the same
-      list starts where the first one ended.
-    costs: >
-      The service is asked again at every pause in the typing, and a
-      filter left from the last pick can hide the record they want
-      now.
+  # Asked: a search covers the loaded records, and filters apply on a press
+  origin: told
+  quote: "ok"
+  date: 2026-12-29
   specialist-review:
     specialist: security
     outcome: decided

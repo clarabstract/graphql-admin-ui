@@ -164,9 +164,11 @@
     "ui.everywhere.sign-in-ends-midway": {
       "factors": {
         "decided": {
-          "value": "partly",
-          "origin": "own",
-          "why": "Staying on the screen until they choose is added; security decided what is sent, dropped and brought back"
+          "value": "yes",
+          "quote": "ok",
+          "origin": "told",
+          "date": "2026-12-29",
+          "why": "The reviewer decided it"
         },
         "uncertainty": {
           "value": "low",
@@ -182,10 +184,10 @@
         }
       },
       "specialist": null,
-      "of": "cIkfrsog1aX-PDGU",
-      "level": "maybe",
+      "level": "skip",
       "route": "reviewer",
-      "step": 4
+      "step": 1,
+      "of": "cIkfrsog1aX-PDGU"
     },
     "ui.everywhere.token-in-memory-only": {
       "factors": {
@@ -2023,9 +2025,11 @@
     "ui.screens.mutation.rules.picks-a-record": {
       "factors": {
         "decided": {
-          "value": "partly",
-          "origin": "own",
-          "why": "Picking, pick-only records and filtering were agreed; loading, page size, loaded-only search and nested picks are added"
+          "value": "yes",
+          "quote": "ok",
+          "origin": "told",
+          "date": "2026-12-29",
+          "why": "The reviewer decided it"
         },
         "uncertainty": {
           "value": "low",
@@ -2041,10 +2045,10 @@
         }
       },
       "specialist": null,
-      "of": "rjeRIC-2KUvH0Syn",
-      "level": "maybe",
+      "level": "skip",
       "route": "reviewer",
-      "step": 4
+      "step": 1,
+      "of": "rjeRIC-2KUvH0Syn"
     },
     "ui.screens.mutation.rules.control-for-each-type": {
       "factors": {
