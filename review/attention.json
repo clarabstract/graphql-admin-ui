@@ -3,29 +3,30 @@
   "reviewer": "clara",
   "skill": "spec-component",
   "scope": "graphql-admin-ui",
-  "rated": "2026-12-23",
+  "rated": "2026-12-29T05:43:49.281Z",
   "items": {
     "ui.everywhere.signed-in-only": {
       "factors": {
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "The service checks every call again, so the rule is plain"
         },
         "impact": {
           "value": "high",
-          "why": "A gap here shows the service to someone not signed in"
+          "why": "Decides what someone without a sign-in can see"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "UfTBrXA4Da9NMpuc",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -35,22 +36,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, and unasked sign-in follows the stays-signed-in requirement"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "Matches the sign-in requirement, with the loop cases bounded"
         },
         "impact": {
           "value": "high",
-          "why": "Signing in unasked at the wrong time hands a session to the wrong person"
+          "why": "A wrong rule loops or signs someone in unasked"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "NCi9092pc7fyh_dC",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -60,22 +62,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "Each in-flight case is stated with what happens to its tokens"
         },
         "impact": {
           "value": "high",
-          "why": "A sign-out that does not hold lets the next browser user in"
+          "why": "A miss leaves a live sign-in after sign-out"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "jRUVwtsyUrBU-3zH",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -85,22 +88,75 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "The usual code flow handling"
         },
         "impact": {
           "value": "high",
-          "why": "A fault here lets another site plant or take a sign-in"
+          "why": "A forged or kept answer could sign the wrong person in"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "Q_BxZPtsuc7uvdCg",
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.everywhere.renews-by-itself": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided it, nothing of the reviewer is left open"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Which answers allow a resend rests on the service giving that code before anything runs"
+        },
+        "impact": {
+          "value": "high",
+          "why": "A wrong resend changes data nobody asked to change"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security is decided by the specialist and nothing else in it is open"
+        }
+      },
+      "specialist": null,
+      "of": "7-YMaGRfpIAC8SzV",
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "ui.everywhere.renewal-fails": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided it, and keeping and telling follow the requirements"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Failures are sorted by the issuer error, with the unclear ones kept safe"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "A wrong sort costs an extra sign-in or a stuck page"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security is decided by the specialist and nothing else in it is open"
+        }
+      },
+      "specialist": null,
+      "of": "iNDyxcZD-tiNzZKv",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -108,49 +164,51 @@
     "ui.everywhere.sign-in-ends-midway": {
       "factors": {
         "decided": {
-          "value": "yes",
-          "origin": "specialist",
-          "why": "Security decided the new wording and the text matches the recorded decision"
+          "value": "partly",
+          "origin": "own",
+          "why": "Staying on the screen until they choose is added; security decided what is sent, dropped and brought back"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "The alternative is named and keeping the screen leads to the requirement that typed text is not lost"
         },
         "impact": {
-          "value": "high",
-          "why": "A wrong match shows one person's typed data or pending change to another"
+          "value": "medium",
+          "why": "Changes what happens to someone mid-task when a sign-in ends, and is changeable in the page"
         },
         "leverage": {
-          "value": "low",
-          "why": "Security decides this alone under the profile"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "skip",
+      "of": "cIkfrsog1aX-PDGU",
+      "level": "maybe",
       "route": "reviewer",
-      "step": 1
+      "step": 4
     },
     "ui.everywhere.token-in-memory-only": {
       "factors": {
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "Lists every place a token may and may not be"
         },
         "impact": {
           "value": "high",
-          "why": "A leaked token carries every role the person has, across later services too"
+          "why": "A leaked token acts as the person"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "jrofByWB0WY9Ba5e",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -160,22 +218,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the new wording and the text matches the recorded decision"
+          "why": "Security decided the storage and its bounds"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "What is stored, for how long and who gets it back are all stated"
         },
         "impact": {
           "value": "high",
-          "why": "Stored form values can be read by whoever uses the browser next"
+          "why": "Stored form values could reach another person"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "oWVioCUrjKGXKRHL",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -185,22 +244,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "Treating stored text as plain text is the only safe reading"
         },
         "impact": {
           "value": "high",
-          "why": "Markup followed from stored text runs inside a signed-in session"
+          "why": "Markup from a record would act with the sign-in"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "JajCWUS67WI9uFop",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -210,22 +270,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "A conventional display choice; the label half is set by the entity spec format"
+          "why": "Shows what was sent, with time zone made visible"
         },
         "impact": {
           "value": "low",
-          "why": "Display formatting is easy to change later"
+          "why": "Display format, easy to change"
         },
         "leverage": {
-          "value": "low",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "WKTOpv3qWwSHPnns",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -233,49 +294,51 @@
     "ui.everywhere.records-by-label": {
       "factors": {
         "decided": {
-          "value": "no",
+          "value": "partly",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "Label links and pick-only lists were asked for; where a link leads and keeping typed text are added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Requirement and admin contract settle the lookup and the fallback to the ID"
+          "why": "Opening the record on its own query and returning intact is conventional"
         },
         "impact": {
-          "value": "medium",
-          "why": "Lookup behaviour decides how every record reads, but can be changed inside the page"
+          "value": "low",
+          "why": "Navigation detail inside the page, easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "J8mmXunnYfFLwRsu",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
     "ui.everywhere.offers-on-records": {
       "factors": {
         "decided": {
-          "value": "no",
+          "value": "partly",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "One offer per argument was asked for; place names, the own-query exception and unknown state are added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The description contract settles state gating; only leaving out the current query is new"
+          "why": "Places and which one is held back are what the surface contract fixes"
         },
         "impact": {
           "value": "medium",
-          "why": "Which actions appear on a record shapes daily use and is changeable"
+          "why": "Decides which actions people see on every record"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "qtM7BfGjuuahambK",
       "level": "maybe",
       "route": "reviewer",
       "step": 4
@@ -285,22 +348,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "One answer for unknown and hidden operations reveals nothing"
         },
         "impact": {
           "value": "medium",
-          "why": "A difference would tell a caller what else the service has"
+          "why": "Telling them apart would reveal what exists"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "5VL3OOkvP-GI_PvT",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -308,24 +372,25 @@
     "ui.everywhere.follows-the-service": {
       "factors": {
         "decided": {
-          "value": "no",
+          "value": "partly",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "Security approved it; when the description is re-read and what stays on screen is functional"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Refusals are now excepted, so it no longer clashes with description-refused"
+          "why": "Keeping what was typed and leaving the screen on a failed re-read is the cautious choice"
         },
         "impact": {
           "value": "low",
-          "why": "Behaviour after a service change, easy to adjust"
+          "why": "Refresh timing inside the page, easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "7NketyQbWr_EBa1D",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -335,22 +400,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, matching the named-groups requirement"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "Name with ID where there is a choice is what the requirement states"
         },
         "impact": {
           "value": "high",
-          "why": "A mixed-up tenant shows or changes another household's data"
+          "why": "Working in the wrong tenant changes the wrong data"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "4Pg5JChyHnkSlr-N",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -358,25 +424,26 @@
     "ui.everywhere.description-refused": {
       "factors": {
         "decided": {
-          "value": "no",
+          "value": "partly",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "Choosing a tenant is fixed by the contract; the refusal screen and ways out are added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Follows the refusal answers the admin contract lists"
+          "why": "Message, sign out and a way back cover the dead ends"
         },
         "impact": {
-          "value": "medium",
-          "why": "Decides whether a refused person has a way out"
+          "value": "low",
+          "why": "An error screen, easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "82Y4TzJQhNcUzaW3",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
@@ -385,22 +452,76 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Offering sign-out and tenant change everywhere is conventional"
+          "why": "Account controls on every screen is conventional"
         },
         "impact": {
           "value": "low",
-          "why": "Placement of two controls is easy to change"
+          "why": "Placement, easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "9w7zDy0RGzwrjtAz",
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.everywhere.menu-on-every-screen": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "own",
+          "why": "Navigation was asked for; grouping by entity, order and narrow-window folding are added"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The grouping rule is defined down to ties and operations with no entity"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Shapes how every screen is navigated"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and design are always the reviewer's"
+        }
+      },
+      "specialist": null,
+      "of": "0s_YdE6SA_TdDnLT",
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.everywhere.marks": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "built-on",
+          "why": "Both kinds of mark were asked for; where they show and that they have names are added",
+          "on": "ui.everywhere.menu-on-every-screen"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Accessible names and not colour alone are standard"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Small visual additions"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
+        }
+      },
+      "specialist": null,
+      "of": "YtevKSVyAStZKlte",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -410,22 +531,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "Follows the sign-in details the contract gives"
         },
         "impact": {
           "value": "medium",
-          "why": "It is the only door to the page"
+          "why": "The entry to everything, though changeable"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "ZhzaNk-wD3FFdONq",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -435,22 +557,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "The contract says which ways exist"
         },
         "impact": {
           "value": "high",
-          "why": "A token box in production would be a way in that should not exist"
+          "why": "A paste box where not allowed widens the way in"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "SrqPfH2TRyrNhzbp",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -460,22 +583,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Ordinary loading state"
+          "why": "Plain loading state"
         },
         "impact": {
           "value": "low",
-          "why": "Cosmetic and easy to change"
+          "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "-7TUTKg_yZw935Fy",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -485,22 +609,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Ordinary retry state"
+          "why": "Plain error with retry"
         },
         "impact": {
           "value": "low",
-          "why": "Easy to change"
+          "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "v5yAVtJSuOrvTeaY",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -510,22 +635,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Ordinary progress state"
+          "why": "Plain progress state"
         },
         "impact": {
           "value": "low",
-          "why": "Cosmetic and easy to change"
+          "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "sEa2KBwc8R8GtTWy",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -535,22 +661,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "Only says why and offers the ways in"
         },
         "impact": {
           "value": "low",
-          "why": "Wording of a prompt to sign in again"
+          "why": "Wording and when it shows, easy to change"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "PTCu9zDVQoCBn1Mz",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -560,22 +687,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "Own words only, per the contract"
         },
         "impact": {
           "value": "medium",
-          "why": "Showing issuer text would let a crafted address put words on the page"
+          "why": "Showing the issuer text would let a link put words on the page"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "R4BMrgRHDTseDAg-",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -585,22 +713,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "The warning covers what the page cannot confirm"
         },
         "impact": {
           "value": "medium",
-          "why": "A person told nothing may leave a shared browser still known"
+          "why": "A person could think the issuer forgot them when it did not"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "DxixsGmr4uYsWk8R",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -610,22 +739,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "The condition is exact and separate from a later refusal"
         },
         "impact": {
           "value": "low",
-          "why": "Affects development and fresh sign-in refusals only"
+          "why": "A message state, easy to change"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "-Dcvjk42fz-8FAQU",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -635,22 +765,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "When a fresh sign-in is asked for is spelled out"
         },
         "impact": {
           "value": "high",
-          "why": "This is the path every token comes through"
+          "why": "A wrong rule lets the next user of the browser in"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "pEkAn0-A0P0opbUs",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -660,22 +791,23 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security decided the item and the text matches the recorded decision"
+          "why": "Security decided it, nothing of the reviewer is left open"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The security decision settles the choices the item makes"
+          "why": "Offered only when the service says so"
         },
         "impact": {
           "value": "medium",
-          "why": "Development and test only, but it takes a real token"
+          "why": "A token typed in has to stay unreadable"
         },
         "leverage": {
           "value": "low",
-          "why": "Security decides this alone under the profile"
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "cKoU4I5lwwL9u9RS",
       "level": "skip",
       "route": "reviewer",
       "step": 1
@@ -685,22 +817,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The admin contract requires a choice when no tenant can be told"
+          "why": "Asking when the service cannot tell follows the contract"
         },
         "impact": {
-          "value": "medium",
-          "why": "Every person with no default passes through it"
+          "value": "low",
+          "why": "A single picker screen, easy to change"
         },
         "leverage": {
-          "value": "low",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "L-HclCCAgKjs-5sy",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -708,49 +841,51 @@
     "ui.screens.choose-tenant.shows.tenants": {
       "factors": {
         "decided": {
-          "value": "no",
-          "origin": "own",
-          "why": "The writing agent chose this"
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided it, matching the named-groups requirement"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The contract gives only IDs and says none is picked for them"
+          "why": "Name with ID and none preselected is stated by both"
         },
         "impact": {
-          "value": "low",
-          "why": "Nothing else to show, and easy to change if names appear"
+          "value": "medium",
+          "why": "Picking the wrong tenant changes the wrong data"
         },
         "leverage": {
-          "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "value": "low",
+          "why": "Security is decided by the specialist and nothing else in it is open"
         }
       },
       "specialist": null,
+      "of": "c-VsMg6oT7TQ0bt2",
       "level": "skip",
       "route": "reviewer",
-      "step": 4
+      "step": 1
     },
     "ui.screens.choose-tenant.states.loading": {
       "factors": {
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Ordinary loading state"
+          "why": "Plain loading state"
         },
         "impact": {
           "value": "low",
-          "why": "Cosmetic"
+          "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "IRbHpzUSPWP_TT5I",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -760,22 +895,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Ordinary retry state"
+          "why": "Plain error with retry"
         },
         "impact": {
           "value": "low",
-          "why": "Easy to change"
+          "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "rFGJwzmApemXFBBI",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -785,22 +921,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Follows the refusal rules already stated"
+          "why": "The only sensible result of a choice"
         },
         "impact": {
           "value": "low",
-          "why": "A small flow that is easy to change"
+          "why": "Nothing hard to undo"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "e10L0XN9gZIp2lwV",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -809,27 +946,25 @@
       "factors": {
         "decided": {
           "value": "partly",
-          "origin": "from-solution",
-          "requirements": [
-            "framework-runtime:requirements.admin.generated-from-contract"
-          ],
-          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+          "origin": "own",
+          "why": "Its address and /admin being the same screen are added to the required page of operations"
         },
         "uncertainty": {
           "value": "low",
-          "why": "One list at the fixed admin address; the tenant parameter follows the tenant rule"
+          "why": "Addresses follow the surface paths and tenant rule"
         },
         "impact": {
-          "value": "medium",
-          "why": "Address scheme is what bookmarks depend on"
+          "value": "low",
+          "why": "An address, easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "o5DFXlUHviu7xkN6",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
@@ -838,22 +973,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Name and purpose are what the description gives"
+          "why": "Name and purpose come straight from the description"
         },
         "impact": {
           "value": "low",
           "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "tBn4zw6ka2ywYkmP",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -862,27 +998,25 @@
       "factors": {
         "decided": {
           "value": "partly",
-          "origin": "from-solution",
-          "requirements": [
-            "framework-runtime:requirements.admin.generated-from-contract"
-          ],
-          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+          "origin": "own",
+          "why": "Descriptions, marks and order are added to the required list of operations"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Flat list in schema order with queries first, matching the description order"
+          "why": "Queries then mutations in schema order is the obvious order"
         },
         "impact": {
-          "value": "medium",
-          "why": "The main way in, but layout is easy to change"
+          "value": "low",
+          "why": "List order and text, easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "PrZjSdhet6afZpgr",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
@@ -891,22 +1025,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Ordinary loading state"
+          "why": "Plain loading state"
         },
         "impact": {
           "value": "low",
-          "why": "Cosmetic"
+          "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "GAKyIFja0IStWpbK",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -916,22 +1051,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The admin contract says not to sign in again after a server failure"
+          "why": "Retry without signing in again matches the contract"
         },
         "impact": {
           "value": "low",
-          "why": "Easy to change"
+          "why": "Error state, easy to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "47-UCIcyeJFd1USf",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -941,22 +1077,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Refers to the shared refusal rule"
+          "why": "Only points at the refusal rule"
         },
         "impact": {
           "value": "low",
-          "why": "Adds no behaviour of its own"
+          "why": "Changes nothing of its own"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "Pc2oFsmGykBC5-OD",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -966,22 +1103,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Follows from the description holding no operations"
+          "why": "Says there is nothing to run"
         },
         "impact": {
           "value": "low",
-          "why": "Easy to change"
+          "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "Q1wAcymNAczvNgem",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -990,26 +1128,24 @@
       "factors": {
         "decided": {
           "value": "partly",
-          "origin": "from-solution",
-          "requirements": [
-            "framework-runtime:requirements.admin.generated-from-contract"
-          ],
-          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+          "origin": "own",
+          "why": "Starting empty is added to the required opening of an operation"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Opening an empty form is the only reasonable way"
+          "why": "An empty form is the only sensible start"
         },
         "impact": {
           "value": "low",
-          "why": "Plain navigation"
+          "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "xlkbS4-ZoizDUfXx",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1018,26 +1154,24 @@
       "factors": {
         "decided": {
           "value": "partly",
-          "origin": "from-solution",
-          "requirements": [
-            "framework-runtime:requirements.admin.generated-from-contract"
-          ],
-          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+          "origin": "own",
+          "why": "Starting empty is added to the required opening of an operation"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Opening an empty form is the only reasonable way"
+          "why": "An empty form is the only sensible start"
         },
         "impact": {
           "value": "low",
-          "why": "Plain navigation"
+          "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "OSWQ_Mn4Ub5Qs2wa",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1045,24 +1179,25 @@
     "ui.screens.start.actions.change-tenant": {
       "factors": {
         "decided": {
-          "value": "no",
-          "origin": "own",
-          "why": "The writing agent chose this"
+          "value": "partly",
+          "origin": "specialist",
+          "why": "Security approved the choices; where switching and going back lead is functional"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Returning to the start screen avoids carrying records across tenants"
+          "why": "Each screen keeping its own tenant follows the address rule"
         },
         "impact": {
           "value": "low",
-          "why": "Easy to change later"
+          "why": "Navigation detail, easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "QJQbBncLO9Xxl1O1",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1072,22 +1207,23 @@
         "decided": {
           "value": "partly",
           "origin": "specialist",
-          "why": "Security decided the sign-out; also asking when a tab is away at the issuer was added after"
+          "why": "Security decided how tokens end; asking first about a pending change is usability"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Sign-out already removes what such a tab stored, so warning first follows"
+          "why": "Warning before losing track of a change is conventional"
         },
         "impact": {
-          "value": "medium",
-          "why": "The added part is a warning before a pending change is lost track of"
+          "value": "low",
+          "why": "A confirmation prompt, easy to change"
         },
         "leverage": {
-          "value": "low",
-          "why": "Security decides this alone under the profile"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "4XhJ8qi9wJ8p2_DU",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1095,25 +1231,26 @@
     "ui.screens.query": {
       "factors": {
         "decided": {
-          "value": "no",
+          "value": "partly",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "Security decided a wrong place goes nowhere; the address form is added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Address shape with a record parameter is the plain way to open a prefilled query"
+          "why": "The path follows the recordIds paths of the contract"
         },
         "impact": {
-          "value": "medium",
-          "why": "Addresses are what bookmarks and record actions build on"
+          "value": "low",
+          "why": "Only the page makes these links, so the form is easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "B72T-oUCEsbXPWcY",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
@@ -1121,27 +1258,25 @@
       "factors": {
         "decided": {
           "value": "partly",
-          "origin": "from-solution",
-          "requirements": [
-            "framework-runtime:requirements.admin.forms-like-graphql"
-          ],
-          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
+          "origin": "own",
+          "why": "Folding was agreed; position, what stays in sight and unfolding are added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The requirement and description contract dictate the structure; little is added"
+          "why": "Keeping set values visible and unfolding on a problem are standard"
         },
         "impact": {
-          "value": "medium",
-          "why": "The central layout, but largely fixed by the requirement already"
+          "value": "low",
+          "why": "Layout detail, easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "d2mtIpmAyorLzEIF",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
@@ -1149,28 +1284,25 @@
       "factors": {
         "decided": {
           "value": "partly",
-          "origin": "from-solution",
-          "requirements": [
-            "framework-runtime:requirements.admin.forms-like-graphql",
-            "framework-runtime:requirements.admin.generated-from-contract"
-          ],
-          "why": "The requirement gives the structure; offering blocks or a table is detail beyond it"
+          "origin": "own",
+          "why": "Keeping arrival order is added; nesting and the two views come from requirements and other items"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The table alternative is now offered by the list view toggle, rated on its own items"
+          "why": "Showing items as they came is the plain choice"
         },
         "impact": {
-          "value": "medium",
-          "why": "Decides how answers read, with the list layout now switchable"
+          "value": "low",
+          "why": "Ordering, easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "teaLd9KlcxS4LqXU",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
@@ -1179,22 +1311,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Ordinary loading state"
+          "why": "Plain loading state"
         },
         "impact": {
           "value": "low",
-          "why": "Cosmetic"
+          "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "k8AJqJrOYeyZPQWj",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1204,22 +1337,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Same as the start screen"
+          "why": "Only points at the start screen"
         },
         "impact": {
           "value": "low",
-          "why": "Adds no behaviour"
+          "why": "Changes nothing of its own"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "uq4QCHgatPPrNDRQ",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1229,22 +1363,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Hiding the earlier answer avoids reading a stale one as current"
+          "why": "Hiding an old answer avoids reading it as new"
         },
         "impact": {
           "value": "low",
           "why": "Easy to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "pRBCHf1USlrVKlqm",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1254,22 +1389,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Follows the contract's null answer for a single record"
+          "why": "Says the record was not found"
         },
         "impact": {
           "value": "low",
-          "why": "Copy only"
+          "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "4QqR9bVOVSxABljP",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1279,22 +1415,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Ordinary empty state"
+          "why": "Says the list is empty"
         },
         "impact": {
           "value": "low",
-          "why": "Copy only"
+          "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "TLGNZItzX22LTruY",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1304,47 +1441,49 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Running by itself when nothing is needed is safe for reads and matches record actions"
+          "why": "Running by itself is safe for reads, and the last run wins"
         },
         "impact": {
-          "value": "medium",
-          "why": "Shapes how queries feel, and is easy to change"
+          "value": "low",
+          "why": "Reads only, and the automatic run is easy to remove"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "1gl8xcXdKQ1zAJqM",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
     "ui.screens.query.actions.next-page": {
       "factors": {
         "decided": {
-          "value": "no",
+          "value": "partly",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "Which arguments are used, appending and restarting after sign-in are added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The operation spec format defines the paging shape"
+          "why": "Keeping the arguments of the answer avoids mixing two queries"
         },
         "impact": {
           "value": "low",
-          "why": "Appending pages is easy to change"
+          "why": "Paging detail, easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "5FpCcDCZMlNaB-Yo",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1354,48 +1493,105 @@
         "decided": {
           "value": "partly",
           "origin": "built-on",
-          "on": "ui.screens.mutation.rules.starts-as-the-record",
-          "why": "The label beside the ID and going straight to confirm for some destructive mutations are added"
+          "why": "Offering with the ID filled is required; the label and going straight to confirm are added",
+          "on": "ui.screens.mutation.rules.starts-as-the-record"
         },
         "uncertainty": {
           "value": "medium",
-          "why": "Skipping the form for a destructive mutation that takes only the ID was not asked for, and showing the form first is an alternative"
+          "why": "Skipping the form for an ID-only destroy was not asked for, and cancelling then lands on a form, not the list"
         },
         "impact": {
           "value": "medium",
-          "why": "Changes how close one click is to destroying a record, with confirmation still required"
+          "why": "Sets how close one click is to destroying a record, with a confirm still required"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "ikFlz5n7DVWrSj3O",
       "level": "review",
       "route": "reviewer",
       "step": 3
+    },
+    "ui.screens.query.actions.switch-list-view": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "told",
+          "why": "The toggle and long text were asked for; which lists get it and how nesting shows are added",
+          "quote": "I would actually love a toggle for that so I can see a result either as a list of blocks or as a table.",
+          "date": "2026-12-23"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Cells holding nested fields follow the schema structure"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Display detail inside the page, easy to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
+        }
+      },
+      "specialist": null,
+      "of": "biZaBPQVHm8hQeoq",
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.query.rules.list-view-kept": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "built-on",
+          "why": "Default view, how long a choice lasts and what the browser keeps are added",
+          "on": "ui.screens.query.actions.switch-list-view"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Remembering the last choice with the schema-like view first is conventional"
+        },
+        "impact": {
+          "value": "low",
+          "why": "One stored view preference, trivial to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
+        }
+      },
+      "specialist": null,
+      "of": "TY0WYzpEHS6raWgu",
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
     },
     "ui.screens.query.rules.filling-in": {
       "factors": {
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Only points at the mutation screen's rules, the two control rules included"
+          "why": "Only points at the mutation form rules"
         },
         "impact": {
           "value": "low",
           "why": "Changes nothing of its own"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Rated on the rules it points to"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "8wPu87O93iB5e1v4",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1403,50 +1599,52 @@
     "ui.screens.query.rules.as-it-was-on-return": {
       "factors": {
         "decided": {
-          "value": "no",
+          "value": "partly",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "Re-reading after a refusal is planned; what is kept, page count and reload are added"
         },
         "uncertainty": {
-          "value": "medium",
-          "why": "What counts as able to have changed something is left vague"
+          "value": "low",
+          "why": "Anything sent counts as able to change something, which errs toward reading again"
         },
         "impact": {
           "value": "low",
-          "why": "Cache behaviour on going back is easy to change"
+          "why": "Caching on going back, easy to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "General UI behaviour within the reviewer's React specialty"
+          "value": "high",
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "KwA7yJWrweSGXI4F",
+      "level": "skip",
       "route": "reviewer",
-      "step": 3
+      "step": 4
     },
     "ui.screens.mutation": {
       "factors": {
         "decided": {
-          "value": "no",
+          "value": "partly",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "Security approved it; the address form with a place is added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Never sending on opening an address is the only safe way; the address mirrors the query screen"
+          "why": "Same address form as the query screen, and opening it sends nothing"
         },
         "impact": {
-          "value": "medium",
-          "why": "Addresses are built on by record actions"
+          "value": "low",
+          "why": "Only the page makes these links, so the form is easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "OiNo5cWYXUrmoBzT",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
@@ -1455,22 +1653,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Same as the query form, with the key hidden as the plan has the page fill it"
+          "why": "The key is filled by the page, so there is nothing for a person to type"
         },
         "impact": {
           "value": "low",
-          "why": "Adds little beyond the query form"
+          "why": "Easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "Ud5qAI5wC4oZbS5u",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1480,23 +1679,24 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Declared errors are shown as the schema has them; layout follows the query answer"
+          "why": "Shows the fields and declared errors the service returns"
         },
         "impact": {
-          "value": "medium",
-          "why": "How results and refusals read, changeable inside the page"
+          "value": "low",
+          "why": "Result layout, easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "ViaCDGpTHLVR0n7I",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
@@ -1505,22 +1705,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Ordinary loading state"
+          "why": "Plain loading state"
         },
         "impact": {
           "value": "low",
-          "why": "Cosmetic"
+          "why": "Trivial to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "OdEfIyXqQviyRYUV",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1530,22 +1731,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Same as the start screen"
+          "why": "Only points at the start screen"
         },
         "impact": {
           "value": "low",
-          "why": "Adds no behaviour"
+          "why": "Changes nothing of its own"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "pdqekvk4vZ3GRt2S",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1555,22 +1757,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Counting the waits between tries as sending follows from retrying by itself"
+          "why": "Locking the values while sending is standard"
         },
         "impact": {
           "value": "low",
-          "why": "A progress state that is easy to change"
+          "why": "Easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "HsXmGXiL24lDBeHa",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1580,12 +1783,12 @@
         "decided": {
           "value": "partly",
           "origin": "built-on",
-          "on": "ui.screens.mutation.actions.try-again",
-          "why": "What counts as unknown, the time limit, late answers and the advice to check are added"
+          "why": "Which answers count as unknown, the time limit, late answers and the advice are added",
+          "on": "ui.screens.mutation.actions.try-again"
         },
         "uncertainty": {
           "value": "medium",
-          "why": "The 60 second limit, now also bounding retries, has no source, and which answers count as unknown is the page's own call"
+          "why": "The 60 second limit has no source, and which answers count as unknown is the page's own call"
         },
         "impact": {
           "value": "high",
@@ -1593,10 +1796,11 @@
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "E-OWPS6UPWSht3oJ",
       "level": "review",
       "route": "reviewer",
       "step": 3
@@ -1606,22 +1810,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "A record not found is not committed by the runner, so saying nothing changed holds"
+          "why": "The runner keeps nothing of a not-found call, so saying nothing changed holds"
         },
         "impact": {
           "value": "low",
-          "why": "Narrow case and copy"
+          "why": "A message state"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Routine state with little for a review to change"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "R-e6ydWfH14CgYvr",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1631,23 +1836,24 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Requiring an explicit run again is a sound guard against repeats"
+          "why": "Asking to run again guards against sending twice"
         },
         "impact": {
-          "value": "medium",
-          "why": "Affects every successful change, easy to adjust"
+          "value": "low",
+          "why": "Easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "rw5iUwD1Bew32xbt",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
@@ -1656,22 +1862,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Follows the codes in the contracts, with retrying left to its own rule"
+          "why": "Confirm first and keeping the form on refusal follow the requirement"
         },
         "impact": {
           "value": "medium",
-          "why": "The main write path, though its outcomes are largely fixed by requirements"
+          "why": "The main path for changing data, including what the person is told changed"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "f_ncW487_eeZhInR",
       "level": "maybe",
       "route": "reviewer",
       "step": 4
@@ -1681,25 +1888,26 @@
         "decided": {
           "value": "partly",
           "origin": "told",
+          "why": "Idempotent only is as said; no second confirm and the result messages are added",
           "quote": "It sounds like it would not be safe to apply except for commands marked as idempotent.",
-          "date": "2026-12-23",
-          "why": "Limiting it to idempotent ones is as said; no second confirm and what each result says are added"
+          "date": "2026-12-23"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The added wording claims only what one try can know"
+          "why": "The messages claim only what one try can know"
         },
         "impact": {
-          "value": "medium",
-          "why": "What the person is told about a change that may already have happened"
+          "value": "low",
+          "why": "Message wording, and the first confirm already covered the values"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "BKMnUnbG-rBK32eA",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
@@ -1708,23 +1916,24 @@
         "decided": {
           "value": "partly",
           "origin": "built-on",
-          "on": "ui.screens.mutation.actions.try-again",
-          "why": "The way back to the form, its warning and the new submission are added"
+          "why": "The way back, its warning and the new submission are added",
+          "on": "ui.screens.mutation.actions.try-again"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Warning before a new submission is the plain way once no retry is offered"
+          "why": "Warning before a new submission is the plain way when no retry is offered"
         },
         "impact": {
           "value": "medium",
-          "why": "Could lead to a second change, after an explicit warning"
+          "why": "Can lead to a second change, after an explicit warning"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "-IToVpM42goTYTSN",
       "level": "maybe",
       "route": "reviewer",
       "step": 4
@@ -1734,25 +1943,53 @@
         "decided": {
           "value": "partly",
           "origin": "from-solution",
+          "why": "Offers on records are required; reusing the query screen behaviour is added",
           "requirements": [
             "framework-runtime:requirements.admin.actions-on-records"
-          ],
-          "why": "Offering it is the requirement; behaving as on the query screen is added"
+          ]
         },
         "uncertainty": {
           "value": "low",
-          "why": "Only points at the query screen's behaviour"
+          "why": "Only points at the query screen"
         },
         "impact": {
           "value": "low",
-          "why": "Rated on the query screen's item"
+          "why": "Changes nothing of its own"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "MmzkLsjIcJiYUnVd",
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.actions.switch-list-view": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "built-on",
+          "why": "Extends the asked-for toggle to lists in an outcome",
+          "on": "ui.screens.query.actions.switch-list-view"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Treating outcome lists like answer lists is consistent"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Easy to add or remove"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
+        }
+      },
+      "specialist": null,
+      "of": "z90LIytC6jFlzL-w",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1760,25 +1997,159 @@
     "ui.screens.mutation.rules.filling-in": {
       "factors": {
         "decided": {
-          "value": "no",
+          "value": "partly",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "Leaving out, no value, adding and reordering are added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Left out, null and empty follow GraphQL semantics, with filled values deferred to their own rule"
+          "why": "Left out, null and empty follow GraphQL meaning, and picking has its own rule"
         },
         "impact": {
           "value": "medium",
-          "why": "Wrong omission handling changes data, though controls are easy to revise"
+          "why": "Wrong omission handling changes stored data"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "vZKzmLLzE0_3tDnQ",
       "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.picks-a-record": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "own",
+          "why": "Picking, pick-only records and filtering were agreed; loading, page size, loaded-only search and nested picks are added"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The list query comes from the contract, and each added choice is stated"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "The main way an ID gets into a form, with several behaviours added at once"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and design are always the reviewer's"
+        }
+      },
+      "specialist": null,
+      "of": "rjeRIC-2KUvH0Syn",
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.control-for-each-type": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "own",
+          "why": "The controls per type are added; leaving out a money control was agreed"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "The controls are the usual ones for their types, with numbers kept as typed"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Controls are easy to swap"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
+        }
+      },
+      "specialist": null,
+      "of": "1DuE1FXX0CSMI3Sl",
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.what-a-control-sends": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writing agent chose it"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Null or left out follows where the value came from, and the form shows which"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Null and left out change stored data differently"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
+        }
+      },
+      "specialist": null,
+      "of": "XVf4SW696yNb6CrI",
+      "level": "maybe",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.starts-as-the-record": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "told",
+          "why": "Prefill and no check for other edits are as said for this pass; first-field and nested matching are added",
+          "quote": "Yeah, form should be pre-populated with the values like any edit form ever made. And \"Yes\" to: each input optionally names the record field it prefills from, and unmapped inputs stay blank. On edits by someone else being overwritten: \"for the first pass on the admin UI, that's okay because it's probably just going to be me using it.\"",
+          "date": "2026-12-23"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Matching follows the author's property references and guesses nothing from names"
+        },
+        "impact": {
+          "value": "low",
+          "why": "The added matching only reaches values the author tied, and is easy to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and design are always the reviewer's"
+        }
+      },
+      "specialist": null,
+      "of": "vqszcgxVD0BCh3yf",
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.reads-the-record": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "built-on",
+          "why": "Warning on old values is as said; source query, time limit, re-read and unknown values are added",
+          "on": "ui.screens.mutation.rules.starts-as-the-record"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Doubtful and unknown values are flagged and entered ones kept"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Query choice and limit are easy to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and design are always the reviewer's"
+        }
+      },
+      "specialist": null,
+      "of": "LbwdaVu4p2vsr5tu",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
@@ -1787,22 +2158,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The description contract supplies the schema for exactly this"
+          "why": "The description supplies the schema for exactly this"
         },
         "impact": {
           "value": "low",
           "why": "The service checks again"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Settled by the contract, so review adds little"
+          "value": "high",
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "WkpDbPb1umSFi3rX",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1812,37 +2184,65 @@
         "decided": {
           "value": "partly",
           "origin": "built-on",
-          "on": "ui.screens.mutation.actions.try-again",
-          "why": "How idempotent is told and one key for each submission are added; not retrying keyed ones is decided"
+          "why": "Security approved it; how idempotent is told and one key per submission are added",
+          "on": "ui.screens.mutation.actions.try-again"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The runner gives a key to every mutation not declared idempotent, and the reviewer's answer settles which are resent"
+          "why": "The contract gives the flag and which mutations take a key"
         },
         "impact": {
-          "value": "medium",
-          "why": "The added part is internal: how a mutation is recognised and how its key is made"
+          "value": "low",
+          "why": "Internal to how a submission is sent"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "yGiT6C9cELdd7Ec5",
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "ui.screens.mutation.rules.retries-idempotent": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "built-on",
+          "why": "Retrying was agreed; count, waits, time limit and restart are added, and security decided what ends it",
+          "on": "ui.screens.mutation.actions.try-again"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "A short doubling backoff inside the limit is conventional"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Only repeats idempotent writes, and the numbers are easy to change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Functionality and design are always the reviewer's"
+        }
+      },
+      "specialist": null,
+      "of": "1icgWglGpnnxcZHA",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
     "ui.screens.mutation.rules.as-it-was-on-return": {
       "factors": {
         "decided": {
-          "value": "no",
+          "value": "partly",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "That a form is kept per mutation, record and place, and reload restarts it, are added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Keeping the form as it was is conventional history behaviour"
+          "why": "Keeping the form as left is conventional history behaviour"
         },
         "impact": {
           "value": "medium",
@@ -1850,10 +2250,11 @@
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "9ngpnnga46Pna1EX",
       "level": "maybe",
       "route": "reviewer",
       "step": 4
@@ -1863,7 +2264,7 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
@@ -1875,10 +2276,11 @@
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "-dxZVORg8FJwOWF4",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1888,22 +2290,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The requirement calls for confirming, also when opened straight from a record"
+          "why": "Confirming destroys is required, and no address means nothing is sent by reload"
         },
         "impact": {
           "value": "low",
-          "why": "Structure is small and contained"
+          "why": "Easy to change"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Required by the requirement, so review adds little"
+          "value": "high",
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "oQfp6B7q3FXs2D6_",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1913,22 +2316,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Name, description and destroys are what there is to show"
+          "why": "Name, description and that it destroys"
         },
         "impact": {
           "value": "low",
-          "why": "Copy and layout"
+          "why": "Wording, easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "fjgJejLebrSb5FO5",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -1938,11 +2342,11 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Label with kind and ID follows the requirement and label condition L2"
+          "why": "Label with kind and ID follows the label requirement"
         },
         "impact": {
           "value": "medium",
@@ -1950,10 +2354,11 @@
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "uNGvg_mLELLlPZaS",
       "level": "maybe",
       "route": "reviewer",
       "step": 4
@@ -1961,25 +2366,26 @@
     "ui.screens.confirm.shows.values": {
       "factors": {
         "decided": {
-          "value": "no",
+          "value": "partly",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "Seeing the values is required; a label beside each record ID is added"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The requirement asks for the values to be seen"
+          "why": "Consistent with how records show everywhere"
         },
         "impact": {
-          "value": "medium",
-          "why": "What the person agrees to before destroying something"
+          "value": "low",
+          "why": "An added label, easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "PZlpCILDlTjTFy2g",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     },
@@ -1988,22 +2394,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The 10 second limit is unsourced but any short bound works"
+          "why": "Waiting briefly for the label before offering confirm is cautious"
         },
         "impact": {
           "value": "low",
-          "why": "A number that is trivial to change"
+          "why": "Easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "QZ8HxX-nhOodSHPX",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -2013,11 +2420,11 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Falling back to the ID is what the label requirement says"
+          "why": "The ID still identifies the record"
         },
         "impact": {
           "value": "low",
@@ -2025,10 +2432,11 @@
         },
         "leverage": {
           "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "nEm3BlrBIl9-4rDq",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -2038,22 +2446,23 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writing agent chose this"
+          "why": "The writing agent chose it"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Sending exactly what was shown is the only safe way"
+          "why": "Sending exactly what is shown is what confirming means"
         },
         "impact": {
-          "value": "medium",
-          "why": "Fixed by the requirement"
+          "value": "low",
+          "why": "Follows the send action"
         },
         "leverage": {
-          "value": "medium",
-          "why": "Settled by the requirement, so review adds little"
+          "value": "high",
+          "why": "Functionality and design are always the reviewer's"
         }
       },
       "specialist": null,
+      "of": "0dwzm6YmvqwZi5xK",
       "level": "skip",
       "route": "reviewer",
       "step": 4
@@ -2062,235 +2471,25 @@
       "factors": {
         "decided": {
           "value": "partly",
-          "origin": "from-solution",
-          "requirements": [
-            "framework-runtime:requirements.admin.no-unmeant-change"
-          ],
-          "why": "The requirement gives the aim; the item adds behaviour and detail of its own"
-        },
-        "uncertainty": {
-          "value": "low",
-          "why": "Nothing sent and form kept is the only reasonable way"
-        },
-        "impact": {
-          "value": "low",
-          "why": "Trivial"
-        },
-        "leverage": {
-          "value": "medium",
-          "why": "Settled by the requirement, so review adds little"
-        }
-      },
-      "specialist": null,
-      "level": "skip",
-      "route": "reviewer",
-      "step": 4
-    },
-    "ui.screens.query.actions.switch-list-view": {
-      "factors": {
-        "decided": {
-          "value": "partly",
-          "origin": "told",
-          "quote": "I would actually love a toggle for that so I can see a result either as a list of blocks or as a table.",
-          "date": "2026-12-23",
-          "why": "The toggle is asked for; which lists get it and how a table holds nested fields are added"
-        },
-        "uncertainty": {
-          "value": "low",
-          "why": "Nesting inside cells and switching a repeated list together follow the schema structure the requirement asks for"
-        },
-        "impact": {
-          "value": "medium",
-          "why": "How every list reads, changeable inside the page"
-        },
-        "leverage": {
-          "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
-        }
-      },
-      "specialist": null,
-      "level": "maybe",
-      "route": "reviewer",
-      "step": 4
-    },
-    "ui.screens.query.rules.list-view-kept": {
-      "factors": {
-        "decided": {
-          "value": "partly",
-          "origin": "built-on",
-          "on": "ui.screens.query.actions.switch-list-view",
-          "why": "Default view, how long each choice lasts and what the browser keeps are added"
-        },
-        "uncertainty": {
-          "value": "medium",
-          "why": "No source for blocks first or for keeping one last choice for all lists rather than per list or not at all"
-        },
-        "impact": {
-          "value": "low",
-          "why": "One stored preference that is easy to change"
-        },
-        "leverage": {
-          "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
-        }
-      },
-      "specialist": null,
-      "level": "review",
-      "route": "reviewer",
-      "step": 3
-    },
-    "ui.screens.mutation.actions.switch-list-view": {
-      "factors": {
-        "decided": {
-          "value": "partly",
-          "origin": "built-on",
-          "on": "ui.screens.query.actions.switch-list-view",
-          "why": "Extends the toggle to lists in a mutation outcome"
-        },
-        "uncertainty": {
-          "value": "low",
-          "why": "Treating outcome lists like query lists is the consistent choice"
-        },
-        "impact": {
-          "value": "low",
-          "why": "Easy to add or remove"
-        },
-        "leverage": {
-          "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
-        }
-      },
-      "specialist": null,
-      "level": "skip",
-      "route": "reviewer",
-      "step": 4
-    },
-    "ui.screens.mutation.rules.retries-idempotent": {
-      "factors": {
-        "decided": {
-          "value": "partly",
-          "origin": "built-on",
-          "on": "ui.screens.mutation.actions.try-again",
-          "why": "Count, waits, time limit and restart by hand are added; security decided what ends the tries"
-        },
-        "uncertainty": {
-          "value": "low",
-          "why": "A short doubling backoff inside the time limit is conventional"
-        },
-        "impact": {
-          "value": "medium",
-          "why": "Changes how failures feel and repeats writes, with numbers that are easy to change"
-        },
-        "leverage": {
-          "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
-        }
-      },
-      "specialist": null,
-      "level": "maybe",
-      "route": "reviewer",
-      "step": 4
-    },
-    "ui.screens.mutation.rules.starts-as-the-record": {
-      "factors": {
-        "decided": {
-          "value": "partly",
-          "origin": "told",
-          "quote": "Yeah, form should be pre-populated with the values like any edit form ever made. And \"Yes\" to: each input optionally names the record field it prefills from, and unmapped inputs stay blank. On edits by someone else being overwritten: \"for the first pass on the admin UI, that's okay because it's probably just going to be me using it.\"",
-          "date": "2026-12-23",
-          "why": "Pre-filling tied inputs and not checking for other edits are as said; first-field and nested matching are added"
-        },
-        "uncertainty": {
-          "value": "low",
-          "why": "Matching follows the author's path, and the unchecked overwrite is accepted for this version"
-        },
-        "impact": {
-          "value": "medium",
-          "why": "The added matching detail only reaches inputs the author tied to a property"
-        },
-        "leverage": {
-          "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
-        }
-      },
-      "specialist": null,
-      "level": "maybe",
-      "route": "reviewer",
-      "step": 4
-    },
-    "ui.screens.mutation.rules.reads-the-record": {
-      "factors": {
-        "decided": {
-          "value": "partly",
-          "origin": "built-on",
-          "on": "ui.screens.mutation.rules.starts-as-the-record",
-          "why": "Warning about values that may be out of date is as said; the source query, time limit, read-again and unknown values are added"
-        },
-        "uncertainty": {
-          "value": "low",
-          "why": "Out of date values are now flagged as decided; the 10 second limit and reading again are ordinary choices"
-        },
-        "impact": {
-          "value": "medium",
-          "why": "The added query choice and limit are easy to change, and doubtful values are flagged"
-        },
-        "leverage": {
-          "value": "high",
-          "why": "Functionality and usability of the page are the reviewer's"
-        }
-      },
-      "specialist": null,
-      "level": "maybe",
-      "route": "reviewer",
-      "step": 4
-    },
-    "ui.screens.mutation.rules.control-for-each-type": {
-      "factors": {
-        "decided": {
-          "value": "no",
           "origin": "own",
-          "why": "The writing agent chose the controls; the reviewer agreed only to leave a money control out until a service uses money"
+          "why": "Returning to the filled form is added to the required not sending"
         },
         "uncertainty": {
           "value": "low",
-          "why": "The money control is now settled as left out for now, and the other controls are the usual ones for their types"
+          "why": "Nothing sent and nothing lost"
         },
         "impact": {
-          "value": "medium",
-          "why": "Controls are easy to change, though a money control would need the description to say which types are money"
-        },
-        "leverage": {
-          "value": "high",
-          "why": "Usability of forms in React, which the reviewer raised"
-        }
-      },
-      "specialist": null,
-      "level": "maybe",
-      "route": "reviewer",
-      "step": 4
-    },
-    "ui.screens.mutation.rules.what-a-control-sends": {
-      "factors": {
-        "decided": {
-          "value": "no",
-          "origin": "own",
-          "why": "The writing agent chose this"
-        },
-        "uncertainty": {
           "value": "low",
-          "why": "Null for a value from the record and left out otherwise follows what each means, and the form shows which and lets it be switched"
-        },
-        "impact": {
-          "value": "medium",
-          "why": "Left out and null change stored data differently, though the choice is shown and easy to revise"
+          "why": "Where cancel lands is easy to change"
         },
         "leverage": {
           "value": "high",
-          "why": "Usability of forms, and what an emptied field does to data"
+          "why": "Usability of the page is always the reviewer's"
         }
       },
       "specialist": null,
-      "level": "maybe",
+      "of": "1DKrHTF1Dw9j-oCQ",
+      "level": "skip",
       "route": "reviewer",
       "step": 4
     }

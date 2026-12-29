@@ -13,3 +13,5 @@ findings/
 
 test-results/
 playwright-report/
+!review/verdicts.yaml
+!review/rated-contract.json

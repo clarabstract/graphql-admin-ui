@@ -23,13 +23,17 @@ ui.everywhere.signs-in-by-itself:
 ui.everywhere.signed-out-stays-out:
   origin: specialist
   specialist: security
-  decision: a sign-in begun before the sign-out is dropped
-  why: a tab away at the issuer would otherwise come back signed in
+  decision: >
+    a sign-in or renewal begun before the sign-out is dropped wherever
+    it has got to, and its tokens are ended
+  why: >
+    a tab in the middle of one would otherwise come back signed in,
+    with a live refresh token
   checked:
-    - spec/ui.draft.yaml
-    - spec/conventions/security-conditions.md
+    - spec/ui.yaml
+    - spec/conventions/less-machinery-conditions.md
     - spec/contracts/admin-ui-surface/api.d.ts
-  date: 2026-12-23
+  date: 2026-12-28
 ui.everywhere.comes-back-from-sign-in:
   origin: specialist
   specialist: security
@@ -40,55 +44,145 @@ ui.everywhere.comes-back-from-sign-in:
     - spec/conventions/security-conditions.md
     - spec/contracts/admin-ui-surface/api.d.ts
   date: 2026-12-23
-ui.everywhere.sign-in-ends-midway:
+ui.everywhere.renews-by-itself:
   origin: specialist
   specialist: security
-  decision: the same person is told by tokens the service has accepted, the unknown-outcome warning survives sign-in, and automatic tries, the values sent and the submission do not
-  why: the page cannot verify a token and the service does, and a new token must not send a mutation without the person asking
+  decision: >
+    a call the service answered UNAUTHENTICATED is sent once more, in
+    the same tenant with the same key; a token refused within a
+    minute, a pasted one and a sign-in without a refresh token aren't
+    renewed
+  why: >
+    the service gives that code only before it reads the call, so
+    nothing ran, and a resend in another tenant or after they left
+    would be a change nobody asked for
   checked:
-    - spec/ui.draft.yaml
-    - spec/conventions/security-conditions.md
+    - spec/ui.yaml
+    - spec/conventions/less-machinery-conditions.md
     - spec/contracts/admin-ui-surface/api.d.ts
-  date: 2026-12-23
+    - spec/contracts/jwt-tenant-auth/api.d.ts
+    - spec/contracts/graphql-command-runner/api.d.ts
+  date: 2026-12-28
+ui.everywhere.renewal-fails:
+  origin: specialist
+  specialist: security
+  decision: >
+    the issuer's `error` decides, and an answer after the 30 seconds
+    is never used
+  why: >
+    two renewals at once with one refresh token end the sign-in, and a
+    lost answer costs an extra sign-in and never a leak
+  checked:
+    - spec/ui.yaml
+    - spec/conventions/auth0-trials-conditions.md
+    - spec/conventions/less-machinery-conditions.md
+  date: 2026-12-28
+ui.everywhere.sign-in-ends-midway:
+  origin: own
+  title: When a sign-in ends, the page waits for a click
+  added: >
+    that the screen stays until they choose to sign in again, where the
+    page went to sign in by itself before
+  gets: >
+    The page never leaves while someone is in the middle of a form or
+    reading an answer. They can finish reading or copy something, and
+    sign in when they are ready.
+  costs: >
+    One more click, at most weekly for a page left open, or after
+    three days unused. Nothing can be run until then. The form comes
+    back afterwards, but an answer on the screen doesn't.
+  alternative:
+    text: The page goes to sign in by itself, as it does today.
+    gets: No click when the issuer still knows them.
+    costs: >
+      The screen goes away without warning, at whatever moment the
+      sign-in ends. The form comes back, but an answer they were
+      reading is gone before they could copy anything from it.
+  specialist-review:
+    specialist: security
+    outcome: decided
+    decision: >
+      the screen stays, nothing is sent until they sign in again, and
+      what they typed comes back only to the same person in the same
+      tenant
+    why: >
+      the page cannot verify a token and the service does, and a new
+      token must not send a mutation without the person asking
+    checked:
+      - spec/ui.yaml
+      - spec/conventions/auth0-trials-conditions.md
+      - spec/conventions/less-machinery-conditions.md
+    date: 2026-12-28
 ui.everywhere.token-in-memory-only:
   origin: specialist
   specialist: security
-  decision: no passing between tabs, no history, and not offered to the browser to remember
-  why: these were not ruled out
+  decision: >
+    approved as written, the refresh token and the ID token included
+  why: >
+    it covers every place the conditions list, and where each token
+    may go
   checked:
-    - spec/ui.draft.yaml
+    - spec/ui.yaml
+    - spec/conventions/less-machinery-conditions.md
     - spec/conventions/security-conditions.md
     - spec/contracts/admin-ui-surface/api.d.ts
-  date: 2026-12-23
+  date: 2026-12-28
 ui.everywhere.leaves-nothing-behind:
   origin: specialist
   specialist: security
-  decision: storing the form for the trip to the issuer is acceptable with these bounds; labels never; only what the person entered or changed is stored, with whether an outcome was unknown, and no key
-  why: no other site, frame or record author can read it, and sign-out and time remove it
+  decision: >
+    storing the form for the trip to the issuer is acceptable with
+    these bounds; labels and what is entered beside a list to pick
+    from never
+  why: >
+    no other site, frame or record author can read it, and sign-out
+    and time remove it
   checked:
-    - spec/ui.draft.yaml
-    - spec/conventions/security-conditions.md
-    - spec/contracts/admin-ui-surface/api.d.ts
-  date: 2026-12-23
+    - spec/ui.yaml
+    - spec/conventions/less-machinery-conditions.md
+  date: 2026-12-28
 ui.everywhere.stored-text-is-text:
   origin: specialist
   specialist: security
-  decision: approved as written
-  why: no markup, link target or template, and every text is treated as untrusted
+  decision: >
+    approved as written, tenants' names included
+  why: >
+    no markup, link target or template, and every text is treated as
+    untrusted
   checked:
-    - spec/ui.draft.yaml
+    - spec/ui.yaml
+    - spec/contracts/jwt-tenant-auth/api.d.ts
     - spec/conventions/security-conditions.md
-    - spec/contracts/admin-ui-surface/api.d.ts
-  date: 2026-12-23
+  date: 2026-12-28
 ui.everywhere.values-as-shown:
   origin: own
 ui.everywhere.records-by-label:
   origin: own
   added: >
-    Clara asked on 2026-12-23 that a label "should be a link". The rest:
-    where it leads, and that going back keeps what was typed
+    Clara asked on 2026-12-23 that a label "should be a link", and of a
+    list to pick from that "the only thing you can do with results is
+    select them". The rest: where a link leads, and that going back
+    keeps what was typed
 ui.everywhere.offers-on-records:
   origin: own
+  added: >
+    Clara said on 2026-12-27 of admin-ui-surface: "for each argument
+    the entity applies to, offer a separate action". The rest: how a
+    place is named, that the query being shown isn't offered on its
+    own record, and what shows when a state can't be read
+  specialist-review:
+    specialist: security
+    outcome: decided
+    decision: >
+      approved as written
+    why: >
+      offers come only from the caller's own description, and picking
+      one sends nothing
+    checked:
+      - spec/ui.yaml
+      - spec/contracts/admin-ui-surface/api.d.ts
+      - spec/conventions/security-conditions.md
+    date: 2026-12-28
 ui.everywhere.only-what-is-offered:
   origin: specialist
   specialist: security
@@ -101,18 +195,41 @@ ui.everywhere.only-what-is-offered:
   date: 2026-12-23
 ui.everywhere.follows-the-service:
   origin: own
+  added: >
+    that the description is read again after a renewal, that a refusal
+    of that reading leaves the screen as it is, and, from before, what
+    shows when an operation has changed or is gone
+  specialist-review:
+    specialist: security
+    outcome: decided
+    decision: >
+      approved as written: a refused read after a renewal leaves the
+      screen
+    why: >
+      it shows nothing the same person hadn't been shown, and the
+      service checks every later call
+    checked:
+      - spec/ui.yaml
+      - spec/contracts/admin-ui-surface/api.d.ts
+    date: 2026-12-28
 ui.everywhere.one-tenant-at-a-time:
   origin: specialist
   specialist: security
-  decision: approved as written
-  why: the service checks every call again, an unknown address tells nothing, and a tenant ID is not a secret
+  decision: >
+    with several tenants the ID shows beside the name on every screen
+  why: >
+    two tenants may have the same name and a name may look like an ID,
+    so whoever names a group could have someone work in the wrong one
   checked:
-    - spec/ui.draft.yaml
-    - spec/conventions/security-conditions.md
+    - spec/ui.yaml
+    - spec/contracts/jwt-tenant-auth/api.d.ts
     - spec/contracts/admin-ui-surface/api.d.ts
-  date: 2026-12-23
+  date: 2026-12-28
 ui.everywhere.description-refused:
   origin: own
+  added: >
+    what a refusal shows and the ways out of it; a 401 is as
+    renews-by-itself says
 ui.everywhere.account-on-every-screen:
   origin: own
 ui.everywhere.menu-on-every-screen:
@@ -159,23 +276,26 @@ ui.screens.sign-in.states.leaving:
 ui.screens.sign-in.states.ended:
   origin: specialist
   specialist: security
-  decision: approved as written
-  why: the paste box follows tokenByHand, nothing shows the words of the issuer, and the service still checks a pasted token
+  decision: >
+    approved as written
+  why: >
+    it shows only the ways to sign in
   checked:
-    - spec/ui.draft.yaml
-    - spec/conventions/security-conditions.md
+    - spec/ui.yaml
     - spec/contracts/admin-ui-surface/api.d.ts
-  date: 2026-12-23
+  date: 2026-12-28
 ui.screens.sign-in.states.failed:
   origin: specialist
   specialist: security
-  decision: approved as written
-  why: the paste box follows tokenByHand, nothing shows the words of the issuer, and the service still checks a pasted token
+  decision: >
+    approved as written
+  why: >
+    the page reads no discovery document any more, and the checks of
+    the ID token stand
   checked:
-    - spec/ui.draft.yaml
-    - spec/conventions/security-conditions.md
+    - spec/ui.yaml
     - spec/contracts/admin-ui-surface/api.d.ts
-  date: 2026-12-23
+  date: 2026-12-28
 ui.screens.sign-in.states.signed-out:
   origin: specialist
   specialist: security
@@ -189,23 +309,29 @@ ui.screens.sign-in.states.signed-out:
 ui.screens.sign-in.states.token-refused:
   origin: specialist
   specialist: security
-  decision: the same one-minute bound as signs-in-by-itself
-  why: the two have to agree
+  decision: >
+    approved as written
+  why: >
+    a later refusal goes to sign-in-ends-midway, which keeps what they
+    typed
   checked:
-    - spec/ui.draft.yaml
-    - spec/conventions/security-conditions.md
+    - spec/ui.yaml
     - spec/contracts/admin-ui-surface/api.d.ts
-  date: 2026-12-23
+  date: 2026-12-28
 ui.screens.sign-in.actions.sign-in:
   origin: specialist
   specialist: security
-  decision: after a sign-out not known to be done at the issuer, the next sign-in is asked for afresh
-  why: it stops the next user of the browser getting in through a session still held there
+  decision: >
+    the whole tab goes to the issuer, and after a sign-out not known
+    to be done there the next sign-in is asked for afresh
+  why: >
+    no frame or window is needed, and the next user of the browser
+    does not get in through a session still held there
   checked:
-    - spec/ui.draft.yaml
-    - spec/conventions/security-conditions.md
+    - spec/ui.yaml
+    - spec/conventions/less-machinery-conditions.md
     - spec/contracts/admin-ui-surface/api.d.ts
-  date: 2026-12-23
+  date: 2026-12-28
 ui.screens.sign-in.actions.paste-token:
   origin: specialist
   specialist: security
@@ -219,7 +345,17 @@ ui.screens.sign-in.actions.paste-token:
 ui.screens.choose-tenant:
   origin: own
 ui.screens.choose-tenant.shows.tenants:
-  origin: own
+  origin: specialist
+  specialist: security
+  decision: >
+    the name with its ID beside it, and none chosen for them
+  why: >
+    two tenants may have the same name, and a name may look like an ID
+  checked:
+    - spec/ui.yaml
+    - spec/contracts/jwt-tenant-auth/api.d.ts
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-28
 ui.screens.choose-tenant.states.loading:
   origin: own
 ui.screens.choose-tenant.states.error:
@@ -227,15 +363,13 @@ ui.screens.choose-tenant.states.error:
 ui.screens.choose-tenant.actions.choose:
   origin: own
 ui.screens.start:
-  origin: from-solution
-  requirements:
-    - framework-runtime:requirements.admin.generated-from-contract
+  origin: own
+  added: its address, and that `/admin` is the same screen
 ui.screens.start.shows.service:
   origin: own
 ui.screens.start.shows.operations:
-  origin: from-solution
-  requirements:
-    - framework-runtime:requirements.admin.generated-from-contract
+  origin: own
+  added: that each has its description and marks, and the order they come in
 ui.screens.start.states.loading:
   origin: own
 ui.screens.start.states.error:
@@ -245,27 +379,54 @@ ui.screens.start.states.not-allowed:
 ui.screens.start.states.empty:
   origin: own
 ui.screens.start.actions.open-query:
-  origin: from-solution
-  requirements:
-    - framework-runtime:requirements.admin.generated-from-contract
-ui.screens.start.actions.open-mutation:
-  origin: from-solution
-  requirements:
-    - framework-runtime:requirements.admin.generated-from-contract
-ui.screens.start.actions.change-tenant:
   origin: own
+  added: that the form starts empty
+ui.screens.start.actions.open-mutation:
+  origin: own
+  added: that the form starts empty
+ui.screens.start.actions.change-tenant:
+  origin: specialist
+  specialist: security
+  decision: >
+    approved as written: each choice has its ID beside its name
+  why: >
+    the pick is by ID
+  checked:
+    - spec/ui.yaml
+    - spec/contracts/jwt-tenant-auth/api.d.ts
+    - spec/contracts/admin-ui-surface/api.d.ts
+  date: 2026-12-28
 ui.screens.start.actions.sign-out:
   origin: specialist
   specialist: security
-  decision: approved, with what is sent, how the endpoint is checked and when it counts as done
-  why: without the endpoint a session at the issuer would outlive the sign-out
+  decision: >
+    every tab ends its refresh token at the issuer, form-encoded, and
+    lets go of it at once, and this tab waits up to 2 seconds
+  why: >
+    the browser would ask the issuer first about any other form, which
+    fails, and nobody would notice
   checked:
-    - spec/ui.draft.yaml
-    - spec/conventions/security-conditions.md
+    - spec/ui.yaml
+    - spec/conventions/auth0-trials-conditions.md
     - spec/contracts/admin-ui-surface/api.d.ts
-  date: 2026-12-23
+  date: 2026-12-28
 ui.screens.query:
   origin: own
+  added: >
+    the address, with `place` for which of a query's values the
+    record's ID goes in
+  specialist-review:
+    specialist: security
+    outcome: decided
+    decision: >
+      a `record` whose `place` is wrong is put nowhere else
+    why: >
+      a made-up link could otherwise put an ID where the link did not
+      say
+    checked:
+      - spec/ui.yaml
+      - spec/contracts/admin-ui-surface/api.d.ts
+    date: 2026-12-28
 ui.screens.query.shows.form:
   origin: own
   added: >
@@ -275,10 +436,8 @@ ui.screens.query.shows.form:
     2026-12-24 Clara agreed to fold what comes back until something
     has run ("yes proceed with what you recommended")
 ui.screens.query.shows.answer:
-  origin: from-solution
-  requirements:
-    - framework-runtime:requirements.admin.forms-like-graphql
-    - framework-runtime:requirements.admin.generated-from-contract
+  origin: own
+  added: that the items of a list keep the order they arrived in
 ui.screens.query.states.loading:
   origin: own
 ui.screens.query.states.error:
@@ -293,13 +452,18 @@ ui.screens.query.actions.run:
   origin: own
 ui.screens.query.actions.next-page:
   origin: own
+  added: >
+    that the arguments are those the answer was got with, that items
+    are added after the others, and that after a new sign-in the query
+    runs from the first page
 ui.screens.query.actions.act-on-record:
   origin: built-on
   on: ui.screens.mutation.rules.starts-as-the-record
   added: >
-    that the label shows beside the ID, and that a mutation that
-    destroys and takes only the ID goes straight to the confirm
-    screen. The offer itself and the ID filled in are the plan's
+    that the label shows beside the ID, that the ID goes in at the
+    place the offer is for, and that a mutation that destroys and
+    takes only the ID goes straight to the confirm screen. The offer
+    itself and the ID filled in are the plan's
 ui.screens.query.actions.switch-list-view:
   origin: told
   quote: "I would actually love a toggle for that so I can see a result either as a list of blocks or as a table."
@@ -325,6 +489,19 @@ ui.screens.query.rules.as-it-was-on-return:
   # approved everything in framework runtime".
 ui.screens.mutation:
   origin: own
+  added: >
+    the address, with `place` as on the query screen
+  specialist-review:
+    specialist: security
+    outcome: decided
+    decision: >
+      approved as written
+    why: >
+      opening an address sends nothing
+    checked:
+      - spec/ui.yaml
+      - spec/contracts/admin-ui-surface/api.d.ts
+    date: 2026-12-28
 ui.screens.mutation.shows.form:
   origin: own
 ui.screens.mutation.shows.outcome:
@@ -364,10 +541,55 @@ ui.screens.mutation.actions.switch-list-view:
 ui.screens.mutation.rules.filling-in:
   origin: own
   added: >
+    how a value is left out, set to no value or added, and how a
+    list's items are moved
+ui.screens.mutation.rules.picks-a-record:
+  origin: own
+  title: Searching a pick list finds only records loaded so far
+  added: >
     Picking a record from a list was agreed by Clara on 2026-12-24
-    ("yes proceed with what you recommended"). The rest: which query
-    it lists from, that it runs only when asked, a page at a time, and
-    that the search covers only what is loaded.
+    ("yes proceed with what you recommended"), and that a record there
+    can only be picked ("the only thing you can do with results is
+    select them to insert their ID"). On 2026-12-27 she agreed to
+    filter the list with the query's own arguments ("Can we use
+    available queries to filter for a specific item in the list?") and
+    to a list that needs a value first ("1 yes"). The rest: that the
+    list is asked for only when opened, a page at a time, that looking
+    for a label covers only what is loaded, that the filters are
+    submitted rather than applied as they type, that they are
+    forgotten after picking, that one of them can be a picked record
+    too, and that `first` is 50 where the query needs one
+  gets: >
+    Opening a form asks the service for nothing extra, and a query that
+    lists a kind of record in pages is all its pick list needs.
+  costs: >
+    In a long list without a name filter they load page after page,
+    about 50 records each, or paste the ID. Filters take a button press
+    and are entered again for every pick.
+  alternative:
+    text: >
+      Filters apply while they type, and stay filled in for the next
+      pick.
+    gets: >
+      One press less for each search, and a second pick from the same
+      list starts where the first one ended.
+    costs: >
+      The service is asked again at every pause in the typing, and a
+      filter left from the last pick can hide the record they want
+      now.
+  specialist-review:
+    specialist: security
+    outcome: decided
+    decision: >
+      approved as written
+    why: >
+      the list comes from a query the person may run, and what they
+      enter goes only to that query
+    checked:
+      - spec/ui.yaml
+      - spec/contracts/admin-ui-surface/api.d.ts
+      - spec/conventions/security-conditions.md
+    date: 2026-12-28
 ui.screens.mutation.rules.control-for-each-type:
   origin: own
   added: >
@@ -418,7 +640,23 @@ ui.screens.mutation.rules.checked-before-sending:
 ui.screens.mutation.rules.one-submission-once:
   origin: built-on
   on: ui.screens.mutation.actions.try-again
-  added: how the page tells that a mutation is declared idempotent, and one key for each submission
+  added: >
+    that the description's `idempotent` says whether a mutation is
+    declared idempotent, and one key for each submission, the same
+    when it is sent again after a renewal
+  specialist-review:
+    specialist: security
+    outcome: decided
+    decision: >
+      approved as written
+    why: >
+      the key is random, in memory only, and stays with one person in
+      one tenant
+    checked:
+      - spec/ui.yaml
+      - spec/conventions/audit-conditions.md
+      - spec/contracts/graphql-command-runner/api.d.ts
+    date: 2026-12-28
 ui.screens.mutation.rules.retries-idempotent:
   origin: built-on
   on: ui.screens.mutation.actions.try-again
@@ -426,18 +664,27 @@ ui.screens.mutation.rules.retries-idempotent:
     Clara, 2026-12-23, asked whether to retry by itself with a few
     spaced-out tries: "Yeah. Retries should always debounce." Added
     beyond that: three tries, the 1, 2 and 4 second waits, the
-    60-second limit, and that trying by hand starts it over
+    60-second limit, that trying by hand starts it over, and that a
+    renewed token of the same sign-in is used
   specialist-review:
     specialist: security
     outcome: decided
-    decision: each try has the token and tenant of the first, and signing out, leaving or a changed tenant ends them
-    why: a timer could otherwise send a mutation after sign-out or in another tenant
+    decision: >
+      each try has the sign-in and tenant of the first,
+      UNAUTHENTICATED is no refusal, and signing out, leaving or a
+      changed tenant ends them
+    why: >
+      a timer could otherwise send a mutation after sign-out or in
+      another tenant
     checked:
-      - spec/ui.draft.yaml
+      - spec/ui.yaml
       - spec/conventions/security-conditions.md
-    date: 2026-12-23
+    date: 2026-12-28
 ui.screens.mutation.rules.as-it-was-on-return:
   origin: own
+  added: >
+    that a form is kept for one mutation, record and place, and that a
+    reload starts it again
 ui.screens.mutation.rules.asks-before-losing-track:
   origin: own
 ui.screens.confirm:
@@ -448,6 +695,9 @@ ui.screens.confirm.shows.record:
   origin: own
 ui.screens.confirm.shows.values:
   origin: own
+  added: >
+    that a value `recordIds` gives an entity for has that record's
+    label beside it
 ui.screens.confirm.states.loading:
   origin: own
 ui.screens.confirm.states.error:
@@ -455,6 +705,10 @@ ui.screens.confirm.states.error:
 ui.screens.confirm.actions.confirm:
   origin: own
 ui.screens.confirm.actions.cancel:
-  origin: from-solution
-  requirements:
-    - framework-runtime:requirements.admin.no-unmeant-change
+  origin: own
+  added: that it goes back to the form as they filled it in
+finding:pick-list-label-opens-record:
+  origin: told
+  quote: except the only thing you can do with results is select them to insert their ID
+  date: 2026-12-24
+  of: _DaMDnhlVTDXfsoA

@@ -1,0 +1,130 @@
+# The reviewer's last verdict on each item, kept by commit-records.mjs from
+# review/answers.yaml, where they are taken out once they're applied.
+verdicts:
+  - note: ui.everywhere.records-by-label
+    verdict: accept
+  - note: ui.everywhere.values-as-shown
+    verdict: accept
+  - note: ui.everywhere.offers-on-records
+    verdict: accept
+  - note: ui.everywhere.follows-the-service
+    verdict: accept
+  - note: ui.everywhere.description-refused
+    verdict: accept
+  - note: ui.everywhere.account-on-every-screen
+    verdict: accept
+  - note: ui.screens.sign-in.states.loading
+    verdict: accept
+  - note: ui.screens.sign-in.states.error
+    verdict: accept
+  - note: ui.screens.sign-in.states.leaving
+    verdict: accept
+  - note: ui.screens.choose-tenant
+    verdict: accept
+  - note: ui.screens.choose-tenant.states.loading
+    verdict: accept
+  - note: ui.screens.choose-tenant.states.error
+    verdict: accept
+  - note: ui.screens.choose-tenant.actions.choose
+    verdict: accept
+  - note: ui.screens.start.shows.service
+    verdict: accept
+  - note: ui.screens.start.states.loading
+    verdict: accept
+  - note: ui.screens.start.states.error
+    verdict: accept
+  - note: ui.screens.start.states.not-allowed
+    verdict: accept
+  - note: ui.screens.start.states.empty
+    verdict: accept
+  - note: ui.screens.query
+    verdict: accept
+  - note: ui.screens.query.states.loading
+    verdict: accept
+  - note: ui.screens.query.states.error
+    verdict: accept
+  - note: ui.screens.query.states.waiting
+    verdict: accept
+  - note: ui.screens.query.states.not-found
+    verdict: accept
+  - note: ui.screens.query.states.empty
+    verdict: accept
+  - note: ui.screens.query.actions.run
+    verdict: accept
+  - note: ui.screens.query.actions.next-page
+    verdict: accept
+  - note: ui.screens.query.actions.act-on-record
+    verdict: accept
+  - note: ui.screens.query.rules.list-view-kept
+    verdict: accept
+  - note: ui.screens.query.rules.filling-in
+    verdict: accept
+  - note: ui.screens.query.rules.as-it-was-on-return
+    verdict: accept
+  - note: ui.screens.mutation
+    verdict: accept
+  - note: ui.screens.mutation.shows.form
+    verdict: accept
+  - note: ui.screens.mutation.shows.outcome
+    verdict: accept
+  - note: ui.screens.mutation.states.loading
+    verdict: accept
+  - note: ui.screens.mutation.states.error
+    verdict: accept
+  - note: ui.screens.mutation.states.sending
+    verdict: accept
+  - note: ui.screens.mutation.states.unknown-outcome
+    verdict: accept
+  - note: ui.screens.mutation.states.not-found
+    verdict: accept
+  - note: ui.screens.mutation.states.worked
+    verdict: accept
+  - note: ui.screens.mutation.actions.send
+    verdict: accept
+  - note: ui.screens.mutation.actions.change-after-unknown
+    verdict: accept
+  - note: ui.screens.mutation.actions.switch-list-view
+    verdict: accept
+  - note: ui.screens.mutation.rules.filling-in
+    verdict: accept
+  - note: ui.screens.mutation.rules.reads-the-record
+    verdict: accept
+  - note: ui.screens.mutation.rules.checked-before-sending
+    verdict: accept
+  - note: ui.screens.mutation.rules.one-submission-once
+    verdict: accept
+  - note: ui.screens.mutation.rules.retries-idempotent
+    verdict: accept
+  - note: ui.screens.mutation.rules.as-it-was-on-return
+    verdict: accept
+  - note: ui.screens.mutation.rules.asks-before-losing-track
+    verdict: accept
+  - note: ui.screens.confirm
+    verdict: accept
+  - note: ui.screens.confirm.shows.operation
+    verdict: accept
+  - note: ui.screens.confirm.shows.record
+    verdict: accept
+  - note: ui.screens.confirm.shows.values
+    verdict: accept
+  - note: ui.screens.confirm.states.loading
+    verdict: accept
+  - note: ui.screens.confirm.states.error
+    verdict: accept
+  - note: ui.screens.confirm.actions.confirm
+    verdict: accept
+  - note: ui.screens.mutation.rules.what-a-control-sends
+    verdict: accept
+  - note: ui.everywhere.menu-on-every-screen
+    verdict: accept
+    verdict-of: mlF6W0CWZpnOpmeU
+  - note: ui.everywhere.marks
+    verdict: accept
+    verdict-of: xXdOi2sAND2qmbPU
+  - note: ui.screens.query.shows.form
+    verdict: accept
+    verdict-of: bIm45JTm1jYeaTZK
+  - note: ui.screens.mutation.rules.control-for-each-type
+    verdict: accept
+    comment: an ID reference should offer a way to pick the linked ID - probably by exposing queries that can return the releveant entity type, but the query would run as a drop down or modal using the same query view we use for queries, except the only thing you can do with results is select them to insert their ID. Does that make sense?
+    outcome: "Done as a rule of its own, `picks-a-record` in spec/ui.yaml: a list from the entity's own list query, with that query's arguments beside it, where picking puts the ID in the form."
