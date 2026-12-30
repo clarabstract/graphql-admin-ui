@@ -118,16 +118,18 @@ everywhere:
       screen shows instead. Signing in again is as the sign-in
       screen's actions say. Back at the same screen, the form holds
       what they entered or changed, and the rest starts as
-      starts-as-the-record says. A query that was refused, or wasn't
-      sent, then runs again. A mutation isn't sent, and the screen
-      says that it wasn't. Where an earlier try's outcome wasn't
-      known, the form shows with the message that change-after-unknown
-      gives. The page's own tries don't start again, and an earlier
-      try's answer no longer shows. All of this comes back only once
-      the service has accepted the new token, in the same tenant, and
-      only to the same person: the new token has the issuer and
-      subject of the last one the service accepted. It is dropped for
-      anyone else, and when either can't be read.
+      starts-as-the-record says. For an edit, the version the form had
+      comes back too, only to tell whether the record has changed
+      since, as changed-since says. A query that was refused, or
+      wasn't sent, then runs again. A mutation isn't sent, and the
+      screen says that it wasn't. Where an earlier try's outcome
+      wasn't known, the form shows with the message that
+      change-after-unknown gives. The page's own tries don't start
+      again, and an earlier try's answer no longer shows. All of this
+      comes back only once the service has accepted the new token, in
+      the same tenant, and only to the same person: the new token has
+      the issuer and subject of the last one the service accepted. It
+      is dropped for anyone else, and when either can't be read.
     serves:
       - partly: framework-runtime:requirements.admin.no-unmeant-change
       - partly: framework-runtime:requirements.deploy.stays-signed-in
@@ -157,8 +159,9 @@ everywhere:
       person entered or changed, whether an earlier try's outcome
       wasn't known, and the issuer, subject and tenant. No label is
       stored, nothing entered beside a list to pick from, and nothing
-      the service answered: a value the form started with and the
-      person left alone is read again. Only that tab can get it back.
+      the service answered but the version of the record an edit
+      started from: a value the form started with and the person left
+      alone is read again. Only that tab can get it back.
       It is removed as soon as the page opens in that tab again,
       whoever is back, and when they sign out in any tab, also for a
       tab still at the issuer. After 15 minutes it isn't brought back,
@@ -282,6 +285,19 @@ everywhere:
       choose-tenant screen only signing out can.
     serves:
       partly: framework-runtime:requirements.admin.sign-in-not-borrowed
+  who-is-signed-in:
+    rule: >
+      Every screen but sign-in says who is signed in: the email
+      address in the ID token the sign-in brought. Without one, such
+      as with a pasted token, it is the subject of the token, marked
+      as an account ID, and when that can't be read either, nothing is
+      said. It stays what it was through a renewal, and once the
+      sign-in has ended, until they sign in again or out. It shows as
+      plain text, as stored-text-is-text says of a tenant's name, and
+      is kept to the open page as leaves-nothing-behind says of one.
+      It is only there to be read: nothing the page does, offers or
+      sends goes by it.
+    serves: []
   menu-on-every-screen:
     rule: >
       Once the description is there, every screen offers the start
@@ -754,7 +770,9 @@ screens:
         what: >
           The mutation as the schema has it, as the query screen's
           form is, marked as marks says. An `idempotencyKey`
-          argument isn't shown, because the page fills it in.
+          argument isn't shown, because the page fills it in. The
+          version an edit is based on is folded, as
+          fills-in-the-version says.
         from: contracts.admin-ui-surface
         serves:
           partly: framework-runtime:requirements.admin.forms-like-graphql
@@ -834,6 +852,12 @@ screens:
           FORBIDDEN: >
             The form stays as filled in, with the service's message
             that they may not run it, and that nothing was changed.
+          CONFLICT: >
+            The form stays as filled in, with the page's own words
+            that the record has changed since the form was filled in,
+            and that nothing was changed. It can't be sent with that
+            version again. The person can ask to see what changed, as
+            changed-since says.
           UNAUTHENTICATED: As renews-by-itself says.
           otherwise: >
             The page tries again as retries-idempotent says. When it
@@ -856,6 +880,10 @@ screens:
             nothing and an earlier one may have.
           BAD_USER_INPUT: As for a declared error here.
           FORBIDDEN: As for a declared error here.
+          CONFLICT: >
+            As for send, except that it says that this try changed
+            nothing and an earlier one may have. That one may be what
+            changed the record.
           UNAUTHENTICATED: As renews-by-itself says.
           otherwise: As for send.
         serves:
@@ -990,11 +1018,50 @@ screens:
           input object that may be left out is added when a value in
           it is tied. The current value comes before a default, and
           one that is null shows as no value. What the form shows is
-          what is sent, changed or not, and nothing checks whether the
-          record was changed by someone else since it was read.
+          what is sent, changed or not. Whether the record was changed
+          by someone else since it was read is checked only for an
+          edit, by the version that fills-in-the-version gives.
         serves:
           - partly: framework-runtime:requirements.admin.actions-on-records
           - partly: framework-runtime:requirements.admin.no-unmeant-change
+      fills-in-the-version:
+        rule: >
+          An operation with a `versionArgument` and an `actsOn` gets
+          the version from the record by itself: the `version` of the
+          read that filled in the other values, or that of the record
+          the person started from when any value in the form is from
+          there. It sits folded below the other values as "Record
+          version", closed, with the version beside those words, and
+          opens by itself when the version isn't known or can't be
+          sent. The person can open it and enter another, which stays
+          as reads-the-record says. Before the form has a record it is
+          blank, and isn't said to be missing. Without an `actsOn` the
+          argument is one like any other. After an edit worked,
+          running it again reads the record again first, so that the
+          form has the new version.
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
+      changed-since:
+        rule: >
+          After a CONFLICT the page sends nothing again and changes
+          nothing in the form by itself. When the person asks to see
+          what changed, the record is read again as reads-the-record
+          says, and the version with it. The form then says that the
+          record has changed since it was filled in, and lists each
+          field that is otherwise, by its name, with what it was and
+          what it is now, or that none that shows is. It says so too
+          when reading the record again for another reason finds
+          another version. What the person entered stays, and the form
+          says that it would replace what the record has now. Only
+          then can they send it again, as a new submission. When the
+          form came back after a new sign-in and the record has
+          another version than the form had, it says the same, but
+          lists every field with what it is now, because what it was
+          isn't kept. So it does when the record had never been read.
+          When reading it again fails, the form says so as
+          reads-the-record says and still can't be sent.
+        serves:
+          partly: framework-runtime:requirements.admin.no-unmeant-change
       reads-the-record:
         rule: >
           The current values are read with the entity's `findById`
