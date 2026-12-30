@@ -1,4 +1,5 @@
 import { IntlMessageFormat } from 'intl-messageformat';
+import { Temporal } from 'temporal-polyfill';
 import type { JsonValue, LabelFormat } from '../service/description.ts';
 
 const messages = new Map<string, IntlMessageFormat>();
@@ -38,10 +39,17 @@ function numberIn(value: string | number): string | number | null {
   return /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(String(value)) ? value : null;
 }
 
+/** A day, or an instant with its offset. Anything else, or a day no month has, isn't guessed at. */
 function instantIn(value: string | number): Date | null {
-  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d/.test(value)) return null;
-  const instant = new Date(value);
-  return Number.isNaN(instant.getTime()) ? null : instant;
+  const sent = String(value);
+  try {
+    const instant = /^\d{4}-\d\d-\d\d$/.test(sent)
+      ? Temporal.PlainDate.from(sent).toZonedDateTime('UTC').toInstant()
+      : Temporal.Instant.from(sent);
+    return new Date(instant.epochMilliseconds);
+  } catch {
+    return null;
+  }
 }
 
 function messageFor(
@@ -50,21 +58,24 @@ function messageFor(
   locale: string | undefined,
 ): IntlMessageFormat {
   const numbers = { numberingSystem: 'latn' } as const;
+  // A message has one value, so it needs one formatter, made the first time.
+  let ofNumber: Intl.NumberFormat | undefined;
+  let ofDate: Intl.DateTimeFormat | undefined;
   return new IntlMessageFormat(message, locale, undefined, {
     formatters: {
       getNumberFormat: (locales, options) =>
-        new Intl.NumberFormat(locales, {
+        (ofNumber ??= new Intl.NumberFormat(locales, {
           ...numbers,
           // FormatJS's types lag behind on `trailingZeroDisplay`.
           ...(options as Intl.NumberFormatOptions),
-        }),
+        })),
       getDateTimeFormat: (locales, options) =>
-        new Intl.DateTimeFormat(locales, {
+        (ofDate ??= new Intl.DateTimeFormat(locales, {
           ...numbers,
           calendar: 'gregory',
           ...options,
           timeZone,
-        }),
+        })),
       getPluralRules: (locales, options) =>
         new Intl.PluralRules(locales, options),
     },

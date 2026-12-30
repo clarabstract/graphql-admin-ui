@@ -35,7 +35,7 @@ suite('a value with a format', () => {
   });
 
   it('is null when the format cannot write it', () => {
-    for (const value of [null, '', ' ', 'soon', 5, true, [], {}]) assert.equal(written(value, 'date', 'medium'), undefined, JSON.stringify(value));
+    for (const value of [null, '', ' ', 'soon', 5, true, [], {}, '2026-02-30', '2026-03-01junk', '2026-03-01T00:30:00']) assert.equal(written(value, 'date', 'medium'), undefined, JSON.stringify(value));
     for (const value of [null, '', ' ', 'many', '0x10', true, [], {}]) assert.equal(written(value, 'number', 'integer'), undefined, JSON.stringify(value));
     assert.equal(written(NEW_YEAR, 'date', '::yw'), undefined);
     assert.equal(written(5, 'number', '::currency/X'), undefined);
