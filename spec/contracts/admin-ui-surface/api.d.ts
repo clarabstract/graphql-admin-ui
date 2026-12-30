@@ -834,6 +834,11 @@ export interface AdminOperation {
      * then says that the record's state is unknown and names the
      * operation held back, which the person can still run from its
      * own form. Empty when no state matters.
+     *
+     * For an idempotent operation that also `creates` a record, the
+     * state each of those transitions leads to is in `states` too.
+     * There the transition isn't needed any more, and the operation
+     * can still do the rest of its work.
      */
     readonly allowedIn: readonly {
       readonly lifecycle: string;
