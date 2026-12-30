@@ -142,6 +142,26 @@ suite('a label', () => {
     );
   });
 
+  it('writes a value as its format says, and as anywhere when it cannot', async () => {
+    const joined = { kind: 'property', property: 'joined-at', link: null, format: { type: 'date', style: '::yMMM' } } as const;
+    const d: AdminDescription = {
+      ...library,
+      types: [
+        object('Person', [output('id', 'ID!'), output('name', 'String', property('person', 'name')), output('joinedAt', 'DateTime', property('person', 'joined-at'))], { kind: 'entity', entity: 'person' }),
+      ],
+      entities: [
+        entity('person', [part('name'), text(' (joined '), joined, text(')')], {
+          properties: [propertyOf('name'), propertyOf('joined-at', { kind: 'built-in', type: 'date-time' })],
+        }),
+      ],
+    };
+    const r = reader(ann, { description: d });
+    const labelOf = (n: number, joinedAt: JsonValue) => r.labelOf('person', id(n), inHand({ id: id(n), name: 'Clara', joinedAt }, 'Person', d));
+    assert.equal(await labelOf(1, '2026-12-30T21:27:05Z'), 'Clara (joined Dec 2026)');
+    assert.equal(await labelOf(2, 'long ago'), 'Clara (joined long ago)');
+    assert.equal(await labelOf(3, null), 'Clara (joined )');
+  });
+
   it('does not wait for itself when labels go round in a circle', async () => {
     const node = (name: string, link: string) =>
       object(name, [output('id', 'ID!'), output('to', link, property(name, 'to'))], {

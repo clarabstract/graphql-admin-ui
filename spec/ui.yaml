@@ -185,7 +185,12 @@ everywhere:
       In an answer and when asking to confirm, no value, an empty
       text and an empty list can be told apart. In a label a value
       is written the same way, but the entity spec format says how
-      empty ones and white space read there.
+      empty ones and white space read there. Where the label gives a
+      value a format, it is written as that says instead, in the
+      browser's language and time zone and with no offset unless the
+      format asks for one. A date with no time is the same day in
+      every time zone. A value the format can't write shows as it
+      does without one.
     serves:
       partly: framework-runtime:requirements.admin.records-by-label
   records-by-label:

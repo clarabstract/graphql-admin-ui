@@ -13,6 +13,7 @@ import {
   queryNamed,
   typeNameOf,
 } from './description-index.ts';
+import { formattedValue } from './formatted-value.ts';
 import { refersToLifecycle } from './offers.ts';
 import { lookUp } from './read-record.ts';
 import { recordOf, type RecordInHand } from './records-in-answer.ts';
@@ -171,6 +172,9 @@ export function createLabelReader(options: LabelReaderOptions): LabelReader {
   ): Promise<string> {
     const typeName = typeNameOf(field.type);
     if (part.link === null) {
+      const formatted =
+        part.format && formattedValue(value, part.format, timeZone, locale);
+      if (typeof formatted === 'string') return formatted;
       const read = valueText(value, typeName, description, timeZone, locale);
       return read.is === 'text' ? read.text : '';
     }

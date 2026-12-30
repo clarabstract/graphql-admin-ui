@@ -82,9 +82,26 @@ export type SpecItem =
     };
 
 /**
+ * How a label writes one value, as an argument of an ICU message
+ * says it: `{properties.joined-at, date, ::yMMM}` has the `type`
+ * `date` and the `style` `::yMMM`. A style is `short`, `medium`,
+ * `long` or `full` for a date or a time, `integer` or `percent` for a
+ * number, or `::` and an ICU skeleton. FormatJS's intl-messageformat
+ * reads each one given out here. It changes only how the value looks:
+ * the filled label is handled as `EntityLabel` says all the same.
+ */
+export interface LabelFormat {
+  readonly type: 'date' | 'time' | 'number';
+  readonly style: string;
+}
+
+/**
  * One piece of a label. A `property` is a key of the entity's
  * properties. `link` is the key of the entity it links to, or `null`
- * when it isn't a link.
+ * when it isn't a link. `format` is there only when the label says
+ * how the value is written: a `date` for a property that is a date,
+ * a `date` or a `time` for a date-time, a `number` for a whole number
+ * or a decimal.
  */
 export type LabelPart =
   | { readonly kind: 'text'; readonly text: string }
@@ -92,6 +109,7 @@ export type LabelPart =
       readonly kind: 'property';
       readonly property: string;
       readonly link: string | null;
+      readonly format?: LabelFormat;
     };
 
 /**
@@ -99,7 +117,7 @@ export type LabelPart =
  * says. The runner neither looks up the values nor fills them in.
  * Whoever does follows the format, which says how a link, an empty
  * property and white space read:
- * https://github.com/clarabstract/spec-component/blob/v0.5/references/entity-spec-format.md#label
+ * https://github.com/clarabstract/spec-component/blob/v0.10/references/entity-spec-format.md#label
  *
  * A filled label is data. Whatever shows one treats it as plain
  * text, escaped for where it goes, and never as markup, a link
