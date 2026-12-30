@@ -101,7 +101,8 @@ test('ui.everywhere.offers-on-records: by entity and state, in the schema’s or
   const offered = async (entity: string, id: string, names: string[]) => {
     const items = await openOffers(page, entity, id);
     await expect(items).toHaveText(names);
-    if (id === IDS.bookFull) await expect(page.getByRole('menuitem', { name: /^deleteBook.*destructive/ })).toBeVisible();
+    if (id === IDS.bookFull) await expect(items.last()).toHaveAccessibleName(/^deleteBook.*destructive/);
+    if (entity === 'book') return;
     await page.keyboard.press('Escape');
     await expect(items).toHaveCount(0);
   };

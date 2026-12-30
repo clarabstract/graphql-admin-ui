@@ -209,11 +209,18 @@ html:has(.sign-in-ended) {
   text-decoration: underline;
 }
 
-.tenant {
+.tenant,
+.who {
   color: var(--ink-soft);
 }
 
-.tenant-name {
+.who {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.tenant-name,
+.who-name {
   color: var(--ink);
 }
 

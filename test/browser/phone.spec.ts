@@ -48,6 +48,11 @@ test('on a phone: every screen fits, and the menu leads from one to the next', a
 
 test('on a phone: a record’s operations and the records to pick from open by touch', async ({ page }) => {
   await signInAs(page, 'librarian', at('queries/books'));
+  await answer(page).getByRole('button', { name: `Operations on shelf ${IDS.shelfFiction}` }).first().tap();
+  await expect(page.getByRole('menuitem', { name: 'renameShelf' })).toBeVisible();
+  await expectFits(page);
+  await page.keyboard.press('Escape');
+  await answer(page).getByRole('group', { name: 'Show items as' }).getByRole('button', { name: 'Table' }).tap();
   await answer(page).getByRole('button', { name: `Operations on book ${IDS.bookFull}` }).tap();
   await expect(page.getByRole('menuitem', { name: 'updateBook' })).toBeVisible();
   await expectFits(page);

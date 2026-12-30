@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormProblem } from '../../forms/form-state.ts';
 import { entryAt, recordIdIn } from '../../forms/record-id.ts';
+import { versionOfRecord, withoutVersion } from '../../forms/record-version.ts';
 import { toVariables } from '../../forms/to-variables.ts';
 import { isTouched } from '../../forms/who-gave.ts';
+import type { ChangedField } from '../../records/changed-fields.ts';
 import { isDestructive } from '../../records/id-only.ts';
-import { ReturnedFields, type ListViews } from '../answer/index.ts';
+import { ReturnedFields, ValueText, type ListViews } from '../answer/index.ts';
 import { FoldedStructure } from '../parts/folded-structure.tsx';
 import { FormNotices } from '../parts/form-notices.tsx';
 import { OperationForm } from '../parts/operation-form.tsx';
@@ -14,7 +16,7 @@ import type { ActOnRecord } from '../record/index.ts';
 import { freshId } from '../visits/fresh-id.ts';
 import { withForm } from '../visits/start-visit.ts';
 import type { Filled, VisitActions } from '../visits/visit-actions.ts';
-import { isLocked, isUnsettled, type MutationVisit, type Reading } from '../visits/visit.ts';
+import { isLocked, isOnChangedRecord, isUnsettled, type MutationVisit, type Reading } from '../visits/visit.ts';
 import { ConfirmScreen } from './confirm-screen.tsx';
 import { EarlierSubmissions, Outcome } from './mutation-outcome.tsx';
 
@@ -112,18 +114,31 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
     setTimesReopened((times) => times + 1);
     actions.changeMutation(visitKey, (now) => ({
       ...now,
+      // What worked gave the record another version, so it is read again.
+      ...(outcome?.is === 'worked' && versionOfRecord(now.context) !== null
+        ? { form: withoutVersion(now.context, now.form), reading: null, filledFrom: [], versionBefore: null }
+        : {}),
       submission: null,
       earlier: now.submission && isUnsettled(now.submission.state) ? [...now.earlier, now.submission] : now.earlier,
       turn: now.turn + 1,
     }));
   };
-  const isIdle = locked || gone || isReading;
+  const isOnChanged = isOnChangedRecord(visit);
+  const changed = !isReading && !isOnChanged && !locked && reading?.id === recordId ? reading?.changed : null;
+  const readAgain = (id: string) => {
+    actions.changeMutation(visitKey, (now) => ({ ...now, form: isOnChangedRecord(now) ? withoutVersion(now.context, now.form) : now.form }));
+    actions.readRecord(visitKey, context, id);
+  };
+  const isIdle = locked || gone || isReading || isOnChanged;
 
   function press(): boolean {
     if (isIdle) return false;
     const sent = toVariables(context, form);
     if ('problems' in sent) {
-      actions.changeMutation(visitKey, (now) => ({ ...now, problems: sent.problems, refusals: now.refusals + 1 }));
+      // Without a record there is no version to ask for yet.
+      const version = recordId === null ? versionOfRecord(context) : null;
+      const problems = sent.problems.filter(({ path }) => version === null || path[0] !== version);
+      actions.changeMutation(visitKey, (now) => ({ ...now, problems, refusals: now.refusals + 1 }));
       return false;
     }
     onSend({ context, form, variables: sent.variables });
@@ -152,7 +167,7 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
       <div role="status">
         <EarlierSubmissions visit={visit} />
       </div>
-      {!locked && <RecordNotice visit={visit} isReading={isReading} onReadAgain={(id) => actions.readRecord(visitKey, context, id)} />}
+      {!locked && <RecordNotice visit={visit} isReading={isReading} isOnChanged={isOnChanged} onReadAgain={readAgain} />}
       <OperationForm
         visit={shown}
         labels={labels}
@@ -163,6 +178,7 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
         turn={turn}
         onPress={press}
       >
+        <div role="status">{changed && <ChangedRecord visit={visit} changed={changed} />}</div>
         <div className="buttons">
           <button
             ref={button}
@@ -176,6 +192,11 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
           >
             Send
           </button>
+          {isOnChanged && !isReading && recordId !== null && (
+            <button type="button" className="button" onClick={() => readAgain(recordId)}>
+              Show what changed
+            </button>
+          )}
           {/* Beside Send and never in its place: pressed over and over, Send then sends once. */}
           {state?.is === 'unknown' && state.canTryAgain && (
             // @spec(ui.screens.mutation.actions.try-again)
@@ -213,11 +234,13 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
 interface RecordNoticeProps {
   readonly visit: MutationVisit;
   readonly isReading: boolean;
+  /** The last try was refused because the record had changed, and it hasn't been read since. */
+  readonly isOnChanged: boolean;
   readonly onReadAgain: (id: string) => void;
 }
 
 /** Whether the form holds the record's values as they are now. */
-function RecordNotice({ visit, isReading, onReadAgain }: RecordNoticeProps) {
+function RecordNotice({ visit, isReading, isOnChanged, onReadAgain }: RecordNoticeProps) {
   const { reading } = visit;
   const notes = notesOf(visit);
   const isInDoubt = !isReading && reading !== null && (reading.is === 'not-found' || notes.length > 0);
@@ -230,6 +253,8 @@ function RecordNotice({ visit, isReading, onReadAgain }: RecordNoticeProps) {
             {reading.is === 'not-found'
               ? 'There is no such record.'
               : `${whyInDoubt(reading)} Some values below may be out of date or aren’t known. Each says so.`}
+            {/* The version is then that of the older record, and stays so however often it is read. */}
+            {isOnChanged && reading.is === 'read' && reading.outOfDate.length > 0 && ' To send this, enter those values yourself, then read the record again.'}
           </p>
         )}
       </div>
@@ -241,6 +266,32 @@ function RecordNotice({ visit, isReading, onReadAgain }: RecordNoticeProps) {
         </div>
       )}
     </>
+  );
+}
+
+/** @spec(ui.screens.mutation.rules.changed-since) */
+function ChangedRecord({ visit: { context }, changed }: { readonly visit: MutationVisit; readonly changed: readonly ChangedField[] }) {
+  const { description } = context;
+  if (changed.length === 0) return <p className="notice notice-warn">The record has changed since this form was filled in, but in nothing that shows here.</p>;
+  return (
+    <div className="notice notice-warn">
+      <p>The record has changed since this form was filled in. Check these before you send it:</p>
+      <ul>
+        {changed.map(({ name, typeName, was, now }) => (
+          <li key={name}>
+            <code>{name}</code>{' '}
+            {was !== undefined && (
+              <>
+                was <ValueText value={was} typeName={typeName} description={description} clampAs={`${name} before`} /> and{' '}
+              </>
+            )}
+            is now{' '}
+            <ValueText value={now} typeName={typeName} description={description} clampAs={`${name} now`} />
+          </li>
+        ))}
+      </ul>
+      <p>What you entered yourself is still in the form, and would replace what the record has now.</p>
+    </div>
   );
 }
 

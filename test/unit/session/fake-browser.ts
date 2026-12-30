@@ -1,7 +1,6 @@
 import { createHash, randomBytes, webcrypto } from 'node:crypto';
 import type { Browser, KeyStore } from '../../../src/session/browser.ts';
 import type { ConnectIssuer } from '../../../src/session/issuer.ts';
-import type { Tokens } from '../../../src/session/refresh-token.ts';
 import { originToSignInAt } from '../../../src/session/sign-in-details.ts';
 import { createSession, type Session } from '../../../src/session/session.ts';
 
@@ -293,7 +292,8 @@ export class Tab {
             accessToken: answer.access_token,
             refreshToken: answer.refresh_token ?? null,
             expiresIn: answer.expires_in ?? null,
-          } satisfies Tokens;
+            email: null,
+          };
         },
         async leaveToSignOut(state) {
           await world.leaving;

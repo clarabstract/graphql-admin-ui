@@ -16,7 +16,7 @@ export interface RecordOffersProps {
   /** The query on the screen and the record it was asked for, which isn't offered again. */
   readonly shown: ShownQuery | null;
   readonly onAct: ActOnRecord;
-  /** Behind one button, where the record is one of many or only linked to. */
+  /** Behind one button, where the record is in a table or only linked to. */
   readonly asMenu: boolean;
 }
 

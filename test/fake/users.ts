@@ -68,6 +68,9 @@ export const USERS = {
 
 export type UserName = keyof typeof USERS;
 
+/** As an ID token gives it. */
+export const emailOf = (name: UserName): string => `${name}@library.example`;
+
 /** The claims of an access token for `name`, but for `iss`, `exp` and `iat`. */
 export function claimsFor(name: UserName, scopes: string = `${READ_SCOPE} ${WRITE_SCOPE} ${ADMIN_SCOPE}`): Record<string, unknown> {
   const u: FakeUser = USERS[name];

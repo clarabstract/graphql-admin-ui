@@ -8,6 +8,12 @@ import { SIGN_IN_RETURN_PATH } from '../service/addresses.ts';
 import type { Tokens } from './refresh-token.ts';
 import { originToSignInAt, type SignInApp } from './sign-in-details.ts';
 
+/** What a sign-in brings, and a renewal doesn't. */
+export interface SignInTokens extends Tokens {
+  /** The person's email address in the ID token, null without one. */
+  readonly email: string | null;
+}
+
 /** What the session asks of the issuer, so that tests can stand in for it. */
 export interface Issuer {
   /**
@@ -23,7 +29,7 @@ export interface Issuer {
   finishSignIn(answer: {
     readonly code: string;
     readonly state: string;
-  }): Promise<Tokens>;
+  }): Promise<SignInTokens>;
   /** Sends the tab to sign out there. It comes back with `state`. */
   leaveToSignOut(state: string): Promise<void>;
 }
@@ -50,8 +56,8 @@ export const connectAuth0: ConnectIssuer = (app) => {
     clientId: app.clientId,
     authorizationParams: {
       audience: app.audience,
-      // The library adds `openid`.
-      scope: app.scopes.join(' '),
+      // The library adds `openid`. `email` is for `who-is-signed-in`.
+      scope: [...app.scopes, 'email'].join(' '),
       redirect_uri: returnAddress,
     },
     cache,
@@ -78,7 +84,9 @@ export const connectAuth0: ConnectIssuer = (app) => {
         if (given?.token_type.toLowerCase() !== 'bearer') {
           throw new Error('The issuer gave no bearer token.');
         }
+        const email: unknown = (await client.getUser())?.email;
         return {
+          email: typeof email === 'string' && email.trim() !== '' ? email : null,
           accessToken: given.access_token,
           refreshToken: cache.refreshToken(),
           expiresIn: Number.isFinite(given.expires_in)

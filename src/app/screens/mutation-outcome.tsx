@@ -33,6 +33,7 @@ function Refusal({ outcome }: { readonly outcome: Exclude<Settled, { is: 'worked
   if (outcome.is === 'not-found') return 'There is no such record.';
   if (outcome.is === 'declared-errors') return 'The service refused this, as shown below.';
   if (outcome.is === 'not-sent') return notSentText(outcome.because);
+  if (outcome.code === 'CONFLICT') return 'The record has changed since this form was filled in.';
   return (
     <>
       {outcome.code === 'FORBIDDEN' ? 'You may not run this.' : 'The service refused this.'} It said:{' '}

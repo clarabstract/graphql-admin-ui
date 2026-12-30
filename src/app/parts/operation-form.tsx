@@ -1,7 +1,8 @@
 import { useCallback, useRef, type ReactNode } from 'react';
 import { listPageOf } from '../../calls/list-page.ts';
 import { OperationFormFields, type PickerFor } from '../../forms/controls/index.ts';
-import type { FormProblem, FormState } from '../../forms/form-state.ts';
+import { versionOfRecord } from '../../forms/record-version.ts';
+import type { FormContext, FormProblem, FormState } from '../../forms/form-state.ts';
 import { argumentPlaces } from '../../forms/places.ts';
 import type { LabelReader } from '../../records/labels.ts';
 import { sameId } from '../../records/records-in-answer.ts';
@@ -13,6 +14,13 @@ import { usePressOnce } from './use-press-once.ts';
 
 /** What picks a page of a list query. The answer's own Load more does it for most people. */
 const PAGING = { title: 'Pagination', names: ['first', 'after'] };
+
+/** What the page sets itself, there to see and to change. An operation has one of the two at most. */
+function foldedOf(context: FormContext): { readonly title: string; readonly names: readonly string[] } | undefined {
+  if (listPageOf(context.description, context.operation)) return PAGING;
+  const version = versionOfRecord(context);
+  return version === null ? undefined : { title: 'Record version', names: [version] };
+}
 
 interface OperationFormProps {
   readonly visit: Visit;
@@ -81,7 +89,7 @@ export function OperationForm({ visit, labels, onRefused, notes, disabled, onCha
           labelFor={labelFor}
           pickerFor={pickerFor}
           disabled={disabled}
-          folded={listPageOf(context.description, context.operation) ? PAGING : undefined}
+          folded={foldedOf(context)}
         />
       )}
       {children}

@@ -19,13 +19,15 @@ test('ui.screens.query.actions.switch-list-view: the same values and offers, a l
   await signInAs(page, 'librarian', at('queries/shelfReport'));
   const outer = answer(page).locator('.returned-fields > .answer-list').first();
   await expect(outer.locator('> ol > li')).toHaveCount(4);
-  const offersBefore = await answer(page).locator('.record-menu-button').count();
+  // In sight for a record in a block, behind a button in a table and for a link.
+  const offers = answer(page).locator('.record-menu-button, .record-offers');
+  const offersBefore = await offers.count();
   const inner = answer(page).getByRole('group', { name: 'Show books as' });
   await expect(inner).toHaveCount(3); // A shelf without books has no switch.
   await inner.first().getByRole('button', { name: 'Table' }).click();
   await expect(answer(page).getByRole('table')).toHaveCount(4); // Three inner, and the untouched outer one.
   await expect(inner.nth(1).getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true');
-  expect(await answer(page).locator('.record-menu-button').count()).toBe(offersBefore);
+  expect(await offers.count()).toBe(offersBefore);
   // Outer list was never switched: it follows the last choice for any list, the inner ones inside its cells.
   await expect(answer(page).getByRole('group', { name: 'Show shelfReport as' }).getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true');
   expect(service.ranCount('shelfReport')).toBe(1);
@@ -36,7 +38,7 @@ test('ui.screens.query.actions.switch-list-view: a table has the schema’s fiel
   await toTable(page, 'items');
   const table = answer(page).getByRole('table').first();
   const columns = await table.locator('> thead th code').allTextContents();
-  expect(columns).toEqual(['id', 'title', 'blurb', 'pages', 'rating', 'signed', 'acquiredOn', 'lastSeenAt', 'format', 'shelf', 'price', 'finesOwed', 'state', 'borrower', 'tags']);
+  expect(columns).toEqual(['id', 'title', 'blurb', 'pages', 'rating', 'signed', 'acquiredOn', 'lastSeenAt', 'format', 'shelf', 'price', 'finesOwed', 'state', 'borrower', 'tags', 'version']);
   const first = table.locator('> tbody > tr').first();
   await expect(first).toContainText('24.50');
   await expect(first).toContainText('A1 · Fiction');

@@ -2,7 +2,10 @@ import { isJsonObject } from '../../calls/json.ts';
 import { enteredValues, type EnteredEntry, type EnteredItem, type EnteredValues } from '../../forms/entered-values.ts';
 import type { AdminOperation, JsonValue } from '../../service/description.ts';
 import type { HandOver } from '../../session/hand-over.ts';
-import { hasUnsettled, type BroughtBack, type Visit } from './visit.ts';
+import { recordIdIn } from '../../forms/record-id.ts';
+import { versionOfRecord } from '../../forms/record-version.ts';
+import { sameId } from '../../records/records-in-answer.ts';
+import { hasUnsettled, type BroughtBack, type MutationVisit, type Visit } from './visit.ts';
 
 /** What the page wants back after a sign-in in the middle of a visit. */
 export interface HandedOver {
@@ -10,16 +13,21 @@ export interface HandedOver {
   readonly name: string;
   readonly was: BroughtBack['was'];
   readonly entered: EnteredValues;
+  /** Of the record the rest of an edit's form was from, to tell whether it has changed since. */
+  readonly version: number | null;
 }
 
 export function handOverOf(visit: Visit): HandOver {
   const { operation, description } = visit.context;
   const state = visit.kind === 'mutation' ? visit.submission?.state : undefined;
+  const hasWorked = state?.is === 'settled' && state.outcome.is === 'worked';
   const value: HandedOver = {
     kind: operation.kind,
     name: operation.name,
-    was: state?.is === 'settled' && state.outcome.is === 'worked' ? 'worked' : 'filled-in',
+    was: hasWorked ? 'worked' : 'filled-in',
     // Until the record is read, what they entered isn't all in the form.
+    // What worked gave the record another version.
+    version: visit.kind === 'mutation' && !hasWorked ? versionFilledIn(visit) : null,
     entered: (visit.kind === 'mutation' ? visit.toPutBack : null) ?? enteredValues(visit.form),
   };
   return {
@@ -29,15 +37,22 @@ export function handOverOf(visit: Visit): HandOver {
   };
 }
 
+function versionFilledIn({ context, form, filledFrom, versionBefore }: MutationVisit): number | null {
+  const id = versionOfRecord(context) === null ? null : recordIdIn(context, form);
+  const version = filledFrom.find((one) => id !== null && sameId(one.id, id))?.value['version'];
+  if (typeof version === 'number') return version;
+  return versionBefore && id !== null && sameId(versionBefore.id, id) ? versionBefore.version : null;
+}
+
 /** Null for anything but what `handOverOf` makes, such as an older page's. */
 export function readHandedOver(value: JsonValue): HandedOver | null {
   if (!isJsonObject(value)) return null;
-  const { kind, name, was, entered } = value;
+  const { kind, name, was, entered, version } = value;
   return (kind === 'query' || kind === 'mutation') &&
     typeof name === 'string' &&
     (was === 'filled-in' || was === 'worked') &&
     isEntered(entered)
-    ? { kind, name, was, entered }
+    ? { kind, name, was, entered, version: typeof version === 'number' ? version : null }
     : null;
 }
 

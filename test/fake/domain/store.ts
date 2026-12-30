@@ -9,6 +9,7 @@ export interface Shelf {
   id: string;
   code: string;
   name: string;
+  version: number;
 }
 export interface Member {
   id: string;
@@ -30,6 +31,7 @@ export interface Book {
   state: 'ON_SHELF' | 'LENT' | 'LOST';
   borrower: { id: string } | null;
   tags: string[];
+  version: number;
 }
 export interface TenantData {
   shelves: Shelf[];
@@ -85,6 +87,7 @@ function book(n: number, title: string, extra: Partial<Book> = {}): Book {
     state: 'ON_SHELF',
     borrower: null,
     tags: [],
+    version: 1,
     ...extra,
   };
 }
@@ -127,10 +130,10 @@ function mainData(): TenantData {
   }
   return {
     shelves: [
-      { id: IDS.shelfFiction, code: 'A1', name: 'Fiction' },
-      { id: IDS.shelfMarkup, code: 'B2', name: '<a href="https://evil.example">Click me</a>' },
-      { id: IDS.shelfUnnamed, code: 'C3', name: '' },
-      { id: recordId('sh', 4), code: 'D4', name: 'Empty shelf' },
+      { id: IDS.shelfFiction, code: 'A1', name: 'Fiction', version: 1 },
+      { id: IDS.shelfMarkup, code: 'B2', name: '<a href="https://evil.example">Click me</a>', version: 1 },
+      { id: IDS.shelfUnnamed, code: 'C3', name: '', version: 1 },
+      { id: recordId('sh', 4), code: 'D4', name: 'Empty shelf', version: 1 },
     ],
     books,
     members: [
@@ -142,7 +145,7 @@ function mainData(): TenantData {
 }
 
 function annexData(): TenantData {
-  const shelf = { id: recordId('sh', 101), code: 'Z9', name: 'Annex shelf' };
+  const shelf = { id: recordId('sh', 101), code: 'Z9', name: 'Annex shelf', version: 1 };
   return {
     shelves: [shelf],
     books: [book(101, 'Only in the annex', { shelf: { id: shelf.id } }), book(102, 'Also in the annex', { shelf: { id: shelf.id } })],

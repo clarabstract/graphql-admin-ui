@@ -141,6 +141,7 @@ export function contextOf(args: readonly AdminInputField[], setup: Setup = {}): 
     document: '',
     aliases: [],
     arguments: args,
+    versionArgument: args.some(({ name }) => name === 'expectedVersion') ? 'expectedVersion' : null,
     argumentsSchema: membersSchema(types, args),
     returns: 'Book',
     responseShape: { nullable: false, kind: 'object', type: 'Book', fields: [] },

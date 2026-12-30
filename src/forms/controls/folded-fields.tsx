@@ -5,22 +5,22 @@ interface FoldedFieldsProps {
   readonly title: string;
   readonly names: readonly string[];
   readonly form: FormState;
-  /** Something in it can't be sent, so it has to be in sight. */
-  readonly hasProblem: boolean;
+  /** Something in it can't be sent or is to be known of, so it has to be in sight. */
+  readonly needsLook: boolean;
   readonly children: ReactNode;
 }
 
 /** Arguments few people change, folded into a line that says which they are and what is set. */
-export function FoldedFields({ title, names, form, hasProblem, children }: FoldedFieldsProps) {
+export function FoldedFields({ title, names, form, needsLook, children }: FoldedFieldsProps) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <details
       className="folded-fields"
-      open={isOpen || hasProblem}
+      open={isOpen || needsLook}
       onToggle={({ currentTarget }) => {
         setIsOpen(currentTarget.open);
         // React has set it already, and wouldn't again.
-        if (hasProblem) currentTarget.open = true;
+        if (needsLook) currentTarget.open = true;
       }}
     >
       <summary>

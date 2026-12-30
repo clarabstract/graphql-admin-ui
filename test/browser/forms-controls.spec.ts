@@ -297,6 +297,7 @@ test('ui.screens.mutation.rules.what-a-control-sends: what the record gave and n
         price: { amount: '12.00', currency: 'CAD' },
         tags: [],
       },
+      expectedVersion: 1,
     },
   ]);
 });

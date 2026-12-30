@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import type { TenantNames } from '../../service/description.ts';
 import { startAddress } from '../addresses.ts';
+import type { Who } from '../../session/session.ts';
 import { StoredText } from '../answer/index.ts';
 import { TenantName } from './tenant-name.tsx';
 
@@ -12,15 +13,17 @@ interface AccountBarProps {
   /** Every tenant there is, the one it is in included. */
   readonly tenants: readonly string[];
   readonly names: TenantNames;
+  readonly who: Who | null;
   readonly canChange: boolean;
   readonly onSignOut: () => void;
 }
 
 /**
  * Where the person is and as whom, on every screen.
+ * @spec(ui.everywhere.who-is-signed-in)
  * @spec(ui.screens.start.actions.change-tenant)
  */
-export function AccountBar({ serviceName, tenantId, tenants, names, canChange, onSignOut }: AccountBarProps) {
+export function AccountBar({ serviceName, tenantId, tenants, names, who, canChange, onSignOut }: AccountBarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const listId = useId();
   const others = canChange ? tenants.filter((tenant) => tenant !== tenantId) : [];
@@ -42,6 +45,25 @@ export function AccountBar({ serviceName, tenantId, tenants, names, canChange, o
       {tenantId !== null && (
         <span className="tenant">
           Tenant <TenantName tenantId={tenantId} names={names} withId={tenants.length > 1} />
+        </span>
+      )}
+      {who !== null && (
+        <span className="who">
+          {who.is === 'email' ? (
+            <>
+              Signed in as{' '}
+              <span className="who-name">
+                <StoredText text={who.email} />
+              </span>
+            </>
+          ) : (
+            <>
+              Signed in with account ID{' '}
+              <code>
+                <StoredText text={who.subject} />
+              </code>
+            </>
+          )}
         </span>
       )}
       <span className="account-actions">

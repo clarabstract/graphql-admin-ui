@@ -49,6 +49,7 @@ export function operation(
       : [],
     aliases: [],
     arguments: [],
+    versionArgument: null,
     argumentsSchema: {},
     returns: 'Boolean!',
     responseShape: scalar('Boolean'),

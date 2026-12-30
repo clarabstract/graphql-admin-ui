@@ -133,7 +133,9 @@ describe('/graphql', () => {
     assert.equal((await call('returnBook', { id })).data.book.state, 'ON_SHELF');
     assert.equal((await call('markLost', { id })).data.book.state, 'LOST');
     assert.equal((await call('markLost', { id })).data.errors.length, 0);
-    assert.equal((await call('updateBook', { id, changes: { pages: null, rating: '4.000' } })).data.book.rating, '4.000');
+    // Lent, returned and lost since it was version 1.
+    const edited = (await call('updateBook', { id, changes: { pages: null, rating: '4.000' }, expectedVersion: 4 })).data.book;
+    assert.deepEqual([edited.rating, edited.version], ['4.000', 5]);
     assert.equal(service.data().books[0]!.pages, null);
     const amount = { amount: '2.5', currency: 'CAD' };
     assert.equal((await call('chargeFine', { id, amount })).data.book.finesOwed.amount, '2.50');
@@ -145,13 +147,23 @@ describe('/graphql', () => {
     assert.equal((await call('withdrawShelf', { id: IDS.shelfFiction, reason: 'damp' })).data.errors[0].__typename, 'ShelfNotEmpty');
     const moved = await call('withdrawShelf', { id: IDS.shelfFiction, moveBooksTo: IDS.shelfUnnamed, reason: 'damp' });
     assert.ok(moved.data.movedCount > 0);
-    assert.equal((await call('renameShelf', { id: IDS.shelfMarkup, name: '' })).data.name, '');
-    assert.equal((await call('renameShelf', { id: IDS.shelfFiction, name: 'x' })).data, null);
+    assert.equal((await call('renameShelf', { id: IDS.shelfMarkup, name: '', expectedVersion: 1 })).data.name, '');
+    assert.equal((await call('renameShelf', { id: IDS.shelfFiction, name: 'x', expectedVersion: 1 })).data, null);
+  });
+
+  it('refuses an edit of another version, and changes nothing', async () => {
+    const edit = { id: IDS.bookFull, changes: { title: 'New' } };
+    assert.equal((await call('updateBook', edit)).code, 'BAD_USER_INPUT');
+    assert.equal((await call('updateBook', { ...edit, expectedVersion: 2 })).code, 'CONFLICT');
+    assert.equal(service.data().books[0]!.version, 1);
+    assert.equal((await call('updateBook', { ...edit, expectedVersion: 1 })).data.book.version, 2);
+    assert.equal((await call('updateBook', { ...edit, expectedVersion: 1 })).code, 'CONFLICT');
+    assert.equal(service.ranCount('updateBook'), 1);
   });
 
   it('takes values as the runner does', async () => {
     const changes = { rating: '+004.50', lastSeenAt: '2026-03-01T01:00:00.1200+02:00' };
-    const { data } = await call('updateBook', { id: IDS.bookFull.toUpperCase(), changes });
+    const { data } = await call('updateBook', { id: IDS.bookFull.toUpperCase(), changes, expectedVersion: 1 });
     assert.deepEqual([data.book.rating, data.book.lastSeenAt], ['4.50', '2026-02-28T23:00:00.12Z']);
   });
 

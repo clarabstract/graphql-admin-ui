@@ -1,8 +1,35 @@
 /** What each operation does to one tenant's records. */
+import { isEdit } from './describe.ts';
+import type { OperationDef } from './model.ts';
 import { recordId, type Book, type Price, type TenantData } from './store.ts';
 
 type Args = Record<string, unknown>;
 export class RefusedInput extends Error {}
+export class OutdatedEdit extends Error {
+  constructor() {
+    super('The record has changed since it was read. Read it again, then decide whether to repeat the change.');
+  }
+}
+
+/** Runs a handler as the runner does: an edit only of the version it was based on, each changed record's version counted up. */
+export function runCounted(operation: OperationDef, data: TenantData, args: Args, expectedVersion: unknown, handler: (data: TenantData, args: Args) => unknown): unknown {
+  const records = () => [...data.shelves, ...data.books];
+  if (isEdit(operation)) {
+    const id = operation.actsOn!.idPath.reduce<unknown>((at, name) => (at as Args)[name], args);
+    const record = byId(records(), id);
+    if (record && record.version !== expectedVersion) throw new OutdatedEdit();
+  }
+  const before = new Map(records().map((record) => [record.id, JSON.stringify(record)]));
+  const result = handler(data, args);
+  for (const record of records()) if (before.has(record.id) && before.get(record.id) !== JSON.stringify(record)) record.version += 1;
+  const recount = (at: unknown): void => {
+    if (typeof at !== 'object' || at === null) return;
+    if ('version' in at) Object.assign(at, { version: byId(records(), (at as { id?: unknown }).id)?.version ?? at.version });
+    Object.values(at).forEach(recount);
+  };
+  recount(result);
+  return result;
+}
 
 const notFound = (what: string) => ({ __typename: 'NotFound', message: `No such ${what}.` });
 const unavailable = (book: Book, message: string) => ({ __typename: 'BookUnavailable', message, current: book.state });
@@ -58,6 +85,7 @@ function createBook(data: TenantData, { input }: Args): object {
     state: 'ON_SHELF',
     borrower: null,
     tags: (given['tags'] as string[]) ?? [],
+    version: 1,
   };
   data.books.push(book);
   return done(book);

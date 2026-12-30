@@ -16,7 +16,7 @@ async function open(page: Page, operation: string, variables: object = {}, more:
 }
 
 const tableOf = (page: Page) => page.getByRole('button', { name: 'Table', exact: true });
-const names = (page: Page) => page.locator('.record-menu-button').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')));
+const names = (page: Page) => page.locator('.record-menu-button, .record-offers').evaluateAll((offers) => offers.map((one) => one.getAttribute('aria-label')));
 
 test('the same records, values and offers show as blocks and as a table', async ({ page }) => {
   await open(page, 'books', { first: 11 });

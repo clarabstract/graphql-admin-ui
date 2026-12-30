@@ -46,6 +46,12 @@ export type SignInReason =
   /** `tryTokenAgain` checks the same pasted token again. */
   | { readonly why: 'token-not-checked' };
 
+/** Only to show: nothing goes by it. */
+export type Who =
+  | { readonly is: 'email'; readonly email: string }
+  /** The issuer's name for the account, where no address is known. */
+  | { readonly is: 'account'; readonly subject: string };
+
 /** An immutable picture of the session. It never holds the token. */
 export type SessionView =
   | { readonly is: 'loading' }
@@ -65,6 +71,8 @@ export type SessionView =
       readonly hasEnded: boolean;
       /** How often it was renewed. */
       readonly renewals: number;
+      /** Null when the token doesn't say. */
+      readonly who: Who | null;
     };
 
 /** What a call to the service may be sent with. */
@@ -160,6 +168,7 @@ interface SignedIn {
   readonly sendingEnder: AbortController;
   /** Null for a pasted token. */
   readonly app: SignInApp | null;
+  readonly who: Who | null;
   /** Null once the sign-in has ended. */
   held: HeldTokens | null;
   /** The one renewal under way. */
@@ -431,7 +440,7 @@ export function createSession(
       }
       mark.signedInAfter(trip.signOutId);
       if (trip.settlesSignOut) mark.issuerDoneAfter(trip.signOutId);
-      startSignedIn(tokens, app);
+      startSignedIn(tokens, app, tokens.email);
     } catch {
       if (!isOver(signal)) failSignIn();
     }
@@ -444,14 +453,19 @@ export function createSession(
     showSignIn({ why: 'failed' });
   }
 
-  function startSignedIn(tokens: Tokens, app: SignInApp | null): void {
+  function startSignedIn(
+    { accessToken, refreshToken, expiresIn }: Tokens,
+    app: SignInApp | null,
+    email: string | null,
+  ): void {
     browser.tabStore.remove(KEPT.whyHere);
     signedIn = {
       sessionId: randomText(browser),
       ender: new AbortController(),
       sendingEnder: new AbortController(),
       app,
-      held: heldNow(tokens),
+      who: whoIs(email, accessToken),
+      held: heldNow({ accessToken, refreshToken, expiresIn }),
       renewing: null,
       renewals: 0,
       accepted: null,
@@ -467,6 +481,7 @@ export function createSession(
       sending: now.sendingEnder.signal,
       hasEnded: now.held === null,
       renewals: now.renewals,
+      who: now.who,
     });
   }
 
@@ -635,6 +650,7 @@ export function createSession(
       mark.signedInAfter(knownSignOut);
       startSignedIn(
         { accessToken: token, refreshToken: null, expiresIn: null },
+        null,
         null,
       );
     } catch {
@@ -935,6 +951,13 @@ type EndReason =
   | { readonly is: 'token-dead' }
   | { readonly is: 'not-renewable' }
   | { readonly is: 'run-out' };
+
+/** @spec(ui.everywhere.who-is-signed-in) */
+function whoIs(email: string | null, accessToken: string): Who | null {
+  if (email !== null) return { is: 'email', email };
+  const person = readPerson(accessToken);
+  return person && { is: 'account', subject: person.subject };
+}
 
 const headerOf = ({ accessToken }: Tokens): string => `Bearer ${accessToken}`;
 

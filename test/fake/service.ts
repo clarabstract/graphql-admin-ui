@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AdminDescription } from '../../src/service/description.ts';
 import { argumentsOf, describe, mayRun, operationOf } from './domain/describe.ts';
-import { HANDLERS, RefusedInput } from './domain/handlers.ts';
+import { HANDLERS, OutdatedEdit, RefusedInput, runCounted } from './domain/handlers.ts';
 import { changeModel, LIBRARY, type Model, type ModelChange, type OperationDef } from './domain/model.ts';
 import { argumentsSchema, schemaProblems, wireFields, type Schema } from './domain/schema-check.ts';
 import { schemaOf } from './domain/sdl.ts';
@@ -19,7 +19,7 @@ import type { FakeIssuer } from './issuer.ts';
 import { createSigner } from './tokens.ts';
 import { AUDIENCE, CLAIMS, CLIENT_ID, claimsFor, READ_SCOPE, SIGN_IN_SCOPES, TENANTS, USERS, WRITE_SCOPE, type FakeUser, type UserName } from './users.ts';
 
-export type ErrorCode = 'BAD_USER_INPUT' | 'FORBIDDEN' | 'UNAUTHENTICATED' | 'INTERNAL_SERVER_ERROR';
+export type ErrorCode = 'BAD_USER_INPUT' | 'FORBIDDEN' | 'UNAUTHENTICATED' | 'CONFLICT' | 'INTERNAL_SERVER_ERROR';
 
 /** `before`: instead of or ahead of running. `after`: it has run. */
 export type When = 'before' | 'after';
@@ -281,7 +281,7 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
       if (graphqlAnswer) {
         sendJson(res, end.code === 'UNAUTHENTICATED' ? 401 : 200, { errors: [{ message, extensions: { code: end.code } }] });
       } else {
-        const status = { UNAUTHENTICATED: 401, FORBIDDEN: 403, BAD_USER_INPUT: 400, INTERNAL_SERVER_ERROR: 500 }[end.code];
+        const status = { UNAUTHENTICATED: 401, FORBIDDEN: 403, BAD_USER_INPUT: 400, CONFLICT: 409, INTERNAL_SERVER_ERROR: 500 }[end.code];
         refuse(res, status, message);
       }
     }
@@ -350,7 +350,8 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
       store.set(caller.tenantId, data);
       const handler = HANDLERS[operation.name];
       if (!handler) throw new Error(`No handler for ${operation.name}`);
-      const result = handler(data, plain);
+      const { expectedVersion, ...taken } = plain;
+      const result = runCounted(operation, data, taken, expectedVersion, handler);
       ran.set(operation.name, (ran.get(operation.name) ?? 0) + 1);
       const errors = (result as { errors?: unknown[] } | null)?.errors;
       if (key && !errors?.length) keys.set(key, { same, result: structuredClone(result) });
@@ -368,6 +369,7 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
     const error = answer.errors?.[0];
     if (error) {
       const own = error.originalError;
+      if (own instanceof OutdatedEdit) return fail(200, 'CONFLICT', own.message);
       if (own && !(own instanceof RefusedInput) && own.name !== 'GraphQLError') {
         console.error('fake service handler failed', own);
         return fail(200, 'INTERNAL_SERVER_ERROR', 'Unexpected error.');

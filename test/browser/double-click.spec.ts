@@ -11,6 +11,7 @@ for (const [operation, name] of [['updateBook', 'Pick book for id'], ['chargeFin
     const there = (await under.boundingBox())!;
     const [x, y] = [there.x + there.width / 2, there.y + there.height / 2];
     await page.goto(at('queries/books'));
+    await page.getByRole('group', { name: 'Show items as' }).getByRole('button', { name: 'Table' }).click();
     const item = (await openOffers(page, 'book', IDS.bookFull)).filter({ hasText: operation });
     // Put the item where the next screen has that control.
     await item.evaluate((element, [left, top]) => {

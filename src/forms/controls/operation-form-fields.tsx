@@ -58,7 +58,7 @@ export function OperationFormFields({ context, form, onChange, problems, notes =
           title={folded.title}
           names={foldedPlaces.map(({ name }) => name)}
           form={form}
-          hasProblem={problems.some(({ path }) => folded.names.includes(path[0] ?? ''))}
+          needsLook={[...problems, ...notes].some(({ path }) => folded.names.includes(path[0] ?? ''))}
         >
           {foldedPlaces.map(fieldOf)}
         </FoldedFields>

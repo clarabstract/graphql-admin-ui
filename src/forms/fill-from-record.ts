@@ -5,6 +5,7 @@ import type { FormContext, FormEntry, FormPath, FormState } from './form-state.t
 import { freshKey, listItems, type ListItem } from './list-items.ts';
 import { argumentPlaces, fieldPlaces, inputTypeOf, itemPlace, typeNamed, type Place } from './places.ts';
 import { entryAt, recordIdIn } from './record-id.ts';
+import { versionOfRecord } from './record-version.ts';
 import { sameJson } from './same-json.ts';
 import { startEntry, startedObject, unknownEntry } from './start-form.ts';
 import { isTouched } from './who-gave.ts';
@@ -71,7 +72,26 @@ export function fillFromRecord(context: FormContext, form: FormState, sources: R
   const outOfDate = run.outOfDate
     .flatMap((path) => untouchedAt(filled, path))
     .filter((path) => !unknown.some((other) => samePath(other, path)));
-  return { form: filled, unknown, outOfDate };
+  return withVersion(run, { form: filled, unknown, outOfDate });
+}
+
+/**
+ * The version that the values in the form are of. Where one of them is from
+ * the record the person started from, that is the older of the two, so that
+ * the service refuses to put an old value over a newer one.
+ */
+function withVersion({ context, sources: { read, startedFrom } }: Run, filled: FilledForm): FilledForm {
+  const name = versionOfRecord(context);
+  const before = name === null ? undefined : filled.form[name];
+  if (name === null || (before && isTouched(before))) return filled;
+  const [version] = (filled.outOfDate.length > 0 ? [startedFrom, read] : [read, startedFrom]).flatMap((source) => {
+    const held = source?.value['version'];
+    return typeof held === 'number' ? [held] : [];
+  });
+  if (version === undefined) {
+    return { ...filled, form: { ...filled.form, [name]: { is: 'blank', by: 'nobody' } }, unknown: [...filled.unknown, [name]] };
+  }
+  return { ...filled, form: { ...filled.form, [name]: { is: 'value', by: 'record', value: { kind: 'text', text: String(version) } } } };
 }
 
 function fillPlaces(

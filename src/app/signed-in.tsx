@@ -43,7 +43,7 @@ interface BroughtBackTo {
  * own, and the visits. Another sign-in gets another one.
  */
 export function SignedIn({ session, view }: SignedInProps) {
-  const { sessionId, signal, sending, hasEnded, renewals } = view;
+  const { sessionId, signal, sending, hasEnded, renewals, who } = view;
   const [client] = useState(() =>
     createServiceClient({
       fetch: (input, init) => window.fetch(input, init),
@@ -241,6 +241,7 @@ export function SignedIn({ session, view }: SignedInProps) {
         tenantId={tenantId}
         tenants={toChooseFrom ?? tenants}
         names={tenantNames}
+        who={who}
         canChange={toChooseFrom === null}
         onSignOut={signOut}
       />

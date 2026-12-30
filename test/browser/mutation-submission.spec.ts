@@ -394,6 +394,9 @@ test('ui.screens.mutation.states.not-found', async ({ page, service }) => {
   await box(page, 'id').fill(id);
   await expect(page.getByText('There is no such record.')).toBeVisible();
   await box(page, 'name').fill('Nowhere');
+  // Without a record there is no version, so it asks for one.
+  await button(page, 'Send').click();
+  await box(page, 'expectedVersion').fill('1');
   await button(page, 'Send').click();
   await expect(page.getByText(NOTHING_CHANGED)).toContainText('There is no such record.');
   await expect(box(page, 'name')).toHaveValue('Nowhere');

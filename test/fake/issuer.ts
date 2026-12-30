@@ -5,7 +5,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import { listen, type LoggedRequest } from './http.ts';
 import { createSigner, type Signer } from './tokens.ts';
-import { claimsFor, USERS, type UserName } from './users.ts';
+import { claimsFor, emailOf, USERS, type UserName } from './users.ts';
 
 export interface IssuerClient {
   readonly clientId: string;
@@ -160,7 +160,7 @@ export async function startFakeIssuer(options: { readonly port?: number; readonl
       : !query.get('state') ? 'state'
       : !query.get('nonce') ? 'nonce'
       : query.get('audience') !== client.audience ? 'audience'
-      : ![...client.scopes, 'openid'].every((s) => scopes.includes(s)) ? 'scope'
+      : ![...client.scopes, 'openid', 'email'].every((s) => scopes.includes(s)) ? 'scope'
       : null;
     const error = wrong ? 'invalid_request' : knobs.authorizeError;
     if (error === null) return true;
@@ -225,7 +225,7 @@ export async function startFakeIssuer(options: { readonly port?: number; readonl
       const access = await accessToken(held.user, held.client, held.scope);
       const refresh = knobs.givesRefreshToken ? { refresh_token: newRefreshToken(held.user, held.client, held.scope) } : {};
       const { sub } = claimsFor(held.user, held.scope) as { sub: string };
-      const id = await signer.sign({ iss: `${server.origin}/`, sub, aud: held.client.clientId, nonce: held.nonce, ...knobs.idToken });
+      const id = await signer.sign({ iss: `${server.origin}/`, sub, email: emailOf(held.user), aud: held.client.clientId, nonce: held.nonce, ...knobs.idToken });
       const answer = { ...refresh, access_token: access, id_token: id, token_type: 'Bearer', expires_in: knobs.tokenLifetime, scope: held.scope };
       json(res, 200, { ...answer, ...knobs.tokenAnswer }, cors);
     } else if (url.pathname === '/oauth/revoke' && req.method === 'POST') {

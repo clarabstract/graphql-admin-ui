@@ -7,6 +7,7 @@ import type { FormContext, FormEntry, FormState } from '../../../src/forms/form-
 import { listItems, withItemAdded, withItemRemoved } from '../../../src/forms/list-items.ts';
 import { argumentPlaces } from '../../../src/forms/places.ts';
 import { entryAt, fillId } from '../../../src/forms/record-id.ts';
+import { versionOfRecord } from '../../../src/forms/record-version.ts';
 import { startForm } from '../../../src/forms/start-form.ts';
 import { toVariables } from '../../../src/forms/to-variables.ts';
 import { AUTHOR, BOOK, OTHER_BOOK, contextOf, input, ofBook, record, typed, withEntry } from './library-service.ts';
@@ -194,5 +195,39 @@ describe('reading the record again', () => {
     const out: FormEntry = { is: 'left-out', by: 'person' };
     const { form, unknown } = fillFromRecord(nested, { ...opened(nested), change: out }, read(record({ title: 'Dune' })));
     assert.deepEqual([form['change'], unknown], [out, []]);
+  });
+});
+
+describe('the version of an edit', () => {
+  const VERSION = input('expectedVersion', 'Int!');
+  const context = contextOf([ID, tied('title', 'String', 'title'), tied('pages', 'Int', 'pages'), VERSION]);
+  const held = (title: string, version: number) => record({ title, pages: 9, version });
+
+  it('is that of the read that filled in the rest, and follows the next one', () => {
+    const { form, unknown } = fillFromRecord(context, opened(context), { read: held('Dune', 4), startedFrom: held('Old', 3) });
+    assert.deepEqual([sent(context, form), unknown], [{ id: BOOK, title: 'Dune', pages: 9, expectedVersion: 4 }, []]);
+    assert.equal(form['expectedVersion']!.by, 'record');
+    const mine = { ...form, title: typed('Mine') };
+    assert.deepEqual(sent(context, fillFromRecord(context, mine, read(held('Dune 2', 5))).form), { id: BOOK, title: 'Mine', pages: 9, expectedVersion: 5 });
+  });
+  it('is that of the record they started from when a value is from there', () => {
+    const startedFrom = held('Old', 3);
+    assert.equal(sent(context, fillFromRecord(context, opened(context), { read: null, startedFrom }).form)['expectedVersion'], 3);
+    // The read holds the version and one value, not the other.
+    const { form, outOfDate } = fillFromRecord(context, opened(context), { read: record({ title: 'Dune', version: 4 }), startedFrom });
+    assert.deepEqual([outOfDate, sent(context, form)['expectedVersion']], [[['pages']], 3]);
+  });
+  it('is blank and not known when nothing holds it', () => {
+    const { form, unknown } = fillFromRecord(context, opened(context), read(record({ title: 'Dune', pages: 9 })));
+    assert.deepEqual([form['expectedVersion'], unknown], [{ is: 'blank', by: 'nobody' }, [['expectedVersion']]]);
+  });
+  it('stays as the person entered it', () => {
+    const form = { ...opened(context), expectedVersion: typed('2') };
+    assert.equal(sent(context, fillFromRecord(context, form, read(held('Dune', 4))).form)['expectedVersion'], 2);
+  });
+  it('is no matter of the record without an ID that it acts on', () => {
+    const several = contextOf([input('ids', '[ID!]!'), input('expectedVersion', '[Int!]!')], { idPath: null });
+    assert.equal(versionOfRecord(several), null);
+    assert.equal(versionOfRecord(contextOf([ID, tied('title', 'String', 'title')])), null);
   });
 });

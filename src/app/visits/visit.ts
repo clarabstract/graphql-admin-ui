@@ -3,11 +3,14 @@ import type { OperationVariables } from '../../calls/operation-document.ts';
 import type { NotSentReason } from '../../calls/sending-with-sign-in.ts';
 import type { Submission } from '../../calls/submission.ts';
 import type { EnteredValues } from '../../forms/entered-values.ts';
+import { recordIdIn } from '../../forms/record-id.ts';
+import { sameVersion } from '../../forms/record-version.ts';
 import type { FormContext, FormPath, FormProblem, FormState } from '../../forms/form-state.ts';
 import type { PlacedId } from '../../forms/record-id.ts';
+import type { ChangedField } from '../../records/changed-fields.ts';
 import type { LabelReader } from '../../records/labels.ts';
 import type { ShownQuery } from '../../records/offers.ts';
-import type { RecordInHand } from '../../records/records-in-answer.ts';
+import { sameId, type RecordInHand } from '../../records/records-in-answer.ts';
 
 /** What is kept of one history entry while the page is open. */
 export type Visit = QueryVisit | MutationVisit;
@@ -76,6 +79,10 @@ export interface Run {
 export interface MutationVisit extends OperationVisit {
   readonly kind: 'mutation';
   readonly reading: Reading | null;
+  /** Each record the form was filled in from, as it then was. */
+  readonly filledFrom: readonly RecordInHand[];
+  /** The version the form was filled in from before a sign-in, until the record is read again. The rest of the record is gone. */
+  readonly versionBefore: { readonly id: string; readonly version: number } | null;
   /** What they had entered before signing in again, until the record is read. */
   readonly toPutBack: EnteredValues | null;
   /** What the confirm screen asks about. */
@@ -103,6 +110,8 @@ export interface Reading {
   readonly notSent?: NotSentReason | null;
   readonly unknown: readonly FormPath[];
   readonly outOfDate: readonly FormPath[];
+  /** What is otherwise than when the form was filled in before. Null when there is nothing to compare, or it has the same version. */
+  readonly changed?: readonly ChangedField[] | null;
 }
 
 export interface Confirming {
@@ -139,4 +148,27 @@ export function hasUnsettled(visit: Visit | undefined): boolean {
 export function isLocked(visit: MutationVisit): boolean {
   const state = visit.submission?.state;
   return state !== undefined && (state.is !== 'settled' || state.outcome.is === 'worked');
+}
+
+/** The submission that was refused because the record had changed, if the last one was. */
+function refusedAsChanged({ submission }: MutationVisit): Sent | null {
+  const state = submission?.state;
+  return state?.is === 'settled' && state.outcome.is === 'refused' && state.outcome.code === 'CONFLICT' ? submission : null;
+}
+
+/** Whether the last submission was refused because this record had changed. */
+export function wasRefusedAsChanged(visit: MutationVisit, id: string): boolean {
+  const refused = refusedAsChanged(visit);
+  const refusedId = refused && recordIdIn(refused.context, refused.form);
+  return refusedId !== null && sameId(refusedId, id);
+}
+
+/**
+ * Whether the record had changed since the version in the form, which would
+ * only be refused again. It is over once the form has another version or record.
+ * @spec(ui.screens.mutation.actions.send)
+ */
+export function isOnChangedRecord(visit: MutationVisit): boolean {
+  const refused = refusedAsChanged(visit);
+  return refused !== null && sameVersion(visit.context, visit.form, refused.form);
 }

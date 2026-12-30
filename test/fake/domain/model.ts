@@ -44,10 +44,12 @@ export interface OperationDef {
   /** A mutation that isn't takes `idempotencyKey`. */
   readonly idempotent: boolean;
   readonly roles: readonly Role[];
-  /** Without `idempotencyKey`. */
+  /** Without `expectedVersion` and `idempotencyKey`. */
   readonly args: readonly FieldDef[];
   readonly returns: string;
   readonly actsOn: AdminOperation['actsOn'];
+  /** It gives a property of the record it acts on a new value. */
+  readonly edits: boolean;
   /** Transitions it performs, as `entity.lifecycle.transition`. */
   readonly performs: readonly string[];
   readonly aliases: AdminOperation['aliases'];
@@ -89,7 +91,7 @@ const types: TypeDef[] = [
   scalar('DateTime', 'An instant, as RFC 3339.'),
   scalar('Decimal', 'An exact decimal number.'),
   scalar('Cursor', 'A place in a list.'),
-  object('Shelf', [f('id', 'ID!'), f('code', 'String!', prop('shelf', 'code')), f('name', 'String!', prop('shelf', 'name'))], entity('shelf'), 'A shelf.'),
+  object('Shelf', [f('id', 'ID!'), f('code', 'String!', prop('shelf', 'code')), f('name', 'String!', prop('shelf', 'name')), f('version', 'Int!')], entity('shelf'), 'A shelf.'),
   object('Member', [f('id', 'ID!'), f('name', 'String!', prop('member', 'name'))], entity('member'), 'Someone who borrows.'),
   object('Price', [f('amount', 'Decimal!'), f('currency', 'String!')], null, 'An amount of money.'),
   object(
@@ -110,6 +112,7 @@ const types: TypeDef[] = [
       f('state', 'LoanState!', loan),
       f('borrower', 'Member', prop('book', 'borrower'), { link: true }),
       f('tags', '[String!]!', prop('book', 'tags')),
+      f('version', 'Int!'),
     ],
     entity('book'),
     'One copy of a book.',
@@ -277,7 +280,7 @@ type Partially = Pick<OperationDef, 'name' | 'returns'> & Partial<OperationDef>;
 const everyone: Role[] = ['LIBRARIAN', 'READER'];
 const librarian: Role[] = ['LIBRARIAN'];
 function query(o: Partially): OperationDef {
-  return { kind: 'query', description: null, effect: null, idempotent: false, roles: librarian, args: [], actsOn: null, performs: [], aliases: [], ...o };
+  return { kind: 'query', description: null, effect: null, idempotent: false, roles: librarian, args: [], actsOn: null, edits: false, performs: [], aliases: [], ...o };
 }
 function mutation(o: Partially): OperationDef {
   return { ...query(o), kind: 'mutation', effect: 'WRITE', idempotent: true, ...o };
@@ -334,6 +337,7 @@ const operations: OperationDef[] = [
     args: [id, f('changes', 'BookChanges!')],
     returns: 'UpdateBookPayload!',
     actsOn: on('book'),
+    edits: true,
   }),
   mutation({
     name: 'chargeFine',
@@ -363,7 +367,7 @@ const operations: OperationDef[] = [
     returns: 'WithdrawShelfPayload!',
     actsOn: on('shelf'),
   }),
-  mutation({ name: 'renameShelf', description: 'Renames a shelf.', args: [id, f('name', 'String!', prop('shelf', 'name'))], returns: 'Shelf', actsOn: on('shelf') }),
+  mutation({ name: 'renameShelf', description: 'Renames a shelf.', args: [id, f('name', 'String!', prop('shelf', 'name'))], returns: 'Shelf', actsOn: on('shelf'), edits: true }),
   // Takes two records of one entity, so it acts on neither.
   mutation({
     name: 'mergeShelves',

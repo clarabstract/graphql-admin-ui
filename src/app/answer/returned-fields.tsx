@@ -209,7 +209,7 @@ function ObjectValue({ at, shape, value, number }: ValueProps & { readonly shape
             {number !== undefined && <ItemNumber number={number} />}
             <RecordName entity={record.entity} id={record.id} labels={labels} holding={record} />
           </Heading>
-          <RecordOffers description={description} record={record} shown={shown} onAct={onAct} asMenu={at.repeated} />
+          <RecordOffers description={description} record={record} shown={shown} onAct={onAct} asMenu={at.inCell} />
         </div>
       ) : (
         number !== undefined && <ItemNumber number={number} />

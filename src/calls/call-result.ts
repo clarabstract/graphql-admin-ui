@@ -1,6 +1,9 @@
 import type { JsonValue } from '../service/description.ts';
 import type { NotSentReason } from './sending-with-sign-in.ts';
 
+/** `CONFLICT`: the record has changed since the version the edit was based on. */
+export type RefusalCode = 'BAD_USER_INPUT' | 'FORBIDDEN' | 'CONFLICT';
+
 /** What came of one call to `/graphql`. */
 export type CallResult =
   /** The operation's own value, taken out of `data`. */
@@ -8,7 +11,7 @@ export type CallResult =
   /** The service refused it and nothing ran. `message` is the service's. */
   | {
       readonly is: 'refused';
-      readonly code: 'BAD_USER_INPUT' | 'FORBIDDEN';
+      readonly code: RefusalCode;
       readonly message: string;
     }
   | NotSent
@@ -33,7 +36,7 @@ export type Settled =
   | { readonly is: 'declared-errors'; readonly value: JsonValue }
   | {
       readonly is: 'refused';
-      readonly code: 'BAD_USER_INPUT' | 'FORBIDDEN';
+      readonly code: RefusalCode;
       readonly message: string;
     }
   | NotSent;

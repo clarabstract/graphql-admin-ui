@@ -5,12 +5,13 @@ import type { FormContext, FormProblem, FormState } from '../../forms/form-state
 import { isActsOnPath } from '../../forms/control-kind.ts';
 import { entryAt, fillId, recordIdIn, type PlacedId } from '../../forms/record-id.ts';
 import { startForm } from '../../forms/start-form.ts';
+import { changedFields } from '../../records/changed-fields.ts';
 import type { CurrentRecord } from '../../records/read-record.ts';
-import type { RecordInHand } from '../../records/records-in-answer.ts';
+import { sameId, sameRecord, type RecordInHand } from '../../records/records-in-answer.ts';
 import type { AdminDescription } from '../../service/description.ts';
 import type { HandedOver } from './hand-over-value.ts';
 import { named } from './path-text.ts';
-import type { MutationVisit, Visit } from './visit.ts';
+import { wasRefusedAsChanged, type MutationVisit, type Visit } from './visit.ts';
 
 export interface StartOptions {
   /** The record in the address. */
@@ -46,12 +47,16 @@ export function startVisit(context: FormContext, options: StartOptions): Visit {
         : null,
   };
   if (context.operation.kind === 'query') return { ...visit, kind: 'query', opened: false, run: null, notRun: null };
+  const id = recordIdIn(context, form);
+  const version = handedOver?.value.version ?? null;
   return {
     ...visit,
     kind: 'mutation',
     reading: null,
+    filledFrom: [],
+    versionBefore: id !== null && version !== null ? { id, version } : null,
     // With a record to read, all of it is put back again over its values.
-    toPutBack: handedOver && recordIdIn(context, form) !== null ? handedOver.value.entered : null,
+    toPutBack: handedOver && id !== null ? handedOver.value.entered : null,
     confirming: null,
     opensConfirm,
     submission: null,
@@ -81,7 +86,7 @@ function formOn({ context, openedOn }: Visit, id: string): FormState {
 
 /** The visit once the read of its record has come to something. */
 export function withRecordRead(visit: MutationVisit, token: string, current: CurrentRecord): MutationVisit {
-  const { context, reading, toPutBack } = visit;
+  const { context, reading, toPutBack, filledFrom, versionBefore } = visit;
   if (reading?.token !== token) return visit;
   // The ID was changed meanwhile: should it come back, its record is read then.
   if (!toPutBack && recordIdIn(context, visit.form) !== reading.id) return { ...visit, reading: null };
@@ -91,8 +96,18 @@ export function withRecordRead(visit: MutationVisit, token: string, current: Cur
   };
   const filled = fillFromRecord(context, toPutBack ? formOn(visit, reading.id) : visit.form, sources);
   const back = toPutBack && putBackEntered(context, filled.form, toPutBack);
+  const { read } = sources;
+  const basis = read ?? (sources.startedFrom && sameId(sources.startedFrom.id, reading.id) ? sources.startedFrom : null);
+  const before = basis && filledFrom.find((one) => sameRecord(one, basis));
+  const kept = versionBefore && sameId(versionBefore.id, reading.id) ? versionBefore.version : null;
+  const known = before ? before.value['version'] : kept;
+  const isAnother = typeof known === 'number' ? read?.value['version'] !== known : wasRefusedAsChanged(visit, reading.id);
+  const changed = read && isAnother ? changedFields(context.description, before ?? null, read) : null;
   return {
     ...withForm(visit, () => back?.form ?? filled.form),
+    // A read that failed doesn't make what changed before it known.
+    filledFrom: basis && (read || !before) ? [...filledFrom.filter((one) => one !== before), basis] : filledFrom,
+    versionBefore: read ? null : versionBefore,
     toPutBack: null,
     broughtBack:
       back && visit.broughtBack
@@ -104,6 +119,7 @@ export function withRecordRead(visit: MutationVisit, token: string, current: Cur
       notSent: (current.is === 'failed' && current.notSent) || null,
       unknown: filled.unknown,
       outOfDate: filled.outOfDate,
+      changed,
     },
   };
 }

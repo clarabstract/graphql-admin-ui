@@ -53,10 +53,14 @@ export function responseShape(model: Model, operation: OperationDef): ResponseSh
   return entityItself ? { ...shape, nullable: false } : shape;
 }
 
-/** An operation's arguments, `idempotencyKey` last where it takes one. */
+/** Without the record's ID in it there is no version to compare. */
+export const isEdit = ({ edits, actsOn }: OperationDef): boolean => edits && actsOn !== null;
+
+/** An operation's arguments, then `expectedVersion` and `idempotencyKey` where it takes them. */
 export function argumentsOf(operation: OperationDef): readonly FieldDef[] {
-  if (operation.kind === 'query' || operation.idempotent) return operation.args;
-  return [...operation.args, { name: 'idempotencyKey', type: 'String', description: null, refersTo: null }];
+  const args = isEdit(operation) ? [...operation.args, { name: 'expectedVersion', type: 'Int!', description: null, refersTo: null }] : operation.args;
+  if (operation.kind === 'query' || operation.idempotent) return args;
+  return [...args, { name: 'idempotencyKey', type: 'String', description: null, refersTo: null }];
 }
 
 export function documentOf(model: Model, operation: OperationDef): string {
@@ -251,6 +255,7 @@ export function describe(model: Model, caller: DescribeFor): AdminDescription {
       document: documentOf(model, o),
       aliases: o.aliases,
       arguments: argumentsOf(o).map(inputField),
+      versionArgument: isEdit(o) ? 'expectedVersion' : null,
       argumentsSchema: argumentsSchema(model, argumentsOf(o)),
       returns: o.returns,
       responseShape: responseShape(model, o),

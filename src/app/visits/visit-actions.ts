@@ -111,7 +111,7 @@ export function createVisitActions(options: VisitActionsOptions): VisitActions {
       update((memory) => withChange(memory, token, tenantId, state, isOnRecord));
       follow(key, token, (one) => ({ ...one, state }));
       if (state.is !== 'sending') changeMutation(key, (visit) => ({ ...visit, turn: visit.turn + 1 }));
-      if (state.is === 'settled' && state.outcome.is === 'refused') onDescriptionInDoubt();
+      if (state.is === 'settled' && state.outcome.is === 'refused' && state.outcome.code !== 'CONFLICT') onDescriptionInDoubt();
     }
 
     changeMutation(key, (visit) => ({

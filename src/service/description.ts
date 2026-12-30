@@ -452,10 +452,25 @@ export interface AdminOperation {
     readonly responseKey: string;
   }[];
   /**
-   * In schema order, then `idempotencyKey` if it takes one. Each is
-   * a variable of the document, of the same name.
+   * In schema order, then `expectedVersion` if it is an edit, then
+   * `idempotencyKey` if it takes one. Each is a variable of the
+   * document, of the same name.
    */
   readonly arguments: readonly AdminInputField[];
+  /**
+   * The name of the argument that takes the version an edit was
+   * based on, as the runner gives it, or `null` when the operation
+   * isn't an edit.
+   *
+   * With an `actsOn` it takes that record's `version`, which every
+   * object type of an entity that can be edited has as a field. The
+   * page sends the one it read together with the values it showed,
+   * so that an edit of a record that has changed since is refused
+   * with the `graphql` code of the runner's `outdated`. Then nothing
+   * was changed. Without an `actsOn`, such as for an edit of several
+   * records, the person enters it.
+   */
+  readonly versionArgument: 'expectedVersion' | null;
   /**
    * The JSON Schema (2020-12) of all its arguments as one object,
    * from graphql-input-json-schema, for checking what a person

@@ -135,7 +135,7 @@ function readAnswer(
   if (error !== undefined) {
     const code = firstErrorCode(body);
     const message = member(error, 'message');
-    return code === 'BAD_USER_INPUT' || code === 'FORBIDDEN'
+    return code === 'BAD_USER_INPUT' || code === 'FORBIDDEN' || code === 'CONFLICT'
       ? {
           is: 'refused',
           code,
