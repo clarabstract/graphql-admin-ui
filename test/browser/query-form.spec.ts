@@ -185,7 +185,7 @@ test('ui.screens.query.actions.next-page: with the arguments the answer was got 
   await expect(items(page)).toHaveCount(25);
   await expect(button(page, 'Load more')).toHaveCount(0);
   await expect(page.getByText('That’s all of them.')).toBeFocused();
-  const sent = service.requests.filter((r) => r.path === '/graphql' && r.body.includes('admin-ui:books'));
+  const sent = service.requests.filter((r) => r.path === '/graphql' && r.body.includes('query books('));
   expect(sent.map((r) => (JSON.parse(r.body) as { variables: unknown }).variables)).toEqual([
     expect.not.objectContaining({ titleContains: expect.anything() }),
     expect.objectContaining({ after: 'at-10' }),
@@ -220,13 +220,11 @@ test('ui.screens.query.actions.next-page.fails.UNAUTHENTICATED: signed in again,
   await expect(items(page)).toHaveCount(10);
   service.next('books', { kind: 'error', code: 'UNAUTHENTICATED' });
   await button(page, 'Load more').click();
-  const issuerButton = page.locator('button[name="user"][value="librarian"]');
-  await expect(issuerButton.or(button(page, 'Sign in')).or(items(page).first())).toBeVisible();
-  await expect(async () => {
-    if (await button(page, 'Sign in').isVisible()) await button(page, 'Sign in').click();
-    if (await issuerButton.isVisible()) await issuerButton.click();
-    await expect(items(page)).toHaveCount(10, { timeout: 1000 });
-  }).toPass();
+  await expect(button(page, 'Sign in again')).toBeVisible();
+  await expect(items(page)).toHaveCount(10);
+  await button(page, 'Sign in again').click();
+  await page.locator('button[name="user"][value="librarian"]').click();
+  await expect(items(page)).toHaveCount(10);
 });
 
 test('ui.screens.query.shows.form: pagination options with a problem in them don’t stay folded', async ({ page }) => {

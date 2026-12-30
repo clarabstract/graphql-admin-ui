@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { SubmissionState } from '../../../src/calls/call-result.ts';
+import type { NotSentReason } from '../../../src/calls/sending-with-sign-in.ts';
 import type { TryResult } from '../../../src/calls/settle.ts';
 import { startSubmission } from '../../../src/calls/submission.ts';
 import { FakeClock, settled } from './fake-clock.ts';
@@ -9,11 +10,11 @@ const worked = { is: 'worked', value: { ok: true } } as const;
 const lost = { is: 'unknown' } as const;
 const notFound = { is: 'not-found' } as const;
 const declared = { is: 'declared-errors', value: { errors: [1] } } as const;
-const refused = (code: 'BAD_USER_INPUT' | 'FORBIDDEN' | 'UNAUTHENTICATED') =>
+const refused = (code: 'BAD_USER_INPUT' | 'FORBIDDEN') =>
   ({ is: 'refused', code, message: code }) as const;
 const forbidden = refused('FORBIDDEN');
 const badInput = refused('BAD_USER_INPUT');
-const signedOut = refused('UNAUTHENTICATED');
+const notSent = { is: 'not-sent', because: 'not-renewed' } as const;
 
 function start(idempotent = true) {
   const clock = new FakeClock();
@@ -21,9 +22,11 @@ function start(idempotent = true) {
   const stop = new AbortController();
   const states: SubmissionState[] = [];
   const sentAt: number[] = [];
+  const asks: (() => boolean)[] = [];
   const pending: PromiseWithResolvers<TryResult>[] = [];
   const submission = startSubmission({
-    send: () => {
+    send: (maySend) => {
+      asks.push(maySend);
       sentAt.push(clock.now() - begun);
       const answer = Promise.withResolvers<TryResult>();
       pending.push(answer);
@@ -39,6 +42,8 @@ function start(idempotent = true) {
     stop,
     states,
     sentAt,
+    /** Whether the nth try, from 1, may be sent now. */
+    maySend: (attempt: number) => asks[attempt - 1]!(),
     submission,
     /** The nth try, from 1, is answered. */
     async answer(attempt: number, result: TryResult) {
@@ -57,8 +62,8 @@ function start(idempotent = true) {
 
 const sending = (attempt: number, retrying = attempt > 1) =>
   ({ is: 'sending', attempt, retrying }) as const;
-const unknown = (canTryAgain = true) =>
-  ({ is: 'unknown', canTryAgain }) as const;
+const unknown = (canTryAgain = true, because: NotSentReason | null = null) =>
+  ({ is: 'unknown', canTryAgain, notSent: because }) as const;
 const ended = (
   outcome: Exclude<TryResult, { is: 'unknown' }>,
   earlierMayHaveRun = false,
@@ -74,7 +79,7 @@ async function twoUnanswered() {
 }
 
 describe('one try', () => {
-  for (const outcome of [worked, notFound, declared, forbidden, badInput, signedOut]) {
+  for (const outcome of [worked, notFound, declared, forbidden, badInput, notSent]) {
     for (const idempotent of [true, false]) {
       it(`${outcome.is} ends it (idempotent: ${idempotent})`, async () => {
         const s = start(idempotent);
@@ -103,7 +108,7 @@ describe('one try', () => {
     assert.deepEqual(s.sentAt, [0]);
   });
 
-  for (const outcome of [worked, notFound, declared, forbidden, signedOut]) {
+  for (const outcome of [worked, notFound, declared, forbidden, notSent]) {
     it(`a late ${outcome.is} shows as if it had come in time`, async () => {
       const s = start();
       await s.clock.pass(90_000);
@@ -207,7 +212,7 @@ describe("the page's own tries", () => {
     assert.deepEqual(s.now, unknown());
   });
 
-  for (const outcome of [notFound, declared, forbidden, badInput, signedOut]) {
+  for (const outcome of [notFound, declared, forbidden, badInput]) {
     it(`end with ${outcome.is}, and the first may have run`, async () => {
       const s = start();
       await s.answer(1, lost);
@@ -475,21 +480,57 @@ describe('late answers beside another try', () => {
   });
 });
 
-describe('UNAUTHENTICATED', () => {
-  it('ends it, and no earlier answer shows after it', async () => {
-    const s = await twoUnanswered();
-    await s.answer(2, signedOut);
-    assert.deepEqual(s.now, ended(signedOut, true));
-    const count = s.states.length;
-    await s.answer(1, worked);
-    assert.equal(s.states.length, count);
-  });
-
-  it('from a late try is not held back for another', async () => {
-    const s = await twoUnanswered();
-    await s.answer(1, signedOut);
-    assert.deepEqual(s.now, ended(signedOut, true));
+describe('a try that was not sent', () => {
+  it('ends the tries when an earlier one may have run', async () => {
+    const s = start();
+    await s.answer(1, lost);
+    await s.clock.pass(1_000);
+    await s.answer(2, notSent);
+    assert.deepEqual(s.now, unknown(true, 'not-renewed'));
     await s.clock.pass(600_000);
     assert.equal(s.sentAt.length, 2);
+    s.submission.tryAgain();
+    assert.deepEqual(s.now, sending(3));
+  });
+
+  it('counts for nothing once an earlier one turns out refused', async () => {
+    const s = await twoUnanswered();
+    await s.answer(2, notSent);
+    assert.deepEqual(s.now, unknown(true, 'not-renewed'));
+    await s.answer(1, forbidden);
+    assert.deepEqual(s.now, ended(forbidden));
+  });
+
+  it('for the end of the sign-in leaves nothing to try again', async () => {
+    const s = await twoUnanswered();
+    s.stop.abort();
+    await s.answer(2, { is: 'not-sent', because: 'ended' });
+    assert.deepEqual(s.now, unknown(false, 'ended'));
+    await s.answer(1, worked);
+    assert.deepEqual(s.now, ended(worked));
+  });
+});
+
+describe('whether a try may still be sent', () => {
+  it('ends with leaving the screen, and is asked for each try', async () => {
+    for (const idempotent of [true, false]) {
+      const s = start(idempotent);
+      assert.equal(s.maySend(1), true);
+      s.submission.stopTrying();
+      assert.equal(s.maySend(1), false);
+    }
+    const s = start();
+    s.submission.stopTrying();
+    s.submission.tryAgain();
+    assert.deepEqual([s.maySend(1), s.maySend(2)], [false, true]);
+  });
+
+  it('ends with its 60 seconds and with the sign-in', async () => {
+    const late = start();
+    await late.clock.pass(60_000);
+    assert.equal(late.maySend(1), false);
+    const stopped = start(false);
+    stopped.stop.abort();
+    assert.equal(stopped.maySend(1), false);
   });
 });

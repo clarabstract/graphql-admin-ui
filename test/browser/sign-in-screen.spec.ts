@@ -1,8 +1,8 @@
 /** `screens.sign-in`, and the rules on when the page signs in by itself. */
 import { TENANTS } from '../fake/users.ts';
 import {
-  answer, at, atIssuer, button, ended, expect, expectNothingOfTheService, failed, heading, mayStillKnow, newTab, passAMinute,
-  readable, refused, refuseNext, signedOut, signIn, signInButton, test, tripsToSignIn,
+  answer, at, atIssuer, button, ended, expect, expectNothingOfTheService, failed, heading, mayStillKnow, newTab, endSignInAt,
+  readable, refused, refuseNext, signedOut, signInAgain, signIn, signInButton, test, tripsToSignIn,
 } from './sign-in-support.ts';
 
 const tokenBox = (page: import('@playwright/test').Page) => page.getByLabel('Token', { exact: true });
@@ -85,15 +85,18 @@ test.describe('everywhere.signs-in-by-itself', () => {
     await expect(heading(page, 'shelves')).toBeVisible();
   });
 
-  test('by itself after a token refused later than that', async ({ page, issuer, service }) => {
+  test('not when a sign-in that was in use ends, until asked', async ({ page, issuer, service }) => {
     await page.clock.install();
     await signIn(page, at('queries/shelves'));
     await expect(answer(page)).toContainText('Fiction');
-    await passAMinute(page);
-    refuseNext(service, 'shelves');
+    await endSignInAt(page, service, issuer, 'shelves');
     await button(page, 'Run').click();
-    await expect.poll(() => tripsToSignIn(issuer).length).toBe(2);
+    await expect(signInAgain(page)).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(tripsToSignIn(issuer)).toHaveLength(1);
+    await signInAgain(page).click();
     await expect(answer(page)).toContainText('Fiction');
+    expect(tripsToSignIn(issuer)).toHaveLength(2);
   });
 
   test('not where a token may be pasted in', async ({ page, issuer, service }) => {
@@ -172,16 +175,16 @@ test.describe('screens.sign-in.states', () => {
     await expect(heading(page, 'library')).toBeVisible();
   });
 
-  test('ended: where the page doesn’t sign in by itself', async ({ page, service }) => {
+  test('ended: where the page doesn’t sign in by itself', async ({ page, service, issuer }) => {
     service.signIn.tokenByHand = true;
     await page.clock.install();
     await page.goto(at('queries/shelves'));
     await signInButton(page).click();
     await atIssuer(page).click();
     await expect(answer(page)).toContainText('Fiction');
-    await passAMinute(page);
-    refuseNext(service, 'shelves');
+    await endSignInAt(page, service, issuer, 'shelves');
     await button(page, 'Run').click();
+    await signInAgain(page).click();
     await expect(ended(page)).toBeVisible();
     await expect(tokenBox(page)).toBeVisible();
     await expectNothingOfTheService(page);
@@ -301,8 +304,8 @@ test.describe('screens.sign-in.actions.paste-token', () => {
     await expect(answer(page)).toContainText('Fiction');
     refuseNext(service, 'shelves');
     await button(page, 'Run').click();
-    // `ended` and `token-refused` both fit here; either way they have to sign in again.
-    await expect(ended(page).or(refused(page))).toBeVisible();
+    await signInAgain(page).click();
+    await expect(ended(page)).toBeVisible();
     await expect(tokenBox(page)).toHaveValue('');
     await expectNothingOfTheService(page);
   });

@@ -1,17 +1,18 @@
 import { ApolloProvider } from '@apollo/client/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useLocation, useNavigate, useNavigationType, type Location, type NavigationType } from 'react-router';
 import { systemClock } from '../calls/clock.ts';
 import { createServiceClient } from '../calls/service-client.ts';
 import { goesStraightToConfirm } from '../records/id-only.ts';
 import { readId } from '../service/addresses.ts';
 import type { AdminDescription } from '../service/description.ts';
-import type { Session } from '../session/session.ts';
-import { entryState, inTenant, operationAddress, placeOf, visitKeyOf, type Place } from './addresses.ts';
+import type { Session, SessionView } from '../session/session.ts';
+import { entryState, inTenant, operationAddress, placeOf, recordInAddress, visitKeyOf, type Place } from './addresses.ts';
 import type { ListPath, ListView } from './answer/index.ts';
 import { browserTimeZone } from './answer/value-text.tsx';
 import { AccountBar } from './parts/account-bar.tsx';
 import { OperationMenu } from './parts/operation-menu.tsx';
+import { SignInAgain } from './parts/sign-in-again.ts';
 import { AskDialog } from './parts/ask-dialog.tsx';
 import { RecordLinks, type ActOnRecord } from './record/index.ts';
 import { MutationScreen } from './screens/mutation-screen.tsx';
@@ -28,8 +29,7 @@ import { hasUnsettled, type Visit } from './visits/visit.ts';
 
 interface SignedInProps {
   readonly session: Session;
-  readonly sessionId: string;
-  readonly signal: AbortSignal;
+  readonly view: Extract<SessionView, { is: 'signed-in' }>;
 }
 
 interface BroughtBackTo {
@@ -42,14 +42,14 @@ interface BroughtBackTo {
  * The page of one sign-in, with all that is kept of it: a client of its
  * own, and the visits. Another sign-in gets another one.
  */
-export function SignedIn({ session, sessionId, signal }: SignedInProps) {
+export function SignedIn({ session, view }: SignedInProps) {
+  const { sessionId, signal, sending, hasEnded, renewals } = view;
   const [client] = useState(() =>
     createServiceClient({
       fetch: (input, init) => window.fetch(input, init),
-      authorize(url, headers) {
-        const authorization = session.authorizationFor(sessionId, url);
-        if (authorization === null) throw new Error('The sign-in has ended.');
-        headers.set('Authorization', authorization);
+      signIn: {
+        authorizationFor: (url) => session.authorizationFor(sessionId, url),
+        refused: (refusal) => session.serviceRefusedToken({ sessionId, ...refusal }),
       },
     }),
   );
@@ -66,12 +66,12 @@ export function SignedIn({ session, sessionId, signal }: SignedInProps) {
   const { visitKey, place, namedTenant } = address;
 
   const [memory, setMemory] = useState<Memory>(EMPTY_MEMORY);
-  const [ended, setEnded] = useState<{ readonly message: string | null } | null>(null);
   const [broughtBack, setBroughtBack] = useState<BroughtBackTo | null>(null);
 
-  const { now, toChooseFrom, tenants, tryAgain, readAgain } = useDescription({
+  const { now, toChooseFrom, tenants, tenantNames, tryAgain, readAgain } = useDescription({
     client,
     tenantId: namedTenant,
+    renewals,
     onDescribed({ tenantId }) {
       session.serviceAccepted({ sessionId, tenantId });
       const taken = session.takeHandOver({ sessionId, tenantId });
@@ -82,19 +82,24 @@ export function SignedIn({ session, sessionId, signal }: SignedInProps) {
       }
       if (taken && value) setBroughtBack({ visitKey, value, outcomeUnknown: taken.outcomeUnknown });
     },
-    onSignInEnded: (message) => setEnded({ message }),
   });
   const description = now.is === 'described' ? now.description : null;
   const tenantId = description?.tenantId ?? namedTenant;
 
+  const signInAgain = useRef<HTMLButtonElement>(null);
+  const [askedInVain, setAskedInVain] = useState(0);
+  useEffect(() => {
+    if (askedInVain > 0) signInAgain.current?.focus();
+  }, [askedInVain]);
   const [actions] = useState(() =>
     createVisitActions({
       client,
       clock: systemClock,
       signal,
+      sending,
       trackUnsettled: () => session.trackUnsettled(),
       update: setMemory,
-      onSignInEnded: (message) => setEnded({ message }),
+      onNothingSent: () => setAskedInVain((times) => times + 1),
       onDescriptionInDoubt: readAgain,
     }),
   );
@@ -118,11 +123,10 @@ export function SignedIn({ session, sessionId, signal }: SignedInProps) {
     if (navigationType === 'PUSH') window.scrollTo(0, 0);
   }, [location.key, navigationType]);
 
-  // Last, so that what the visit came to is in it by now.
+  const hasNothingToKeep = hasEnded && !description;
   useEffect(() => {
-    if (!ended) return;
-    session.serviceRefusedToken({ sessionId, message: ended.message, handOver: visit ? handOverOf(visit) : null });
-  }, [ended, session, sessionId, visit]);
+    if (hasNothingToKeep) session.leaveEnded(sessionId);
+  }, [hasNothingToKeep, session, sessionId]);
 
   const isLosing = wouldLose(memory);
   useEffect(() => {
@@ -164,26 +168,32 @@ export function SignedIn({ session, sessionId, signal }: SignedInProps) {
   );
   const listViews = useListViews(memory.listViews, chooseView);
 
+  /** @spec(ui.screens.query.actions.act-on-record) */
   const act = useCallback<ActOnRecord>(
-    (operation, record) => {
+    (operation, record, path) => {
       if (!description) return;
       const id = freshId();
       const context = { description, operation, timeZone: browserTimeZone() };
-      const opensConfirm = goesStraightToConfirm(description, operation);
-      const opened = startVisit(context, { recordId: record.id, startedFrom: record, opensConfirm });
+      const opensConfirm = goesStraightToConfirm(description, operation, path);
+      const openedOn = { id: record.id, path };
+      const opened = startVisit(context, { openedOn, startedFrom: record, opensConfirm });
       setMemory((before) => withVisit(before, id, opened));
-      void navigate(operationAddress(operation, description.tenantId, record.id), { state: { visit: id } });
+      void navigate(operationAddress(operation, description.tenantId, openedOn), { state: { visit: id } });
     },
     [description, navigate, setMemory],
   );
+
+  const signInOnceMore = () => session.signInAgain({ sessionId, handOver: visit ? handOverOf(visit) : null });
 
   function screen() {
     if (toChooseFrom) {
       return (
         <ChooseTenantScreen
           tenants={toChooseFrom}
+          names={tenantNames}
           chosen={namedTenant}
           failed={now.is === 'unavailable' && namedTenant !== null}
+          isNotRenewed={now.is === 'unavailable' && now.isNotRenewed}
           onChoose={(chosen) =>
             chosen === namedTenant ? tryAgain() : void navigate(inTenant(location, chosen), { replace: true, state: location.state })
           }
@@ -191,7 +201,7 @@ export function SignedIn({ session, sessionId, signal }: SignedInProps) {
         />
       );
     }
-    if (now.is === 'unavailable') return <UnavailableScreen onTryAgain={tryAgain} />;
+    if (now.is === 'unavailable') return <UnavailableScreen isNotRenewed={now.isNotRenewed} onTryAgain={tryAgain} />;
     if (now.is === 'refused') return <RefusedScreen message={now.message} namesTenant={namedTenant !== null} />;
     if (!description || !isAddressWhole) return <LoadingScreen />;
     if (place.is === 'start') return <StartScreen key={location.key} description={description} />;
@@ -226,11 +236,35 @@ export function SignedIn({ session, sessionId, signal }: SignedInProps) {
 
   return (
     <ApolloProvider client={client}>
-      <AccountBar serviceName={serviceName} tenantId={tenantId} tenants={toChooseFrom ? [] : tenants} onSignOut={signOut} />
+      <AccountBar
+        serviceName={serviceName}
+        tenantId={tenantId}
+        tenants={toChooseFrom ?? tenants}
+        names={tenantNames}
+        canChange={toChooseFrom === null}
+        onSignOut={signOut}
+      />
+      {hasEnded && (
+        <div className="sign-in-ended" role="alert">
+          <p>
+            Your sign-in has ended. What is on this screen is still here, but nothing is sent until you sign in again. What you typed in it comes back when you do.
+          </p>
+          <button
+            ref={signInAgain}
+            type="button"
+            className="button button-main"
+            onClick={signInOnceMore}
+          >
+            Sign in again
+          </button>
+        </div>
+      )}
       <div className="menu-and-screen">
         {description && isAddressWhole && <OperationMenu description={description} place={place} />}
         <RecordLinks value={description}>
-          <main>{screen()}</main>
+          <SignInAgain value={signInOnceMore}>
+            <main>{screen()}</main>
+          </SignInAgain>
         </RecordLinks>
       </div>
       {blocker.state === 'blocked' && (
@@ -274,7 +308,7 @@ interface Address {
   /** What isn't a tenant's ID counts as none. */
   readonly namedTenant: string | null;
   readonly tenantAsWritten: string | null;
-  readonly recordId: string | null;
+  readonly search: string;
 }
 
 function readAddress(location: Location): Address {
@@ -285,12 +319,12 @@ function readAddress(location: Location): Address {
     place: placeOf(location.pathname),
     namedTenant: readId(tenantAsWritten),
     tenantAsWritten,
-    recordId: readId(query.get('record')),
+    search: location.search,
   };
 }
 
 /** A visit of the operation the address names, or null when it isn't offered. */
-function startedAt(description: AdminDescription | null, { place, recordId, visitKey }: Address, broughtBack: BroughtBackTo | null): Visit | null {
+function startedAt(description: AdminDescription | null, { place, search, visitKey }: Address, broughtBack: BroughtBackTo | null): Visit | null {
   if (!description || place.is !== 'operation') return null;
   const operation = description.operations.find(({ kind, name }) => kind === place.kind && name === place.name);
   if (!operation) return null;
@@ -298,6 +332,6 @@ function startedAt(description: AdminDescription | null, { place, recordId, visi
     broughtBack?.visitKey === visitKey && broughtBack.value.kind === operation.kind && broughtBack.value.name === operation.name;
   return startVisit(
     { description, operation, timeZone: browserTimeZone() },
-    { recordId, handedOver: isForIt ? broughtBack : undefined },
+    { openedOn: recordInAddress(operation, search), handedOver: isForIt ? broughtBack : undefined },
   );
 }

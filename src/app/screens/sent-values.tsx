@@ -41,7 +41,7 @@ function isActedOn({ operation }: FormContext, path: FormPath): boolean {
 
 function recordAt(context: FormContext, place: Place, path: FormPath, id: string): RecordRef | null {
   if (place.type.kind !== 'named' || place.type.name !== 'ID') return null;
-  const entity = entityOfId(context, place, path);
+  const entity = entityOfId(context, path);
   return entity === null ? null : { entity, id };
 }
 
@@ -51,7 +51,10 @@ interface SentValuesProps {
   readonly labels: LabelReader;
 }
 
-/** The values that will be sent, but for the ID of the record acted on. */
+/**
+ * The values that will be sent, but for the ID of the record acted on.
+ * @spec(ui.screens.confirm.shows.values)
+ */
 export function SentValues({ context, variables, labels }: SentValuesProps) {
   return <Members context={context} labels={labels} places={argumentPlaces(context)} values={variables} path={[]} />;
 }

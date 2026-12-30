@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  headerIn,
   ISSUER,
   ORIGIN,
   TENANT,
@@ -27,7 +28,8 @@ test('the page lets go in every tab before anything else happens', async () => {
   const tab = await signedInTab(world);
   const other = await signedInTab(world);
   world.shared.set(LIST_VIEW, '"table"');
-  const { view, sessionId } = tab;
+  const { view } = tab;
+  const tokens = [...world.live];
   const theirs = other.view;
   world.leaving = new Promise(() => {});
   tab.session.signOut();
@@ -35,7 +37,7 @@ test('the page lets go in every tab before anything else happens', async () => {
   assert.equal(why(other), 'signed-out');
   assert.ok(view.is === 'signed-in' && view.signal.aborted);
   assert.ok(theirs.is === 'signed-in' && theirs.signal.aborted);
-  assert.equal(tab.session.authorizationFor(sessionId, '/graphql'), null);
+  assert.deepEqual(world.ended.toSorted(), tokens.toSorted());
   assert.equal(world.shared.has(LIST_VIEW), false);
 });
 
@@ -166,9 +168,10 @@ test('a sign-out while the code is being traded wins', async () => {
   // Its own events are late, so only the check before use can help.
   world.isSlow = true;
   tab.session.signOut();
-  gate.resolve(json({ access_token: world.token() }));
+  gate.resolve(json(world.tokens()));
   await settle();
   assert.equal(why(racing), 'signed-out');
+  assert.equal(world.live.size, 0, 'what it brought is ended too');
   world.deliver();
   await settle();
   const next = await new Tab(world).open(AT);
@@ -195,11 +198,10 @@ test('no call gets the token after a sign-out not heard of yet', async () => {
   const world = new World();
   const tab = await signedInTab(world);
   const other = await signedInTab(world);
-  const { sessionId } = other;
   world.isSlow = true;
   tab.session.signOut();
   assert.equal(other.view.is, 'signed-in');
-  assert.equal(other.session.authorizationFor(sessionId, '/graphql'), null);
+  assert.equal(await headerIn(other), 'ended');
   assert.equal(why(other), 'signed-out');
 });
 
@@ -284,4 +286,37 @@ test('a pasted token does not count as signing in afresh', async () => {
   await settle();
   const url = new URL(tab.wentTo ?? '');
   assert.equal(url.searchParams.get('prompt'), 'login');
+});
+
+test('the tab waits up to 2 seconds for the issuer to end the token', async () => {
+  const world = new World();
+  const tab = await signedInTab(world);
+  world.routes.set(`${ISSUER}oauth/revoke`, () => new Promise(() => {}));
+  tab.session.signOut();
+  assert.equal(why(tab), 'signed-out');
+  await world.pass(1999);
+  assert.ok(!tab.wentTo);
+  await world.pass(1);
+  assert.ok(tab.wentTo?.startsWith(`${ISSUER}v2/logout`));
+});
+
+test('it goes on whatever came of ending the token', async () => {
+  const world = new World();
+  const tab = await signedInTab(world);
+  world.routes.delete(`${ISSUER}oauth/revoke`);
+  tab.session.signOut();
+  await settle();
+  assert.ok(tab.wentTo?.startsWith(`${ISSUER}v2/logout`));
+});
+
+test('asking to sign in again wins from the wait too', async () => {
+  const world = new World();
+  const tab = await signedInTab(world);
+  world.routes.set(`${ISSUER}oauth/revoke`, () => new Promise(() => {}));
+  tab.session.signOut();
+  tab.session.signIn();
+  await settle();
+  assert.ok(tab.wentTo?.startsWith(`${ISSUER}authorize`));
+  await world.pass(5000);
+  assert.ok(tab.wentTo?.startsWith(`${ISSUER}authorize`));
 });

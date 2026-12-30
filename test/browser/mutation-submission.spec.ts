@@ -88,7 +88,7 @@ test('ui.screens.mutation.rules.retries-idempotent: three more tries after 1, 2 
   }
   const all = sent(service, 'updateBook');
   for (const one of all) expect(one).toEqual(all[0]);
-  const headers = service.requests.filter(({ body }) => body.includes('admin-ui:updateBook')).map(({ headers: h }) => [h.authorization, h['tenant-id']]);
+  const headers = service.requests.filter(({ body }) => body.includes('mutation updateBook(')).map(({ headers: h }) => [h.authorization, h['tenant-id']]);
   expect(new Set(headers.map(String)).size).toBe(1);
 });
 
@@ -466,8 +466,8 @@ test('ui.screens.mutation.rules.asks-before-losing-track: not on the trip to sig
   service.next('updateBook', { kind: 'error', code: 'UNAUTHENTICATED' });
   await button(page, 'Send').click();
   const notSent = page.getByText('You had to sign in again, so this wasn’t sent.');
-  // Refused at once, so they have to ask, and the issuer has them sign in afresh.
-  await button(page, 'Sign in').click();
+  // Refused right after the issuer gave it, so the issuer has them sign in afresh.
+  await button(page, 'Sign in again').click();
   await page.locator('button[name="user"][value="librarian"]').click();
   await expect(notSent).toBeVisible();
   expect(dialogs).toEqual([]);

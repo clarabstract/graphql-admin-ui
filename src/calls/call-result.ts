@@ -1,4 +1,5 @@
 import type { JsonValue } from '../service/description.ts';
+import type { NotSentReason } from './sending-with-sign-in.ts';
 
 /** What came of one call to `/graphql`. */
 export type CallResult =
@@ -7,14 +8,21 @@ export type CallResult =
   /** The service refused it and nothing ran. `message` is the service's. */
   | {
       readonly is: 'refused';
-      readonly code: 'BAD_USER_INPUT' | 'FORBIDDEN' | 'UNAUTHENTICATED';
+      readonly code: 'BAD_USER_INPUT' | 'FORBIDDEN';
       readonly message: string;
     }
+  | NotSent
   /**
    * INTERNAL_SERVER_ERROR, an answer that isn't the service's own, or no
    * connection. For a mutation, whether anything ran isn't known.
    */
   | { readonly is: 'unknown' };
+
+/** The service has not acted on it. */
+export interface NotSent {
+  readonly is: 'not-sent';
+  readonly because: NotSentReason;
+}
 
 /** A mutation's value, read by the description. */
 export type Settled =
@@ -25,9 +33,10 @@ export type Settled =
   | { readonly is: 'declared-errors'; readonly value: JsonValue }
   | {
       readonly is: 'refused';
-      readonly code: 'BAD_USER_INPUT' | 'FORBIDDEN' | 'UNAUTHENTICATED';
+      readonly code: 'BAD_USER_INPUT' | 'FORBIDDEN';
       readonly message: string;
-    };
+    }
+  | NotSent;
 
 export type SubmissionState =
   | {
@@ -41,6 +50,8 @@ export type SubmissionState =
       readonly is: 'unknown';
       /** Only a mutation declared idempotent can be tried again. */
       readonly canTryAgain: boolean;
+      /** Why the last try wasn't sent, null when it was. */
+      readonly notSent: NotSentReason | null;
     }
   | {
       readonly is: 'settled';

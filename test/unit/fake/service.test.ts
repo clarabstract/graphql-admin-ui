@@ -36,11 +36,14 @@ const get = async (at: string, user?: UserName, headers: Record<string, string> 
     headers: { ...headers, ...(user ? { authorization: `Bearer ${await service.tokenFor(user)}` } : {}) },
   });
 
+const documentFor = (operation: string) =>
+  service.describe('librarian').operations.find((o) => o.name === operation)?.document;
+
 async function call(operation: string, variables: object = {}, user: UserName = 'librarian', headers: Record<string, string> = {}) {
   const response = await fetch(`${service.origin}/graphql`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${await service.tokenFor(user)}`, ...headers },
-    body: JSON.stringify({ variables, extensions: { persistedQuery: { version: 1, sha256Hash: `admin-ui:${operation}` } } }),
+    body: JSON.stringify({ variables, query: documentFor(operation) }),
   });
   const body = (await response.json()) as { data?: Record<string, Json>; errors?: { message: string; extensions: { code: string } }[] };
   return { status: response.status, data: body.data?.[operation] as Json, code: body.errors?.[0]?.extensions.code };
@@ -72,7 +75,7 @@ describe('the admin paths', () => {
 
   it('give the sign-in details to anyone', async () => {
     assert.deepEqual(await (await get('/admin/sign-in.json')).json(), {
-      app: { issuer: issuer.issuer, clientId: 'library-admin', audience: 'https://library.example/api', scopes: ['library:read', 'library:write'] },
+      app: { issuer: issuer.issuer, clientId: 'library-admin', audience: 'https://library.example/api', scopes: ['library:read', 'library:write', 'library:admin', 'offline_access'] },
       tokenByHand: false,
     });
     const byHand = await startFakeService({ pageDir });

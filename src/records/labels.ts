@@ -1,5 +1,4 @@
 import type { ApolloClient } from '@apollo/client';
-import type { CallFailure } from '../calls/call-failure.ts';
 import { isJsonObject, member } from '../calls/json.ts';
 import type {
   AdminDescription,
@@ -27,13 +26,8 @@ export interface LabelReaderOptions {
   readonly locale?: string;
   /** How many records are looked up at once. Default: 6. */
   readonly atOnce?: number;
-  /**
-   * Told when a look-up was refused, since the page has to act on an ended
-   * sign-in whatever was asked.
-   */
-  readonly onRefused?: (
-    refusal: Extract<CallFailure, { readonly is: 'refused' }>,
-  ) => void;
+  /** Told when a look-up was refused, as the service can have changed. */
+  readonly onRefused?: () => void;
 }
 
 /** Fills the labels of the records in one answer. */
@@ -105,7 +99,7 @@ export function createLabelReader(options: LabelReaderOptions): LabelReader {
     const lookup = await inTurn(() =>
       lookUp(client, description, tenantId, query, { entity: entityName, id }),
     );
-    if (lookup.is === 'refused') onRefused?.(lookup);
+    if (lookup.is === 'refused') onRefused?.();
     return lookup.is === 'read' && holdsLabel(entity, lookup.record)
       ? fill(entity, lookup.record)
       : null;

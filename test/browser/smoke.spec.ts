@@ -184,7 +184,7 @@ test('signing out reaches the other tab', async ({ page, context }) => {
 test('chooses a tenant, then changes it', async ({ page }) => {
   await signInAs(page, 'roamer');
   await expect(heading(page, 'Choose a tenant')).toBeFocused();
-  await button(page, TENANTS.main).click();
+  await page.getByRole('button', { name: TENANTS.main }).click();
   await expect(heading(page, 'library')).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', { name: 'createBook' })).toBeVisible();
   await button(page, 'Change tenant').click();
@@ -201,11 +201,9 @@ test('a sign-in that ends midway brings back what was entered', async ({ page, s
   await title.fill('Kept over the trip');
   service.next('updateBook', { kind: 'error', code: 'UNAUTHENTICATED' });
   await button(page, 'Send').click();
-  const issuerButton = page.locator('button[name="user"][value="librarian"]');
   const notSent = page.getByText('You had to sign in again, so this wasn’t sent.');
-  await expect(issuerButton.or(notSent).or(button(page, 'Sign in'))).toBeVisible();
-  if (await button(page, 'Sign in').isVisible()) await button(page, 'Sign in').click();
-  if (await issuerButton.isVisible()) await issuerButton.click();
+  await button(page, 'Sign in again').click();
+  await page.locator('button[name="user"][value="librarian"]').click();
   await expect(notSent).toBeVisible();
   await expect(title).toHaveValue('Kept over the trip');
   expect(service.ranCount('updateBook')).toBe(0);
@@ -258,12 +256,9 @@ test('says after signing in again that an unknown submission may have gone throu
   service.next('updateBook', { kind: 'drop', when: 'after' });
   service.next('updateBook', { kind: 'error', code: 'UNAUTHENTICATED' });
   await button(page, 'Send').click();
-  const issuerButton = page.locator('button[name="user"][value="librarian"]');
   const mayHave = page.getByText('The earlier submission may have gone through.');
-  await expect(issuerButton.or(mayHave).or(button(page, 'Sign in'))).toBeVisible();
-  if (await button(page, 'Sign in').isVisible()) await button(page, 'Sign in').click();
-  await expect(issuerButton.or(mayHave)).toBeVisible();
-  if (await issuerButton.isVisible()) await issuerButton.click();
+  await button(page, 'Sign in again').click();
+  await page.locator('button[name="user"][value="librarian"]').click();
   await expect(mayHave).toBeVisible();
   await expect(title).toHaveValue('Went through');
 });

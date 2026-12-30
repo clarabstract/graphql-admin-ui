@@ -90,7 +90,7 @@ test('ui.screens.start.actions.change-tenant: not offered when the description l
 
 test('ui.screens.start.actions.change-tenant: the start screen for that tenant, and back stays in the one before', async ({ page }) => {
   await signInAs(page, 'roamer');
-  await button(page, TENANTS.main).click();
+  await page.getByRole('button', { name: TENANTS.main }).click();
   await expect(page.getByRole('main').getByRole('link', { name: 'createBook' })).toBeVisible();
   await page.getByRole('main').getByRole('link', { name: 'books', exact: true }).click();
   await expect(heading(page, 'books')).toBeVisible();

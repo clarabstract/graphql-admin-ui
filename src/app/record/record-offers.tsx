@@ -2,12 +2,13 @@
 import { Menu } from '@base-ui/react/menu';
 import { EllipsisVertical } from 'lucide-react';
 import { isDestructive } from '../../records/id-only.ts';
-import { offersFor, type Offers, type ShownQuery } from '../../records/offers.ts';
+import { offersFor, type Offer, type Offers, type ShownQuery } from '../../records/offers.ts';
 import type { RecordInHand } from '../../records/records-in-answer.ts';
 import type { AdminDescription, AdminOperation } from '../../service/description.ts';
 import { KindIcon, kindWords, OperationMarks } from '../parts/operation-marks.tsx';
 
-export type ActOnRecord = (operation: AdminOperation, record: RecordInHand) => void;
+/** `path` is where in the arguments the record's ID goes. */
+export type ActOnRecord = (operation: AdminOperation, record: RecordInHand, path: readonly string[]) => void;
 
 export interface RecordOffersProps {
   readonly description: AdminDescription;
@@ -19,30 +20,33 @@ export interface RecordOffersProps {
   readonly asMenu: boolean;
 }
 
-/** The operations offered on a record, and those held back because its state can't be read. */
+/**
+ * The operations offered on a record, and those held back because its state can't be read.
+ * @spec(ui.everywhere.offers-on-records)
+ */
 export function RecordOffers({ description, record, shown, onAct, asMenu }: RecordOffersProps) {
   const offers = offersFor(description, record.typeName, record.value, shown);
   if (offers.offered.length + offers.heldBack.length === 0) return null;
   const Shown = asMenu ? OffersMenu : OffersInSight;
-  return <Shown offers={offers} name={`Operations on ${record.entity} ${record.id}`} onPick={(operation) => onAct(operation, record)} />;
+  return <Shown offers={offers} name={`Operations on ${record.entity} ${record.id}`} onPick={({ operation, path }) => onAct(operation, record, path)} />;
 }
 
 interface ShownOffersProps {
   readonly offers: Offers;
   readonly name: string;
-  readonly onPick: (operation: AdminOperation) => void;
+  readonly onPick: (offer: Offer) => void;
 }
 
 const HELD_BACK = 'State unknown, so not offered:';
 
 const classOf = (operation: AdminOperation, base: string) => (isDestructive(operation) ? `${base} ${base}-destructive` : base);
-const keyOf = ({ kind, name }: AdminOperation) => `${kind} ${name}`;
+const keyOf = ({ operation: { kind, name }, path }: Offer) => `${kind} ${name} ${path.join('.')}`;
 
-function OfferWords({ operation }: { readonly operation: AdminOperation }) {
+function OfferWords({ offer: { operation, placeName } }: { readonly offer: Offer }) {
   return (
     <>
       <KindIcon kind={operation.kind} />
-      {operation.name} <OperationMarks operation={operation} />
+      {placeName === null ? operation.name : `${operation.name} as ${placeName}`} <OperationMarks operation={operation} />
     </>
   );
 }
@@ -52,9 +56,9 @@ function OffersInSight({ offers: { offered, heldBack }, name, onPick }: ShownOff
     <>
       {offered.length > 0 && (
         <span className="record-offers" role="group" aria-label={name}>
-          {offered.map((operation) => (
-            <button key={keyOf(operation)} type="button" className={classOf(operation, 'record-offer')} title={kindWords(operation)} onClick={() => onPick(operation)}>
-              <OfferWords operation={operation} />
+          {offered.map((offer) => (
+            <button key={keyOf(offer)} type="button" className={classOf(offer.operation, 'record-offer')} title={kindWords(offer.operation)} onClick={() => onPick(offer)}>
+              <OfferWords offer={offer} />
             </button>
           ))}
         </span>
@@ -62,10 +66,11 @@ function OffersInSight({ offers: { offered, heldBack }, name, onPick }: ShownOff
       {heldBack.length > 0 && (
         <span className="record-held-back">
           {HELD_BACK}{' '}
-          {heldBack.map((operation, index) => (
-            <span key={keyOf(operation)}>
+          {heldBack.map((offer, index) => (
+            <span key={keyOf(offer)}>
               {index > 0 && ', '}
-              <code>{operation.name}</code>
+              <code>{offer.operation.name}</code>
+              {offer.placeName !== null && ` as ${offer.placeName}`}
             </span>
           ))}
         </span>
@@ -84,17 +89,17 @@ function OffersMenu({ offers: { offered, heldBack }, name, onPick }: ShownOffers
       <Menu.Portal>
         <Menu.Positioner className="popup-place" align="start" sideOffset={4} collisionPadding={8}>
           <Menu.Popup className="popup">
-            {offered.map((operation) => (
-              <Menu.Item key={keyOf(operation)} className={classOf(operation, 'popup-item')} title={kindWords(operation)} onClick={() => onPick(operation)}>
-                <OfferWords operation={operation} />
+            {offered.map((offer) => (
+              <Menu.Item key={keyOf(offer)} className={classOf(offer.operation, 'popup-item')} title={kindWords(offer.operation)} onClick={() => onPick(offer)}>
+                <OfferWords offer={offer} />
               </Menu.Item>
             ))}
             {heldBack.length > 0 && (
               <Menu.Group>
                 <Menu.GroupLabel className="popup-note">{HELD_BACK}</Menu.GroupLabel>
-                {heldBack.map((operation) => (
-                  <Menu.Item key={keyOf(operation)} className="popup-item" disabled>
-                    <OfferWords operation={operation} />
+                {heldBack.map((offer) => (
+                  <Menu.Item key={keyOf(offer)} className="popup-item" disabled>
+                    <OfferWords offer={offer} />
                   </Menu.Item>
                 ))}
               </Menu.Group>

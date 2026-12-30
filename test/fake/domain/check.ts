@@ -181,7 +181,13 @@ export function descriptionProblems(description: AdminDescription): string[] {
     }
   }
 
+  for (const o of description.operations) {
+    for (const taken of o.recordIds) if (!entities.has(taken.entity)) problems.push(`${o.name}: recordIds entity not listed`);
+  }
   for (const e of description.entities) {
+    if (e.listRecords && !description.operations.some((o) => o.kind === 'query' && o.name === e.listRecords?.operation)) {
+      problems.push(`${e.name}: listRecords is not a listed query`);
+    }
     for (const part of e.label.parts) {
       if (part.kind !== 'property') continue;
       if (!e.properties.some((p) => p.name === part.property)) problems.push(`${e.name}: label property ${part.property} missing`);

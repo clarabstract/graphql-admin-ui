@@ -39,7 +39,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(field(page, 'tags').locator('textarea').first()).toHaveValue('fantasy');
       await expectAccessible(page);
       await page.goto(at('mutations/createBook'));
-      await page.getByRole('combobox', { name: 'Pick shelf for shelfId' }).click();
+      await page.getByRole('button', { name: 'Pick shelf for shelfId' }).click();
       await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(4);
       await expectAccessible(page);
       await page.keyboard.press('Escape');

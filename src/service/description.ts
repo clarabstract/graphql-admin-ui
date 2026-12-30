@@ -204,12 +204,16 @@ export interface LifecycleDescription {
 /**
  * The app at the token issuer that the page signs in with. It is a
  * public client: it has no secret, and there is nowhere here to give
- * one.
+ * one. The admin pages of several services may share one app. What
+ * keeps the services apart is the `audience` each page asks for.
  */
 export interface SignInApp {
   /**
    * One of the token check's `trustedIssuers`, written exactly the
-   * same.
+   * same, which `signInProblems` checks. The page can sign in only
+   * when it is also an Auth0 tenant or its custom domain, written
+   * `https://<domain>/`. Nothing here checks that, and in
+   * development and test mode it may be a local http issuer.
    */
   readonly issuer: string;
   /** The app's client ID, a non-empty string. */
@@ -223,24 +227,53 @@ export interface SignInApp {
  *
  * With an `app`, the page signs in like this:
  *
- * - It reads `<issuer>.well-known/openid-configuration`, the issuer
- *   given a final `/` if it has none. It signs in only when that
- *   document's `issuer` is exactly `app.issuer` and its
- *   `authorization_endpoint` and `token_endpoint` are on the
- *   issuer's origin. An issuer that keeps either elsewhere can't be
- *   used.
+ * - It signs in at Auth0's own addresses, on the origin of
+ *   `app.issuer`: `/authorize`, `/oauth/token` and, for signing out,
+ *   `/oauth/revoke` and `/v2/logout`. It reads no discovery
+ *   document.
  * - It uses an authorization code flow with PKCE. The code challenge
  *   method is `S256`. The page sends a fresh `state` each time and
  *   takes a code only with the `state` it sent. It asks for
- *   `audience` and every one of `scopes`, and for no refresh token.
+ *   `audience`, every one of `scopes` and `openid`, always all of
+ *   them. The issuer may grant fewer, and what the person may do
+ *   then follows from the token they got.
+ * - `offline_access`, the last of `scopes`, gets it a refresh token,
+ *   which the page keeps in memory only. With it the page renews the
+ *   sign-in at `/oauth/token` while it stays open, and never in a
+ *   frame or a pop-up. It keeps only the newest refresh token the
+ *   issuer gave it, and a renewal the issuer refuses signs the page
+ *   out.
+ * - `openid` only gets it an ID token, taken from `/oauth/token`.
+ *   The page signs in only when that token's `iss` is exactly
+ *   `app.issuer`, its `aud` is `app.clientId` and its `nonce` is the
+ *   fresh one the page sent. It doesn't check the signature. It
+ *   keeps the token in memory and never sends it to the service,
+ *   and what a person may do never comes from it.
  * - The one return address is the page's own origin followed by
- *   `ADMIN_UI_PATHS.signInReturn`, exactly, for signing in and for
- *   coming back after signing out. The deployment setup registers
- *   that address and no other, with no wildcard.
- * - On return the page takes `code` and `state` out of the address
- *   before it does anything else. If it then goes back to where the
- *   person was, that is a path under `/admin/` on its own origin and
- *   nothing else.
+ *   `ADMIN_UI_PATHS.signInReturn`: exactly that for signing in,
+ *   and that with only `?state=` and a value after it for coming
+ *   back after signing out. The deployment setup registers that
+ *   address for this service and no other, with no wildcard. An app
+ *   that several services share has one such address for each.
+ * - To sign out, the page asks `/oauth/revoke` to end its refresh
+ *   token, sending only that token and the app's client ID, and waits
+ *   at most 5 seconds for the answer. It then lets go of all its
+ *   tokens, whether or not that worked, and sends the whole tab to
+ *   `/v2/logout` with the app's client ID and, as `returnTo`, the
+ *   return address with a fresh `state`. It sends no token, no hint
+ *   and no `federated` there. Signing out at the issuer counts as
+ *   done only when the tab is back with that `state`, which counts
+ *   once.
+ * - Signing out ends this page's tokens and the person's session at
+ *   the issuer, which every admin page that signs in there shares. It
+ *   doesn't reach another service's admin page that is already open:
+ *   that page keeps its own refresh token until it signs out, is
+ *   closed or reloaded, or its renewal is refused.
+ * - On return, from signing in or from signing out, the page takes
+ *   `code`, `state`, `error` and `error_description` out of the
+ *   address before it does anything else. If it then goes back to
+ *   where the person was, that is a path under `/admin/` on its own
+ *   origin and nothing else.
  */
 export interface SignInDetails {
   /**
@@ -250,8 +283,16 @@ export interface SignInDetails {
   readonly app:
     | (SignInApp & {
         readonly audience: string;
-        /** The service's read scope, then its write scope. */
-        readonly scopes: readonly [string, string];
+        /**
+         * The service's read scope, its write scope and its admin
+         * scope, then `offline_access`.
+         */
+        readonly scopes: readonly [
+          read: string,
+          write: string,
+          admin: string,
+          offline: 'offline_access',
+        ];
       })
     | null;
   /**
@@ -262,19 +303,32 @@ export interface SignInDetails {
 }
 
 /**
- * The JSON body of an answer to a request the token check gave no
- * caller for. It says nothing of the service.
+ * Tenants' names, by tenant ID: text a person chose, to show to people as
+ * plain text and for nothing else. A tenant without a name isn't in it:
+ * show its ID instead. Two tenants may have the same name, and a name may
+ * look like another tenant's ID. Never decide anything by one.
+ */
+export type TenantNames = { readonly [tenantId: string]: string | undefined };
+
+/**
+ * The JSON body of an answer to a request that came without a caller.
+ * It says nothing of the service.
  */
 export interface AdminRefusal {
   readonly message: string;
   /**
-   * Only when the token is good and the request has to name its
-   * tenant: the token check's `tenants`. The person picks one, and
-   * the page then names it in jwt-tenant-auth's `TENANT_HEADER` on
-   * every request. It may hold just one, which still isn't picked
-   * for them.
+   * Only when the token is good and a request for the description has
+   * to name its tenant: the token check's `tenants`. The person picks
+   * one, and the page then names it in jwt-tenant-auth's
+   * `TENANT_HEADER` on every request. It may hold just one, which
+   * still isn't picked for them.
    */
   readonly tenants?: readonly string[];
+  /**
+   * Only with `tenants`: the names the token gives for them, as in
+   * `AdminDescription`.
+   */
+  readonly tenantNames?: TenantNames;
 }
 
 /**
@@ -286,8 +340,8 @@ export interface AdminRefusal {
  * It holds the operations the caller may run. Types, entities,
  * properties, lifecycles and transitions are listed only where a
  * listed operation or a listed label needs them. An operation is
- * left out unless the caller's scopes have its scope and the
- * caller's roles have one of its roles. Someone who may run nothing
+ * left out unless the runner's `execute` would let this caller's
+ * scopes and roles run it. Someone who may run nothing
  * gets an empty `operations`, `types` and `entities`. Nothing says
  * that something was left out.
  *
@@ -297,13 +351,10 @@ export interface AdminRefusal {
  * **Running an operation.** The page sends a POST to `/graphql` on
  * its own origin, with the token as a bearer token and `tenantId` in
  * jwt-tenant-auth's `TENANT_HEADER`. The body is
- * `application/json`, an object of two members, and never holds a
- * `query`:
+ * `application/json`, an object of two members:
  *
+ * - `query`: the operation's `document`, unchanged.
  * - `variables`: the arguments, by name.
- * - `extensions`: `{ "persistedQuery": { "version": 1,
- *   "sha256Hash": "<documentId>" } }`. The ID goes there as it is.
- *   It isn't a hash.
  *
  * `AdminOperation` says how to read the answer.
  *
@@ -344,6 +395,14 @@ export interface AdminDescription {
    * allows takes another request, which names it.
    */
   readonly tenants: readonly string[];
+  /**
+   * The names the token gives for tenants in `tenants`, unchanged
+   * from the token check. A tenant without one isn't in it, and it
+   * is left out when no tenant has one. The page then shows the ID.
+   * A name is somebody's text, shown as plain text. It never decides
+   * anything, and two tenants may have the same one.
+   */
+  readonly tenantNames?: TenantNames;
   /** Queries, then mutations, each in schema order. */
   readonly operations: readonly AdminOperation[];
   /**
@@ -355,8 +414,8 @@ export interface AdminDescription {
   readonly types: readonly AdminType[];
   /**
    * In the order the service gives them: each entity that a
-   * `refersTo` or an `actsOn` here names, and each that a listed
-   * entity's label links to.
+   * `refersTo`, an `actsOn` or a `recordIds` here names, and each
+   * that a listed entity's label links to.
    */
   readonly entities: readonly AdminEntity[];
 }
@@ -369,11 +428,16 @@ export interface AdminOperation {
   readonly description: string | null;
   /** As the runner gives it. `null` for a query. */
   readonly effect: 'WRITE' | 'DESTRUCTIVE' | null;
-  /** The ID its document is registered under. Take it as it is. */
-  readonly documentId: string;
   /**
-   * That document's text, for the page's own cache. The page sends
-   * only the ID.
+   * Whether the schema declares that running it again with the same
+   * arguments changes nothing more. As the runner gives it: `false`
+   * for a query, and a mutation where it is `false` takes
+   * `idempotencyKey`.
+   */
+  readonly idempotent: boolean;
+  /**
+   * The text of its generated GraphQL document, as the runner gives
+   * it, for the page to send.
    */
   readonly document: string;
   /**
@@ -432,9 +496,10 @@ export interface AdminOperation {
    */
   readonly responseShape: ResponseShape;
   /**
-   * The existing record it acts on, or `null` when the schema and
-   * the entity specs don't say. Then it is offered on no record, and
-   * the person types any ID it takes.
+   * The one existing record it acts on, or `null` when the schema
+   * and the entity specs don't say which that is. It is the record
+   * whose state matters and whose values its form opens with.
+   * `recordIds` says on which records it is offered.
    *
    * Its entity:
    *
@@ -444,13 +509,21 @@ export interface AdminOperation {
    * - For a query, the entity of the object type it returns
    *   directly. Otherwise, such as for a page, it is `null`.
    *
-   * The record's ID goes in the one value among its arguments of
-   * type `ID!` that refers to that entity itself. If none does, it
-   * goes in the one of type `ID!` that is named `id` and refers to
-   * nothing. The values looked at are the arguments and, at any
-   * depth, the fields of an argument that is an input object, but
-   * nothing in a list. When there isn't exactly one, `actsOn` is
-   * `null`.
+   * The values looked at for its ID are those of type `ID!` among
+   * its arguments and, at any depth, the fields of an argument that
+   * is an input object, but nothing in a list. A value is marked
+   * when it refers to that entity itself, and a bare `id` when it is
+   * named `id` and refers to nothing. The ID goes in:
+   *
+   * - The only marked value, when there is no bare `id`.
+   * - The only marked value named `id`, when several are marked and
+   *   there is no bare `id`.
+   * - The only bare `id`, when none is marked.
+   *
+   * In any other case, such as a merge of the records `from` and
+   * `to`, `actsOn` is `null`. An author whose operation has a bare
+   * `id` beside a marked value gives `id` the same `path`, and it is
+   * then the record acted on.
    *
    * Taking `id` for the record's own ID is a guess. Where it is
    * another entity's ID, the service's author gives the argument or
@@ -468,18 +541,64 @@ export interface AdminOperation {
      * The states a record has to be in, for each of the entity's
      * lifecycles the operation runs a transition of: each state one
      * of those transitions leaves from, in the lifecycle's order.
-     * The operation is offered on a record that is in one of
-     * `states` in every lifecycle listed. It isn't offered on one
-     * whose state in any of them can't be read. Where the page would
-     * otherwise offer it, it then says that the record's state is
-     * unknown and names the operation held back, which the person
-     * can still run from its own form. Empty when no state matters.
+     * With the record in this place, the operation is offered only
+     * when the record is in one of `states` in every lifecycle
+     * listed. It isn't offered on one whose state in any of them
+     * can't be read. Where the page would otherwise offer it, it
+     * then says that the record's state is unknown and names the
+     * operation held back, which the person can still run from its
+     * own form. Empty when no state matters.
      */
     readonly allowedIn: readonly {
       readonly lifecycle: string;
       readonly states: readonly string[];
     }[];
   } | null;
+  /**
+   * Each value among its arguments that takes the ID of a record of
+   * a known entity. In schema order, a field in its input object's
+   * place. Empty when there is none. It serves two things:
+   *
+   * - **Picking.** In the operation's form, a person picks the
+   *   record by its label.
+   * - **Offering.** On a record of the entity, the operation is
+   *   offered once for each entry that isn't `inList`, with the
+   *   record's ID in that place. One that merges two items is
+   *   offered twice on an item: as `from` and as `to`. Where it is
+   *   offered more than once, the page names the place each time.
+   *   `allowedIn` holds back only the one in the place that `actsOn`
+   *   gives. When `actsOn` is `null`, nothing says whose state
+   *   matters, so none is held back and the service refuses a record
+   *   in the wrong state.
+   *
+   * The values looked at are the arguments and, at any depth, the
+   * fields of input objects, those in lists included. One counts
+   * when its type is `ID` or a list of `ID`, null allowed or not,
+   * and the first of these that applies gives its entity:
+   *
+   * - It is where `actsOn` puts the ID, or a bare `id` of an
+   *   operation that has the one entity `actsOn` looks for: that
+   *   entity.
+   * - It refers to an entity: that entity.
+   * - It refers to a property that is a link: the entity linked to.
+   *
+   * An `ID` that none applies to isn't listed, and nothing says so.
+   * The person types it, and the operation isn't offered for it. The
+   * service's author gives such an argument or field a `@spec`
+   * `path` to the entity, or to the link it is the new value of, to
+   * have it picked and offered.
+   */
+  readonly recordIds: readonly {
+    readonly entity: string;
+    /**
+     * An argument's name, then the name of each field below it, as
+     * in `actsOn`. A list on the way adds nothing to it: each of the
+     * list's items has the value, or is one.
+     */
+    readonly path: readonly [string, ...string[]];
+    /** Whether it is a list, or anything on the way to it is. */
+    readonly inList: boolean;
+  }[];
 }
 
 /** An argument, or a field of an input object. */
@@ -590,5 +709,50 @@ export interface AdminEntity {
     readonly operation: string;
     /** As its `actsOn` has it. */
     readonly idPath: readonly [string, ...string[]];
+  } | null;
+  /**
+   * The listed query that lists this entity's records, for picking
+   * one by its label. `null` when there is none, and the person
+   * types the ID. That doesn't say whether the service has one the
+   * caller may not run.
+   *
+   * All of these hold for it:
+   *
+   * - It returns an object with `items`, a list of an object type
+   *   whose `refersTo` is this entity, and `next`, a `Cursor`.
+   * - That object type has `id` and a field for every property in
+   *   the label.
+   * - It takes `first`, an `Int`, and `after`, a `Cursor`.
+   *
+   * The page sets `first` and `after` itself, so they don't count
+   * as values below. With several such queries, it is the first in
+   * schema order that needs no value, each argument being nullable
+   * or having a default. If all need one, it is the first in schema
+   * order.
+   *
+   * The page asks the person for each value it needs before it lists
+   * anything, such as the room whose bookings to list. It offers
+   * every other argument beside the list, such as a name to search
+   * for, so that the person can narrow the list down to the record
+   * they want. One with a default opens showing it. One left empty
+   * isn't sent, and a `Boolean` that can be null can be left empty.
+   * With none to offer, the person pages through the list.
+   *
+   * These values are entered as in the query's own form. One that
+   * takes a record's ID is picked in the same way, but where that
+   * would need a query the page is already picking from, the person
+   * types the ID. A `next` that isn't null, sent as `after` with the
+   * same values, gets the records that follow. When the person
+   * submits changed values, the page lists from the start again,
+   * without `after`.
+   *
+   * Such a query can leave records out, such as the closed ones, so
+   * one that isn't in it may still exist, and the person can always
+   * type an ID instead. An author with such a query puts the one
+   * that lists them all before it in the schema.
+   */
+  readonly listRecords: {
+    /** The query's name. */
+    readonly operation: string;
   } | null;
 }

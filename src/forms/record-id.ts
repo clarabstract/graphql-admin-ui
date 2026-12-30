@@ -1,4 +1,5 @@
 import { readId } from '../service/addresses.ts';
+import { singleRecordIds } from './control-kind.ts';
 import type { FormContext, FormEntry, FormPath, FormState, GivenBy } from './form-state.ts';
 import { argumentPlaces, fieldPlaces, inputTypeOf, type Place } from './places.ts';
 import { startedObject } from './start-form.ts';
@@ -34,7 +35,25 @@ function fillIn(
 /** The ID of the record the operation acts on, or null while the form holds none. */
 export function recordIdIn(context: FormContext, form: FormState): string | null {
   const path = context.operation.actsOn?.idPath;
-  const entry = path && entryAt(form, path);
+  return path ? idAt(form, path) : null;
+}
+
+/** A record's ID, and where in the arguments it goes. */
+export interface PlacedId {
+  readonly id: string;
+  readonly path: FormPath;
+}
+
+/** Every record the form names, but for those in a list. */
+export function placedIdsIn({ operation }: FormContext, form: FormState): readonly PlacedId[] {
+  return singleRecordIds(operation).flatMap(({ path }) => {
+    const id = idAt(form, path);
+    return id === null ? [] : [{ id, path }];
+  });
+}
+
+function idAt(form: FormState, path: FormPath): string | null {
+  const entry = entryAt(form, path);
   return entry?.is === 'value' && entry.value.kind === 'text' ? readId(entry.value.text.trim()) : null;
 }
 

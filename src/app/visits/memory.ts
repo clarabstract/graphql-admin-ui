@@ -3,6 +3,7 @@ import type { SubmissionState } from '../../calls/call-result.ts';
 import { enteredValues } from '../../forms/entered-values.ts';
 import { sameJson } from '../../forms/same-json.ts';
 import type { ListPath, ListView } from '../answer/index.ts';
+import { openedForm } from './start-visit.ts';
 import { hasUnsettled, isUnsettled, type MutationVisit, type Run, type Visit } from './visit.ts';
 
 /**
@@ -77,7 +78,7 @@ export function arrivedAt(
 export function withChange(memory: Memory, token: string, tenantId: string, state: SubmissionState, isOnRecord: boolean): Memory {
   const before = memory.changes.get(token);
   // Refused on a record, that record may not be as the list it was picked from has it.
-  const tellsOfRecord = state.is === 'settled' && (state.outcome.is === 'worked' || isOnRecord);
+  const tellsOfRecord = state.is === 'settled' && state.outcome.is !== 'not-sent' && (state.outcome.is === 'worked' || isOnRecord);
   if (!before || tellsOfRecord) return withNews(memory, token, tenantId);
   return { ...memory, changes: new Map(memory.changes).set(token, { ...before, possible: isUnsettled(state) }) };
 }
@@ -100,7 +101,7 @@ export function wouldLose(memory: Memory): boolean {
 }
 
 /** By what was entered: a form carried over to a changed service is another object. */
-function holdsUnsent({ form, lastSent }: MutationVisit): boolean {
+function holdsUnsent({ context, openedOn, form, lastSent }: MutationVisit): boolean {
   if (form === lastSent) return false;
-  return !sameJson(enteredValues(form), lastSent ? enteredValues(lastSent) : {});
+  return !sameJson(enteredValues(form), enteredValues(lastSent ?? openedForm(context, openedOn)));
 }

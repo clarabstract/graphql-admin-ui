@@ -1,7 +1,7 @@
 import { member } from '../../calls/json.ts';
 import type { Settled } from '../../calls/call-result.ts';
-import { isDeclaredIdempotent } from '../../calls/idempotency-key.ts';
 import { StoredText } from '../answer/index.ts';
+import { notSentText } from '../parts/not-sent-text.ts';
 import { isUnsettled, type MutationVisit, type Sent } from '../visits/visit.ts';
 
 /** What came of the submission on the screen, in words. */
@@ -13,8 +13,9 @@ export function Outcome({ submission }: { readonly submission: Sent }) {
   if (state.is === 'unknown') {
     return (
       <p className="outcome is-doubtful">
+        {state.notSent !== null && `${notSentText(state.notSent)} This try changed nothing, but an earlier one may have. `}
         It isn’t known whether anything changed.
-        {!isDeclaredIdempotent(context.operation) && ' The change may have been made: check before you send it again.'}
+        {!context.operation.idempotent && ' The change may have been made: check before you send it again.'}
       </p>
     );
   }
@@ -31,6 +32,7 @@ export function Outcome({ submission }: { readonly submission: Sent }) {
 function Refusal({ outcome }: { readonly outcome: Exclude<Settled, { is: 'worked' }> }) {
   if (outcome.is === 'not-found') return 'There is no such record.';
   if (outcome.is === 'declared-errors') return 'The service refused this, as shown below.';
+  if (outcome.is === 'not-sent') return notSentText(outcome.because);
   return (
     <>
       {outcome.code === 'FORBIDDEN' ? 'You may not run this.' : 'The service refused this.'} It said:{' '}
@@ -42,7 +44,7 @@ function Refusal({ outcome }: { readonly outcome: Exclude<Settled, { is: 'worked
 /** What is known of submissions the person moved on from. */
 export function EarlierSubmissions({ visit }: { readonly visit: MutationVisit }) {
   const { earlier, broughtBack, context } = visit;
-  const again = !isDeclaredIdempotent(context.operation) && ' Sending it again may make the change twice.';
+  const again = !context.operation.idempotent && ' Sending it again may make the change twice.';
   const mayHave = 'The earlier submission may have gone through.';
   return (
     <>
@@ -84,6 +86,8 @@ function WhatItWas({ sent }: { readonly sent: Sent }) {
       return 'The earlier submission did go through: it worked.';
     case 'not-found':
       return 'The earlier submission changed nothing: there is no such record.';
+    case 'not-sent':
+      return 'The earlier submission wasn’t sent, so it changed nothing.';
     case 'refused':
       return (
         <>

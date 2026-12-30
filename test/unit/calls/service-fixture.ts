@@ -1,3 +1,4 @@
+import type { CallSignIn } from '../../../src/calls/sending-with-sign-in.ts';
 import type {
   AdminDescription,
   AdminOperation,
@@ -42,7 +43,10 @@ export function operation(
     kind: 'query',
     description: null,
     effect: given.kind === 'mutation' ? 'WRITE' : null,
-    documentId: `admin-ui:${given.name}`,
+    idempotent: given.kind === 'mutation',
+    recordIds: given.actsOn
+      ? [{ entity: given.actsOn.entity, path: given.actsOn.idPath, inList: false }]
+      : [],
     aliases: [],
     arguments: [],
     argumentsSchema: {},
@@ -79,10 +83,8 @@ export interface Sent {
   readonly init: RequestInit;
   readonly headers: Headers;
   readonly body: {
+    readonly query: string;
     readonly variables: Record<string, JsonValue>;
-    readonly extensions: {
-      readonly persistedQuery: { readonly sha256Hash: string };
-    };
   };
 }
 
@@ -114,4 +116,23 @@ export function fakeFetch(
     return answer(one, sent.length - 1);
   }) as typeof globalThis.fetch;
   return { fetch, sent };
+}
+
+/** A sign-in with this token, then each of `next` as one is refused. */
+export function signedIn(
+  token: string,
+  next: readonly string[] = [],
+  refusals: unknown[] = [],
+): CallSignIn {
+  const left = [...next];
+  const give = (one: string) =>
+    ({ is: 'given', header: `Bearer ${one}` }) as const;
+  return {
+    authorizationFor: async () => give(token),
+    async refused(refusal) {
+      refusals.push(refusal);
+      const one = left.shift();
+      return one === undefined ? { is: 'ended' } : give(one);
+    },
+  };
 }

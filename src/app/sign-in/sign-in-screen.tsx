@@ -51,6 +51,11 @@ function contentFor(session: Session, view: NotSignedIn): ReactNode {
   }
 }
 
+/**
+ * @spec(ui.screens.sign-in.states.ended)
+ * @spec(ui.screens.sign-in.states.failed)
+ * @spec(ui.screens.sign-in.states.token-refused)
+ */
 function Why({ view }: { readonly view: Extract<NotSignedIn, { is: 'sign-in' }> }) {
   switch (view.why) {
     case 'opened':

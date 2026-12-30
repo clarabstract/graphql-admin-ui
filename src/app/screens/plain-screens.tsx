@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { AdminDescription } from '../../service/description.ts';
+import type { AdminDescription, TenantNames } from '../../service/description.ts';
 import { operationAddress, startAddress } from '../addresses.ts';
 import { StoredText } from '../answer/index.ts';
 import { KindIcon, OperationMarks } from '../parts/operation-marks.tsx';
 import { ScreenHeading } from '../parts/screen-heading.tsx';
+import { TenantName } from '../parts/tenant-name.tsx';
 
 export function LoadingScreen({ children = 'Loading the service…' }: { readonly children?: ReactNode }) {
   return (
@@ -14,11 +15,19 @@ export function LoadingScreen({ children = 'Loading the service…' }: { readonl
   );
 }
 
-export function UnavailableScreen({ onTryAgain }: { readonly onTryAgain: () => void }) {
+interface UnavailableScreenProps {
+  /** Nothing was asked of the service, as the sign-in couldn't be renewed. */
+  readonly isNotRenewed: boolean;
+  readonly onTryAgain: () => void;
+}
+
+export function UnavailableScreen({ isNotRenewed, onTryAgain }: UnavailableScreenProps) {
   return (
     <>
       <ScreenHeading>The service couldn’t be loaded</ScreenHeading>
-      <p role="alert">It can’t be reached, or it failed. You are still signed in.</p>
+      <p role="alert">
+        {isNotRenewed ? 'Your sign-in couldn’t be renewed just now, so nothing was sent.' : 'It can’t be reached, or it failed.'} You are still signed in.
+      </p>
       <div className="buttons">
         <button type="button" className="button button-main" onClick={onTryAgain}>
           Try again
@@ -34,7 +43,10 @@ interface RefusedScreenProps {
   readonly namesTenant: boolean;
 }
 
-/** Signing out is in the bar above it, as on every screen. */
+/**
+ * Signing out is in the bar above it, as on every screen.
+ * @spec(ui.everywhere.description-refused)
+ */
 export function RefusedScreen({ message, namesTenant }: RefusedScreenProps) {
   return (
     <>
@@ -65,14 +77,21 @@ export function NothingHereScreen({ tenantId }: { readonly tenantId: string }) {
 
 interface ChooseTenantScreenProps {
   readonly tenants: readonly string[];
+  readonly names: TenantNames;
   readonly chosen: string | null;
   readonly failed: boolean;
+  readonly isNotRenewed: boolean;
   readonly onChoose: (tenantId: string) => void;
   readonly onTryAgain: () => void;
 }
 
-export function ChooseTenantScreen({ tenants, chosen, failed, onChoose, onTryAgain }: ChooseTenantScreenProps) {
+/**
+ * @spec(ui.screens.choose-tenant.shows.tenants)
+ * @spec(ui.screens.choose-tenant.actions.choose)
+ */
+export function ChooseTenantScreen({ tenants, names, chosen, failed, isNotRenewed, onChoose, onTryAgain }: ChooseTenantScreenProps) {
   const isLoading = chosen !== null && !failed;
+  const chosenName = chosen !== null && <TenantName tenantId={chosen} names={names} withId />;
   return (
     <>
       <ScreenHeading>Choose a tenant</ScreenHeading>
@@ -81,9 +100,7 @@ export function ChooseTenantScreen({ tenants, chosen, failed, onChoose, onTryAga
         {tenants.map((tenant) => (
           <li key={tenant}>
             <button type="button" className="button" disabled={isLoading} aria-pressed={tenant === chosen} onClick={() => onChoose(tenant)}>
-              <code>
-                <StoredText text={tenant} />
-              </code>
+              <TenantName tenantId={tenant} names={names} withId />
             </button>
           </li>
         ))}
@@ -91,12 +108,13 @@ export function ChooseTenantScreen({ tenants, chosen, failed, onChoose, onTryAga
       <div role="status">
         {isLoading && (
           <p>
-            Loading tenant <code>{chosen}</code>…
+            Loading tenant {chosenName}…
           </p>
         )}
         {failed && (
           <p className="is-bad">
-            Tenant <code>{chosen}</code> couldn’t be loaded. The service can’t be reached, or it failed.
+            Tenant {chosenName} couldn’t be loaded.{' '}
+            {isNotRenewed ? 'Your sign-in couldn’t be renewed just now, so nothing was sent.' : 'The service can’t be reached, or it failed.'}
           </p>
         )}
       </div>

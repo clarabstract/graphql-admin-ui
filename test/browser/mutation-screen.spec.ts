@@ -265,7 +265,7 @@ test('ui.everywhere.follows-the-service: an operation that is gone can’t be ru
   service.change({ removeOperation: 'updateBook' });
   await button(page, 'Send').click();
   await expect(page.getByText('can’t be run any more')).toBeVisible();
-  await expect(page.getByText('No document is registered under that ID.')).toBeVisible();
+  await expect(page.getByText('There is no such operation.')).toBeVisible();
   await expect(box(page, 'title')).toHaveValue('Too late');
   await button(page, 'Send').click({ force: true });
   await page.waitForTimeout(200);

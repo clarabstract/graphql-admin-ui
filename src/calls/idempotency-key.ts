@@ -2,9 +2,9 @@ import type { AdminOperation } from '../service/description.ts';
 
 export const IDEMPOTENCY_KEY = 'idempotencyKey';
 
-/** Whether a mutation is declared idempotent: it takes no key. */
-export function isDeclaredIdempotent(operation: AdminOperation): boolean {
-  return !operation.arguments.some(({ name }) => name === IDEMPOTENCY_KEY);
+/** Whether a submission of it needs a key of its own. */
+export function takesIdempotencyKey(operation: AdminOperation): boolean {
+  return operation.arguments.some(({ name }) => name === IDEMPOTENCY_KEY);
 }
 
 /** A key for one submission. `randomUUID` would need a secure context. */

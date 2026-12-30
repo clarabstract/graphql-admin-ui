@@ -11,6 +11,7 @@ import {
   World,
   json,
   jwt,
+  refuseToken,
   settle,
   signedInTab,
 } from './fake-browser.ts';
@@ -27,15 +28,22 @@ const typed = {
 const keptKeys = (world: World): string[] =>
   [...world.shared.keys()].filter((key) => key.startsWith(PREFIX));
 
-/** Signed in for an hour, then refused, and on the way to the issuer. */
+/** The issuer no longer renews it, and the service refuses it. */
+async function endSignIn(tab: Tab): Promise<void> {
+  const { world } = tab;
+  world.onRenewal = () => json({ error: 'invalid_grant' }, 403);
+  assert.equal(await refuseToken(tab), 'ended');
+  world.onRenewal = null;
+}
+
+/** Signed in for an hour, then ended, and on the way to the issuer. */
 async function refusedTab(world: World, handOver = typed): Promise<Tab> {
   const tab = await signedInTab(world, AT);
   await world.pass(60 * MINUTE);
-  tab.session.serviceRefusedToken({
-    sessionId: tab.sessionId,
-    message: 'Expired.',
-    handOver,
-  });
+  await endSignIn(tab);
+  assert.equal(tab.view.is, 'signed-in', 'the screen stays');
+  assert.equal(tab.wentTo, null);
+  tab.session.signInAgain({ sessionId: tab.sessionId, handOver });
   await settle();
   assert.ok(tab.wentTo);
   return tab;
@@ -223,12 +231,9 @@ test('a storage that is full costs what they typed, not the sign-in', async () =
   const world = new World();
   const tab = await signedInTab(world, AT);
   await world.pass(60 * MINUTE);
+  await endSignIn(tab);
   world.fill();
-  tab.session.serviceRefusedToken({
-    sessionId: tab.sessionId,
-    message: null,
-    handOver: typed,
-  });
+  tab.session.signInAgain({ sessionId: tab.sessionId, handOver: typed });
   await settle();
   await tab.throughIssuer();
   assert.equal(tab.view.is, 'signed-in');
@@ -246,17 +251,17 @@ test('with a pasted token it comes back without being stored', async () => {
   };
   await paste();
   accept(tab);
-  const refuse = (): void =>
-    tab.session.serviceRefusedToken({
-      sessionId: tab.sessionId,
-      message: null,
-      handOver: typed,
-    });
-  refuse();
+  const refuse = async (): Promise<void> => {
+    await endSignIn(tab);
+    tab.session.signInAgain({ sessionId: tab.sessionId, handOver: typed });
+    const after = tab.session.getView();
+    assert.equal(after.is === 'sign-in' && after.why, 'ended');
+  };
+  await refuse();
   assert.deepEqual(keptKeys(world), []);
   await paste();
   assert.deepEqual(accept(tab), typed);
-  refuse();
+  await refuse();
   world.subject = 'mallory';
   await paste();
   assert.equal(accept(tab), null);
@@ -266,11 +271,7 @@ test('a token refused before it was accepted does not take its place', async () 
   const world = new World();
   const tab = await refusedTab(world);
   await tab.throughIssuer();
-  tab.session.serviceRefusedToken({
-    sessionId: tab.sessionId,
-    message: null,
-    handOver: { ...typed, value: 'an empty form' },
-  });
+  await refuseToken(tab);
   tab.session.signIn();
   await settle();
   await tab.throughIssuer();
@@ -351,11 +352,8 @@ test('it is only for the address they were at', async () => {
   };
   await paste();
   accept(tab);
-  tab.session.serviceRefusedToken({
-    sessionId: tab.sessionId,
-    message: null,
-    handOver: typed,
-  });
+  await endSignIn(tab);
+  tab.session.signInAgain({ sessionId: tab.sessionId, handOver: typed });
   // The sign-in screen is in the same page: they went back from it.
   tab.address = `${AT}&record=another`;
   await paste();

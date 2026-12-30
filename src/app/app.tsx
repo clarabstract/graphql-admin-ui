@@ -25,7 +25,7 @@ export function App({ router }: AppProps) {
 function Page({ session }: { readonly session: Session }) {
   const view = useSyncExternalStore(session.subscribe, session.getView);
   return view.is === 'signed-in' ? (
-    <SignedIn key={view.sessionId} session={session} sessionId={view.sessionId} signal={view.signal} />
+    <SignedIn key={view.sessionId} session={session} view={view} />
   ) : (
     <SignInScreen session={session} view={view} />
   );

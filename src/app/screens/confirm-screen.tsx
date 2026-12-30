@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
-import { sameRecord } from '../../records/records-in-answer.ts';
 import { StoredText } from '../answer/index.ts';
 import { OperationMarks } from '../parts/operation-marks.tsx';
 import { ScreenHeading } from '../parts/screen-heading.tsx';
@@ -23,21 +22,24 @@ interface ConfirmScreenProps {
 export function ConfirmScreen({ visit, confirming, actions, onConfirm, onCancel }: ConfirmScreenProps) {
   const { context, variables } = confirming;
   const { operation, description } = context;
-  const [labels] = useState(() => actions.newLabels(description));
   const { actsOn, others } = useMemo(() => recordsNamed(context, variables), [context, variables]);
   const { startedFrom } = visit;
-  const holding = actsOn && startedFrom && sameRecord(actsOn, startedFrom) ? startedFrom : undefined;
+  const [labels] = useState(() => {
+    const reader = actions.newLabels(description);
+    if (startedFrom) reader.hold([startedFrom]);
+    return reader;
+  });
   const [labelsAreThere, setLabelsAreThere] = useState(actsOn === null && others.length === 0);
 
   useEffect(() => {
     const done = () => setLabelsAreThere(true);
     const timer = setTimeout(done, LABEL_LIMIT_MS);
     void Promise.all([
-      actsOn && labels.labelOf(actsOn.entity, actsOn.id, holding),
+      actsOn && labels.labelOf(actsOn.entity, actsOn.id),
       ...others.map(({ entity, id }) => labels.labelOf(entity, id)),
     ]).then(done);
     return () => clearTimeout(timer);
-  }, [labels, actsOn, others, holding]);
+  }, [labels, actsOn, others]);
 
   // Either answer is the only one: a second press would go back twice.
   const answer = usePressOnce<'confirm' | 'cancel'>('answered', (given) => {
@@ -75,7 +77,7 @@ export function ConfirmScreen({ visit, confirming, actions, onConfirm, onCancel 
           <h2 id="confirm-record">Record</h2>
           <p className="confirm-record">
             <span className="record-kind">{actsOn.entity}</span>{' '}
-            <RecordName entity={actsOn.entity} id={actsOn.id} labels={labels} holding={holding} />
+            <RecordName entity={actsOn.entity} id={actsOn.id} labels={labels} />
           </p>
         </section>
       )}

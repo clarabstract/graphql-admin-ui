@@ -29,6 +29,9 @@ function add(a: string, b: string): string {
   return `${sum < 0n ? '-' : ''}${digits.slice(0, cut)}${places ? `.${digits.slice(cut)}` : ''}`;
 }
 
+const named = (record: { name: string }, part: unknown) =>
+  typeof part !== 'string' || record.name.toLowerCase().includes(part.toLowerCase());
+
 let made = 0;
 
 function createBook(data: TenantData, { input }: Args): object {
@@ -91,7 +94,7 @@ function updateBook(data: TenantData, { id, changes }: Args): object {
 }
 
 function books(data: TenantData, args: Args): object {
-  const { first = 10, after, states, format, titleContains, signed, acquiredAfter } = args;
+  const { first, after, states, format, titleContains, signed, acquiredAfter } = args;
   const found = data.books.filter(
     (b) =>
       (!Array.isArray(states) || states.includes(b.state)) &&
@@ -100,6 +103,10 @@ function books(data: TenantData, args: Args): object {
       (typeof signed !== 'boolean' || b.signed === signed) &&
       (typeof acquiredAfter !== 'string' || (b.acquiredOn ?? '') > acquiredAfter),
   );
+  return pageOf(found, first, after);
+}
+
+function pageOf<T>(found: readonly T[], first: unknown, after: unknown): { items: T[]; next: string | null } {
   let from = 0;
   if (typeof after === 'string') {
     const match = /^at-(\d+)$/.exec(after);
@@ -109,7 +116,7 @@ function books(data: TenantData, args: Args): object {
   const size = typeof first === 'number' ? first : 10;
   if (size < 1 || size > 100) throw new RefusedInput('first must be from 1 to 100.');
   const to = from + size;
-  return { items: structuredClone(found.slice(from, to)), next: to < found.length ? `at-${to}` : null };
+  return { items: structuredClone(found.slice(from, to)) as T[], next: to < found.length ? `at-${to}` : null };
 }
 
 function searchBooks(data: TenantData, { filter }: Args): object {
@@ -132,6 +139,10 @@ export const HANDLERS: Record<string, (data: TenantData, args: Args) => unknown>
   book: (data, { id }) => structuredClone(byId(data.books, id) ?? null),
   books,
   shelves: (data) => structuredClone(data.shelves),
+  findShelves: (data, { first, after, nameContains }) =>
+    pageOf(data.shelves.filter((s) => named(s, nameContains)), first, after),
+  members: (data, { first, after, nameContains }) =>
+    pageOf(data.members.filter((m) => named(m, nameContains)), first, after),
   searchBooks,
   shelfReport: (data, { minBooks }) =>
     data.shelves
@@ -192,6 +203,15 @@ export const HANDLERS: Record<string, (data: TenantData, args: Args) => unknown>
       return { movedCount: null, errors: [error] };
     }
     for (const book of held) book.shelf = { id: target!.id };
+    data.shelves.splice(data.shelves.indexOf(shelf), 1);
+    return { movedCount: held.length, errors: [] };
+  },
+  mergeShelves: (data, { from, to }) => {
+    const shelf = byId(data.shelves, from);
+    const target = byId(data.shelves, to);
+    if (!shelf || !target || shelf === target) return { movedCount: null, errors: [notFound('shelf')] };
+    const held = data.books.filter((b) => b.shelf.id === shelf.id);
+    for (const book of held) book.shelf = { id: target.id };
     data.shelves.splice(data.shelves.indexOf(shelf), 1);
     return { movedCount: held.length, errors: [] };
   },

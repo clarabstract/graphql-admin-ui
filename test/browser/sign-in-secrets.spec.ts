@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test';
 import { IDS } from '../fake/domain/store.ts';
 import type { FakeService } from '../fake/service.ts';
 import {
-  answer, at, atIssuer, box, button, ended, expect, expectNowhere, field, heading, historyOf, kept, newTab, notSent, passAMinute, readable, refused,
-  refuseNext, signedOut, signIn, storageOf, test, tokensSent, type Heard,
+  answer, at, atIssuer, box, button, ended, expect, expectNowhere, field, heading, historyOf, kept, newTab, notSent, endSignInAt, readable, refused,
+  refuseNext, signedOut, signInAgain, signIn, storageOf, test, tokensSent, type Heard,
 } from './sign-in-support.ts';
 
 const TYPED = 'Typed & “secret” words';
@@ -44,17 +44,18 @@ test.describe('everywhere.token-in-memory-only', () => {
     await page.waitForURL((url) => url.pathname === '/admin/' && url.search === '');
     await expectNoToken(page, heard, service);
     // The code and what proves whose it is are no use to anyone either.
-    expect(everything(heard)).not.toMatch(/refresh_token|offline_access/);
+    expect(everything(heard)).not.toMatch(/id_token/);
   });
 
   test('after a sign-in that ended midway, while away and when back', async ({ page, service, issuer, heard }) => {
     await page.clock.install();
     await signIn(page, updateBook);
     await box(page, 'title').fill(TYPED);
-    await passAMinute(page);
     issuer.forgetSessions();
-    refuseNext(service, 'updateBook');
+    await endSignInAt(page, service, issuer, 'updateBook');
     await button(page, 'Send').click();
+    await expectNoToken(page, heard, service);
+    await signInAgain(page).click();
     await expect(atIssuer(page)).toBeVisible();
     const parts = tokensSent(heard, service).flatMap((token) => [token, ...token.split('.').slice(1)]);
     expect(parts.length).toBeGreaterThan(0);
@@ -132,7 +133,8 @@ test.describe('everywhere.token-in-memory-only', () => {
       await expect(answer(page)).toContainText('Fiction');
       refuseNext(service, 'shelves');
       await button(page, 'Run').click();
-      await expect(ended(page).or(refused(page))).toBeVisible();
+      await signInAgain(page).click();
+      await expect(ended(page)).toBeVisible();
       await expectNoToken(page, heard, service, good);
     });
 
@@ -220,10 +222,10 @@ test.describe('everywhere.leaves-nothing-behind', () => {
       await expect(box(page, 'title')).toHaveValue(RECORDS[0]!);
       await box(page, 'title').fill(TYPED);
       await field(page, 'tags').getByRole('textbox').first().fill('typed tag');
-      await passAMinute(page);
       issuer.forgetSessions();
-      refuseNext(service, 'updateBook');
+      await endSignInAt(page, service, issuer, 'updateBook');
       await button(page, 'Send').click();
+      await signInAgain(page).click();
       await expect(atIssuer(page)).toBeVisible();
     });
 

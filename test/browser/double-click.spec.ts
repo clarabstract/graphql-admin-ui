@@ -5,7 +5,7 @@ import { openOffers } from './record-menu.ts';
 for (const [operation, name] of [['updateBook', 'Pick book for id'], ['chargeFine', 'Raise amount']] as const) {
   test(`a double click on ${operation} in a record’s menu does nothing to what comes under it`, async ({ page, service }) => {
     await signInAs(page, 'librarian', at(`mutations/${operation}`, `&record=${IDS.bookFull}`));
-    const under = page.getByRole(name.startsWith('Pick') ? 'combobox' : 'button', { name });
+    const under = page.getByRole('button', { name });
     // Its label moves what is below it.
     await expect(field(page, 'id')).toContainText('A Wizard of Earthsea');
     const there = (await under.boundingBox())!;
@@ -16,8 +16,10 @@ for (const [operation, name] of [['updateBook', 'Pick book for id'], ['chargeFin
     await item.evaluate((element, [left, top]) => {
       const { style } = element as HTMLElement;
       style.position = 'fixed';
-      const box = element.closest<HTMLElement>('.popup-place')!;
-      box.style.transform = 'none';
+      // The menu is put back in its place now and then, which a style of its own can't be undone by.
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('.popup-place { transform: none !important; }');
+      document.adoptedStyleSheets.push(sheet);
       style.left = `${left! - 20}px`;
       style.top = `${top! - 10}px`;
     }, [x, y]);

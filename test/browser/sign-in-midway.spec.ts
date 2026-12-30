@@ -3,9 +3,10 @@ import type { Page } from '@playwright/test';
 import { IDS } from '../fake/domain/store.ts';
 import type { FakeService } from '../fake/service.ts';
 import { TENANTS } from '../fake/users.ts';
+import type { FakeIssuer } from '../fake/issuer.ts';
 import {
-  answer, at, atIssuer, box, button, ended, expect, field, heading, mayHaveGoneThrough, notSent, passAMinute, refuseNext, signIn, signInButton,
-  storageOf, test, tripsToSignIn,
+  answer, at, atIssuer, box, button, endSignInAt, expect, field, heading, mayHaveGoneThrough, notSent, passAMinute, refuseNext, signIn, signInAgain,
+  signInButton, storageOf, test, tripsToSignIn,
 } from './sign-in-support.ts';
 import { pickOffer } from './record-menu.ts';
 
@@ -13,13 +14,13 @@ const TITLE = 'A Wizard of Earthsea';
 const TYPED = 'Typed before the trip';
 const updateBook = at('mutations/updateBook', `&record=${IDS.bookFull}`);
 
-/** Fills the title in and sends it, with a token that is over a minute old and that the service no longer takes. */
-async function sendWithAnOldToken(page: Page, service: FakeService): Promise<void> {
+/** Fills the title in and sends it when the sign-in can't be renewed any more, and then signs in again. */
+async function sendAtTheEnd(page: Page, service: FakeService, issuer: FakeIssuer): Promise<void> {
   await expect(box(page, 'title')).toHaveValue(TITLE);
   await box(page, 'title').fill(TYPED);
-  await passAMinute(page);
-  refuseNext(service, 'updateBook');
+  await endSignInAt(page, service, issuer, 'updateBook');
   await button(page, 'Send').click();
+  await signInAgain(page).click();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -27,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('everywhere.sign-in-ends-midway: a mutation', () => {
-  test('comes back by itself, isn’t sent, and says so', async ({ page, service, issuer }) => {
+  test('comes back once they sign in again, isn’t sent, and says so', async ({ page, service, issuer }) => {
     const dialogs: string[] = [];
     page.on('dialog', (dialog) => {
       dialogs.push(dialog.type());
@@ -35,7 +36,7 @@ test.describe('everywhere.sign-in-ends-midway: a mutation', () => {
     });
     await signIn(page, updateBook);
     await box(page, 'blurb').fill('Also typed');
-    await sendWithAnOldToken(page, service);
+    await sendAtTheEnd(page, service, issuer);
     await expect(notSent(page)).toBeVisible();
     await expect(box(page, 'title')).toHaveValue(TYPED);
     await expect(box(page, 'blurb')).toHaveValue('Also typed');
@@ -53,7 +54,7 @@ test.describe('everywhere.sign-in-ends-midway: a mutation', () => {
   test('the rest starts as the record is now', async ({ page, service, issuer }) => {
     await signIn(page, updateBook);
     issuer.forgetSessions();
-    await sendWithAnOldToken(page, service);
+    await sendAtTheEnd(page, service, issuer);
     await expect(atIssuer(page)).toBeVisible();
     service.data().books[0]!.blurb = 'Changed by someone else';
     await atIssuer(page).click();
@@ -62,13 +63,15 @@ test.describe('everywhere.sign-in-ends-midway: a mutation', () => {
     await expect(box(page, 'title')).toHaveValue(TYPED);
   });
 
-  test('an earlier try of unknown outcome is told of', async ({ page, service }) => {
+  test('an earlier try of unknown outcome is told of', async ({ page, service, issuer }) => {
     await signIn(page, updateBook);
     await box(page, 'title').fill(TYPED);
     await passAMinute(page);
+    issuer.endRefreshTokens();
     service.next('updateBook', { kind: 'drop', when: 'after' });
     refuseNext(service, 'updateBook');
     await button(page, 'Send').click();
+    await signInAgain(page).click();
     await expect(mayHaveGoneThrough(page)).toBeVisible();
     await expect(box(page, 'title')).toHaveValue(TYPED);
     // The page's own tries don't start again.
@@ -88,9 +91,9 @@ test.describe('everywhere.sign-in-ends-midway: a mutation', () => {
     await button(page, 'Change it').click();
     for (const [index, title] of ['Second', 'Third'].entries()) {
       await box(page, 'title').fill(title);
-      await passAMinute(page);
-      refuseNext(service, 'createBook');
+      await endSignInAt(page, service, issuer, 'createBook');
       await button(page, 'Send').click();
+      await signInAgain(page).click();
       await expect.poll(() => tripsToSignIn(issuer).length).toBe(index + 2);
       await expect(notSent(page).or(mayHaveGoneThrough(page)).first()).toBeVisible();
       await expect(mayHaveGoneThrough(page)).toBeVisible();
@@ -100,20 +103,20 @@ test.describe('everywhere.sign-in-ends-midway: a mutation', () => {
     expect(service.ranCount('createBook')).toBe(1);
   });
 
-  test('a description refused by a 401 is the same', async ({ page, service }) => {
+  test('a description refused by a 401 is the same', async ({ page, service, issuer }) => {
     await signIn(page, updateBook);
     await expect(box(page, 'title')).toHaveValue(TITLE);
     await box(page, 'title').fill(TYPED);
-    await passAMinute(page);
     service.next('updateBook', { kind: 'error', code: 'FORBIDDEN', message: 'Not now.' });
-    refuseNext(service, 'description.json');
+    await endSignInAt(page, service, issuer, 'description.json');
     await button(page, 'Send').click();
+    await signInAgain(page).click();
     await expect(notSent(page)).toBeVisible();
     await expect(box(page, 'title')).toHaveValue(TYPED);
     expect(service.ranCount('updateBook')).toBe(0);
   });
 
-  test('reading the record refused: what was typed meanwhile is back', async ({ page, service }) => {
+  test('reading the record refused: what was typed meanwhile is back', async ({ page, service, issuer }) => {
     await signIn(page);
     const read = service.next('book', { kind: 'hold', then: { kind: 'error', code: 'UNAUTHENTICATED' } });
     await page.getByRole('main').getByRole('link', { name: 'updateBook', exact: true }).click();
@@ -122,20 +125,22 @@ test.describe('everywhere.sign-in-ends-midway: a mutation', () => {
     await read.reached;
     await box(page, 'title').fill(TYPED);
     await passAMinute(page);
+    issuer.endRefreshTokens();
     read.release();
+    await signInAgain(page).click();
     await expect(notSent(page)).toBeVisible();
     await expect(field(page, 'id').getByRole('textbox')).toHaveValue(IDS.bookFull);
     await expect(box(page, 'title')).toHaveValue(TYPED);
     await expect(box(page, 'blurb')).toHaveValue('A boy learns the names of things.');
   });
 
-  test('one that may not be repeated isn’t sent either', async ({ page, service }) => {
+  test('one that may not be repeated isn’t sent either', async ({ page, service, issuer }) => {
     await signIn(page, at('mutations/createBook'));
     await box(page, 'title').fill(TYPED);
     await box(page, 'shelfId').fill(IDS.shelfFiction);
-    await passAMinute(page);
-    refuseNext(service, 'createBook');
+    await endSignInAt(page, service, issuer, 'createBook');
     await button(page, 'Send').click();
+    await signInAgain(page).click();
     await expect(notSent(page)).toBeVisible();
     await expect(box(page, 'title')).toHaveValue(TYPED);
     await expect(box(page, 'shelfId')).toHaveValue(IDS.shelfFiction);
@@ -149,7 +154,7 @@ test.describe('everywhere.sign-in-ends-midway: a mutation', () => {
     await tags.getByRole('button', { name: /^Add/ }).click();
     await tags.getByRole('textbox').last().fill('added');
     issuer.forgetSessions();
-    await sendWithAnOldToken(page, service);
+    await sendAtTheEnd(page, service, issuer);
     await expect(atIssuer(page)).toBeVisible();
     service.data().books[0]!.tags = ['only one now'];
     await atIssuer(page).click();
@@ -165,10 +170,10 @@ test.describe('everywhere.sign-in-ends-midway: a mutation', () => {
     await field(page, 'amount').getByRole('spinbutton').fill('5.00');
     await box(page, 'currency').fill('CAD');
     await box(page, 'note').fill('Lost for a week');
-    await passAMinute(page);
     issuer.forgetSessions();
-    refuseNext(service, 'chargeFine');
+    await endSignInAt(page, service, issuer, 'chargeFine');
     await button(page, 'Send').click();
+    await signInAgain(page).click();
     await expect(atIssuer(page)).toBeVisible();
     service.change({ operation: 'chargeFine', removeArgument: 'note' });
     await atIssuer(page).click();
@@ -180,25 +185,26 @@ test.describe('everywhere.sign-in-ends-midway: a mutation', () => {
 });
 
 test.describe('everywhere.sign-in-ends-midway: a query', () => {
-  test('runs again with what was entered', async ({ page, service }) => {
+  test('runs again with what was entered', async ({ page, service, issuer }) => {
     await signIn(page, at('queries/books'));
     await expect(answer(page)).toContainText('Earthsea');
     await box(page, 'titleContains').fill('Kindred');
-    await passAMinute(page);
-    refuseNext(service, 'books');
+    await endSignInAt(page, service, issuer, 'books');
     await button(page, 'Run').click();
+    await signInAgain(page).click();
     await expect(answer(page)).toContainText('Kindred');
     await expect(answer(page)).not.toContainText('Earthsea');
     await expect(box(page, 'titleContains')).toHaveValue('Kindred');
     await expect(notSent(page)).toHaveCount(0);
   });
 
-  test('one that asks for more starts from the first page', async ({ page, service }) => {
+  test('one that asks for more starts from the first page', async ({ page, service, issuer }) => {
     await signIn(page, at('queries/books'));
     await expect(answer(page)).toContainText(IDS.bookFull);
-    await passAMinute(page);
-    refuseNext(service, 'books');
+    await endSignInAt(page, service, issuer, 'books');
     await button(page, 'Load more').click();
+    await expect(answer(page)).toContainText(IDS.bookFull);
+    await signInAgain(page).click();
     await expect.poll(() => service.ranCount('books')).toBe(2);
     await expect(answer(page)).toContainText(IDS.bookFull);
     await expect(answer(page)).not.toContainText('Volume 15');
@@ -209,7 +215,7 @@ test.describe('everywhere.sign-in-ends-midway: to whom it comes back', () => {
   test('dropped for another person', async ({ page, service, issuer }) => {
     await signIn(page, updateBook);
     issuer.forgetSessions();
-    await sendWithAnOldToken(page, service);
+    await sendAtTheEnd(page, service, issuer);
     await expect(atIssuer(page)).toBeVisible();
     await atIssuer(page, 'roamer').click();
     await expect(box(page, 'title')).toHaveValue(TITLE);
@@ -220,7 +226,7 @@ test.describe('everywhere.sign-in-ends-midway: to whom it comes back', () => {
   test('only once the service has accepted the new token', async ({ page, service, issuer }) => {
     await signIn(page, updateBook);
     issuer.forgetSessions();
-    await sendWithAnOldToken(page, service);
+    await sendAtTheEnd(page, service, issuer);
     await expect(atIssuer(page)).toBeVisible();
     const described = service.next('description.json', { kind: 'hold', then: { kind: 'error', code: 'UNAUTHENTICATED' } });
     await atIssuer(page).click();
@@ -238,7 +244,7 @@ test.describe('everywhere.sign-in-ends-midway: to whom it comes back', () => {
   test('still there after a sign-in that failed on the way', async ({ page, service, issuer }) => {
     await signIn(page, updateBook);
     issuer.knobs.token = 'fail';
-    await sendWithAnOldToken(page, service);
+    await sendAtTheEnd(page, service, issuer);
     await expect(signInButton(page)).toBeVisible();
     issuer.knobs.token = 'ok';
     await signInButton(page).click();
@@ -250,7 +256,7 @@ test.describe('everywhere.sign-in-ends-midway: to whom it comes back', () => {
   test('not to a page opened in that tab without having signed in', async ({ page, service, issuer }) => {
     await signIn(page, updateBook);
     issuer.forgetSessions();
-    await sendWithAnOldToken(page, service);
+    await sendAtTheEnd(page, service, issuer);
     await expect(atIssuer(page)).toBeVisible();
     await page.goto(updateBook);
     await atIssuer(page).click();
@@ -261,7 +267,7 @@ test.describe('everywhere.sign-in-ends-midway: to whom it comes back', () => {
   test('not after 15 minutes', async ({ page, service, issuer }) => {
     await signIn(page, updateBook);
     issuer.forgetSessions();
-    await sendWithAnOldToken(page, service);
+    await sendAtTheEnd(page, service, issuer);
     await expect(atIssuer(page)).toBeVisible();
     await page.clock.fastForward(15 * 60_000 + 1000);
     await atIssuer(page).click();
@@ -272,7 +278,7 @@ test.describe('everywhere.sign-in-ends-midway: to whom it comes back', () => {
   test('still after 14', async ({ page, service, issuer }) => {
     await signIn(page, updateBook);
     issuer.forgetSessions();
-    await sendWithAnOldToken(page, service);
+    await sendAtTheEnd(page, service, issuer);
     await expect(atIssuer(page)).toBeVisible();
     await page.clock.fastForward(14 * 60_000);
     await atIssuer(page).click();
@@ -293,7 +299,7 @@ test.describe('everywhere.sign-in-ends-midway: with a pasted token', () => {
     await box(page, 'title').fill(TYPED);
     refuseNext(service, 'updateBook');
     await button(page, 'Send').click();
-    await expect(ended(page)).toBeVisible();
+    await signInAgain(page).click();
   }
 
   test('comes back to the same person', async ({ page, service }) => {
@@ -327,7 +333,7 @@ test.describe('everywhere.sign-in-ends-midway: with a pasted token', () => {
     await box(page, 'shelfId').fill(IDS.shelfFiction);
     refuseNext(service, 'createBook');
     await button(page, 'Send').click();
-    await expect(ended(page)).toBeVisible();
+    await signInAgain(page).click();
     await page.goBack();
     await page.goBack();
     await expect(page).toHaveURL(at('mutations/createBook', '', TENANTS.annex));

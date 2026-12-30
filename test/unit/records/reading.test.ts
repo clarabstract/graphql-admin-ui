@@ -5,8 +5,9 @@ import { createLabelReader, type LabelReaderOptions } from '../../../src/records
 import { readCurrentRecord } from '../../../src/records/read-record.ts';
 import { recordOf } from '../../../src/records/records-in-answer.ts';
 import type { AdminDescription, JsonValue } from '../../../src/service/description.ts';
+import { operationOf } from '../../fake/domain/describe.ts';
 import { FakeClock, settled } from '../calls/fake-clock.ts';
-import { argument, fakeFetch, json, object, output, property, refusal, TENANT } from '../calls/service-fixture.ts';
+import { argument, fakeFetch, json, object, output, property, refusal, signedIn, TENANT } from '../calls/service-fixture.ts';
 import { entity, fullBook, id, library, part, propertyOf, text } from './library-fixture.ts';
 
 type Answer = (query: string, id: string) => Response | JsonValue | Promise<Response>;
@@ -14,7 +15,7 @@ type Answer = (query: string, id: string) => Response | JsonValue | Promise<Resp
 function service(answer: Answer) {
   const asked: string[] = [];
   const { fetch } = fakeFetch(({ body }) => {
-    const query = body.extensions.persistedQuery.sha256Hash.replace('admin-ui:', '');
+    const query = operationOf(body.query);
     const asking = String(body.variables.id);
     asked.push(`${query} ${asking}`);
     const given = answer(query, asking);
@@ -22,7 +23,7 @@ function service(answer: Answer) {
       ? given
       : json({ data: { [query]: given } });
   });
-  return { asked, client: createServiceClient({ fetch, authorize() {} }) };
+  return { asked, client: createServiceClient({ fetch, signIn: signedIn('t') }) };
 }
 
 function reader(answer: Answer, given: Partial<LabelReaderOptions> = {}) {
@@ -74,11 +75,12 @@ suite('a label', () => {
   });
 
   it('is null when it cannot be had, and never rejects', async () => {
-    const refusals: string[] = [];
-    const onRefused: LabelReaderOptions['onRefused'] = ({ code }) => refusals.push(code);
+    let refusals = 0;
+    const onRefused = () => void (refusals += 1);
     for (const answer of [
       () => null,
       () => refusal('INTERNAL_SERVER_ERROR'),
+      () => refusal('FORBIDDEN'),
       () => refusal('UNAUTHENTICATED'),
       () => Promise.reject(new TypeError('gone')),
       (_: string, asked: string) => ({ id: asked, name: null }),
@@ -87,7 +89,7 @@ suite('a label', () => {
     ] as Answer[]) {
       assert.equal(await reader(answer, { onRefused }).labelOf('author', id(1)), null);
     }
-    assert.deepEqual(refusals, ['UNAUTHENTICATED']);
+    assert.equal(refusals, 1);
     assert.equal(await reader(ann).labelOf('nobody', id(1)), null);
     const without = {
       ...library,
@@ -200,8 +202,9 @@ suite('reading a record as it is now', () => {
     assert.deepEqual(await read(() => refusal('INTERNAL_SERVER_ERROR')).result, { is: 'failed', refused: false });
     assert.deepEqual(await read(() => refusal('FORBIDDEN')).result, { is: 'failed', refused: true });
     assert.deepEqual(await read(() => refusal('UNAUTHENTICATED', 'Again.')).result, {
-      is: 'unauthenticated',
-      message: 'Again.',
+      is: 'failed',
+      refused: false,
+      notSent: 'ended',
     });
   });
 
@@ -227,7 +230,6 @@ suite('reading a record as it is now', () => {
     const optional = {
       ...book!,
       name: 'loose',
-      documentId: 'admin-ui:loose',
       document: 'query loose($id: ID!) { loose(id: $id) { id } }',
       arguments: [...book!.arguments, argument('why', 'String')],
     };

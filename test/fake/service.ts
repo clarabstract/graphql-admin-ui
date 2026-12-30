@@ -1,6 +1,6 @@
 /**
  * A stand-in for a service with the admin UI on: admin-ui-surface's answers,
- * and `/graphql` for its registered documents, over an in-memory library.
+ * and `/graphql` for the documents its description holds, over an in-memory library.
  */
 import { graphql } from 'graphql';
 import { readFile } from 'node:fs/promises';
@@ -8,7 +8,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AdminDescription } from '../../src/service/description.ts';
-import { argumentsOf, describe, documentId, documentOf, mayRun } from './domain/describe.ts';
+import { argumentsOf, describe, mayRun, operationOf } from './domain/describe.ts';
 import { HANDLERS, RefusedInput } from './domain/handlers.ts';
 import { changeModel, LIBRARY, type Model, type ModelChange, type OperationDef } from './domain/model.ts';
 import { argumentsSchema, schemaProblems, wireFields, type Schema } from './domain/schema-check.ts';
@@ -17,7 +17,7 @@ import { seed, type TenantData } from './domain/store.ts';
 import { breakConnection, listen, type LoggedRequest } from './http.ts';
 import type { FakeIssuer } from './issuer.ts';
 import { createSigner } from './tokens.ts';
-import { AUDIENCE, CLAIMS, CLIENT_ID, claimsFor, READ_SCOPE, TENANTS, USERS, WRITE_SCOPE, type FakeUser, type UserName } from './users.ts';
+import { AUDIENCE, CLAIMS, CLIENT_ID, claimsFor, READ_SCOPE, SIGN_IN_SCOPES, TENANTS, USERS, WRITE_SCOPE, type FakeUser, type UserName } from './users.ts';
 
 export type ErrorCode = 'BAD_USER_INPUT' | 'FORBIDDEN' | 'UNAUTHENTICATED' | 'INTERNAL_SERVER_ERROR';
 
@@ -126,9 +126,9 @@ export function contentSecurityPolicy(issuerOrigin: string | null): string {
 }
 
 type TokenResult =
-  | { ok: true; userId: string; tenantId: string; tenants: string[]; roles: string[]; scopes: string[] }
+  | { ok: true; userId: string; tenantId: string; tenants: string[]; tenantNames?: Record<string, string>; roles: string[]; scopes: string[] }
   | { ok: false; outcome: 'unauthenticated' | 'notAllowed' | 'badInput'; message: string }
-  | { ok: false; outcome: 'tenantNotNamed'; message: string; tenants: string[] };
+  | { ok: false; outcome: 'tenantNotNamed'; message: string; tenants: string[]; tenantNames?: Record<string, string> };
 
 interface Plan {
   readonly waits: { when: When; wait: () => Promise<void> }[];
@@ -174,10 +174,16 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
   const sendJson = (res: ServerResponse, status: number, value: unknown, extra: Record<string, string> = {}) =>
     send(res, status, { 'Content-Type': 'application/json', ...extra }, JSON.stringify(value));
 
-  function refuse(res: ServerResponse, status: number, message: string, tenants?: readonly string[]): void {
+  function refuse(
+    res: ServerResponse,
+    status: number,
+    message: string,
+    tenants?: readonly string[],
+    tenantNames?: Readonly<Record<string, string>>,
+  ): void {
     const extra: Record<string, string> = { Connection: 'close' };
     if (status === 401) extra['WWW-Authenticate'] = 'Bearer';
-    sendJson(res, status, { message, ...(tenants ? { tenants } : {}) }, headers(extra));
+    sendJson(res, status, { message, ...(tenants ? { tenants } : {}), ...(tenantNames ? { tenantNames } : {}) }, headers(extra));
   }
 
   async function authenticate(req: IncomingMessage): Promise<TokenResult> {
@@ -191,10 +197,12 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
     if (tenants.length === 0 || !tenants.every((t) => ID.test(t))) return no('notAllowed', 'You belong to no tenant of this service.');
     const fallback = claims[CLAIMS.defaultTenant];
     if (fallback !== undefined && !tenants.includes(String(fallback))) return no('notAllowed', 'Your default tenant is not one of yours.');
+    const names = claims[CLAIMS.tenantNames] as Record<string, string> | undefined;
+    const tenantNames = names === undefined ? {} : { tenantNames: names };
     const named = req.headers['tenant-id'];
     if (named !== undefined && (typeof named !== 'string' || !ID.test(named))) return no('badInput', 'The tenant is not an ID.');
     const tenantId = named?.toLowerCase() ?? (fallback as string | undefined) ?? (tenants.length === 1 ? tenants[0] : undefined);
-    if (tenantId === undefined) return { ok: false, outcome: 'tenantNotNamed', message: 'Name the tenant to use.', tenants };
+    if (tenantId === undefined) return { ok: false, outcome: 'tenantNotNamed', message: 'Name the tenant to use.', tenants, ...tenantNames };
     if (!tenants.includes(tenantId)) return no('notAllowed', 'You don’t belong to that tenant.');
     const roles = listed[tenantId];
     return {
@@ -202,6 +210,7 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
       userId,
       tenantId,
       tenants,
+      ...tenantNames,
       roles: Array.isArray(roles) ? (roles as string[]) : [],
       scopes: typeof claims['scope'] === 'string' ? claims['scope'].split(' ') : [],
     };
@@ -212,7 +221,8 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
     const result = await authenticate(req);
     if (result.ok) return result;
     const status = { unauthenticated: 401, notAllowed: 403, badInput: 400, tenantNotNamed: 400 }[result.outcome];
-    refuse(res, status, result.message, result.outcome === 'tenantNotNamed' ? result.tenants : undefined);
+    if (result.outcome === 'tenantNotNamed') refuse(res, status, result.message, result.tenants, result.tenantNames);
+    else refuse(res, status, result.message);
     return null;
   }
 
@@ -284,17 +294,16 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
     if (req.method !== 'POST') return send(res, 405, { Allow: 'POST' });
     if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) return fail(415, 'BAD_USER_INPUT', 'The body must be JSON.');
 
-    let sent: { query?: unknown; variables?: Record<string, unknown>; extensions?: { persistedQuery?: { version?: unknown; sha256Hash?: unknown } } };
+    let sent: { query?: unknown; variables?: Record<string, unknown> };
     try {
       sent = JSON.parse(body);
     } catch {
       return fail(400, 'BAD_USER_INPUT', 'The body is not JSON.');
     }
-    const persisted = sent?.extensions?.persistedQuery;
-    if (sent?.query !== undefined || persisted?.version !== 1) return fail(400, 'BAD_USER_INPUT', 'Name a registered document.');
-    const operation: OperationDef | undefined = model.operations.find((o) => documentId(o.name) === persisted.sha256Hash);
-    // A removed operation can still be scripted, by the ID's name.
-    const plan = planFor(String(persisted.sha256Hash).replace(/^admin-ui:/, ''));
+    if (Object.keys(sent ?? {}).sort().join() !== 'query,variables') return fail(400, 'BAD_USER_INPUT', 'Send a query and its variables, and nothing else.');
+    // A removed operation can still be scripted.
+    const plan = planFor(operationOf(sent.query));
+    const operation: OperationDef | undefined = model.operations.find((o) => o.name === operationOf(sent.query));
     await wait(plan, 'before');
     if (ended(plan, 'before', res, true)) return;
 
@@ -304,7 +313,7 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
       if (caller.outcome === 'notAllowed') return fail(403, 'FORBIDDEN', caller.message);
       return fail(400, 'BAD_USER_INPUT', caller.message);
     }
-    if (!operation) return fail(400, 'BAD_USER_INPUT', 'No document is registered under that ID.');
+    if (!operation) return fail(400, 'BAD_USER_INPUT', 'There is no such operation.');
     if (!mayRun(operation, caller.roles, caller.scopes)) return fail(200, 'FORBIDDEN', 'You may not run this operation.');
 
     // The schema is the whole service's, whoever calls.
@@ -350,7 +359,7 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
 
     const answer = await graphql({
       schema: schemaOf(whole),
-      source: documentOf(model, operation),
+      source: String(sent.query),
       rootValue: { [operation.name]: root },
       variableValues: sent.variables ?? {},
     });
@@ -388,7 +397,7 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
       if (target === 'sign-in.json') {
         value = {
           app: signIn.app
-            ? { issuer: issuerUrl, clientId: CLIENT_ID, audience: AUDIENCE, scopes: [READ_SCOPE, WRITE_SCOPE] }
+            ? { issuer: issuerUrl, clientId: CLIENT_ID, audience: AUDIENCE, scopes: SIGN_IN_SCOPES }
             : null,
           tokenByHand: signIn.tokenByHand,
         };
@@ -434,7 +443,7 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
     clientId: CLIENT_ID,
     redirectUri: `${server.origin}/admin/`,
     audience: AUDIENCE,
-    scopes: [READ_SCOPE, WRITE_SCOPE],
+    scopes: SIGN_IN_SCOPES,
   });
 
   return {
@@ -471,6 +480,7 @@ export async function startFakeService(options: FakeServiceOptions = {}): Promis
       return describe(model, {
         tenantId: tenant,
         tenants: Object.keys(u.tenants),
+        ...(u.tenantNames ? { tenantNames: u.tenantNames } : {}),
         roles: u.tenants[tenant] ?? [],
         scopes: [READ_SCOPE, WRITE_SCOPE],
       });

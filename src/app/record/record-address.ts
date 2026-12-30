@@ -2,7 +2,9 @@ import { createContext, use } from 'react';
 import { useLocation } from 'react-router';
 import { entityNamed, queryNamed } from '../../records/description-index.ts';
 import type { AdminDescription } from '../../service/description.ts';
-import { operationAddress } from '../addresses.ts';
+import { samePath } from '../../forms/control-kind.ts';
+import { readId } from '../../service/addresses.ts';
+import { operationAddress, placeOf, recordInAddress } from '../addresses.ts';
 
 /** The description that records on the screen can be opened with. */
 export const RecordLinks = createContext<AdminDescription | null>(null);
@@ -14,6 +16,13 @@ export function useRecordAddress(entity: string, id: string): string | null {
   const findById = description && entityNamed(description, entity)?.findById;
   const query = findById && queryNamed(description, findById.operation);
   if (!query) return null;
-  const address = operationAddress(query, description.tenantId, id);
-  return address === pathname + search ? null : address;
+  const record = { id, path: findById.idPath };
+  const place = placeOf(pathname);
+  const here = place.is === 'operation' && place.kind === 'query' && place.name === query.name ? recordInAddress(query, search) : null;
+  const isHere =
+    here !== null &&
+    here.id === readId(id) &&
+    samePath(here.path, record.path) &&
+    readId(new URLSearchParams(search).get('tenant')) === readId(description.tenantId);
+  return isHere ? null : operationAddress(query, description.tenantId, record);
 }

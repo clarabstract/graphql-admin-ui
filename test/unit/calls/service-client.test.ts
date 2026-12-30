@@ -9,7 +9,7 @@ import {
 } from '../../../src/calls/description-query.ts';
 import {
   freshIdempotencyKey,
-  isDeclaredIdempotent,
+  takesIdempotencyKey,
 } from '../../../src/calls/idempotency-key.ts';
 import {
   appendPage,
@@ -18,6 +18,7 @@ import {
 } from '../../../src/calls/list-page.ts';
 import { operationDocument } from '../../../src/calls/operation-document.ts';
 import { createServiceClient } from '../../../src/calls/service-client.ts';
+import type { CallSignIn } from '../../../src/calls/sending-with-sign-in.ts';
 import { settle } from '../../../src/calls/settle.ts';
 import type { ResponseShape } from '../../../src/service/description.ts';
 import { settled } from './fake-clock.ts';
@@ -33,6 +34,7 @@ import {
   refusal,
   scalar,
   type Sent,
+  signedIn,
   TENANT,
 } from './service-fixture.ts';
 
@@ -63,13 +65,14 @@ const room = (n: number) => ({
 
 function client(
   answer: (sent: Sent, index: number) => Response | Promise<Response>,
+  signIn: CallSignIn = signedIn('t'),
 ) {
   const { fetch, sent } = fakeFetch(answer);
   return {
     sent,
     client: createServiceClient({
       fetch,
-      authorize: (_url, headers) => headers.set('Authorization', 'Bearer t'),
+      signIn,
     }),
   };
 }
@@ -95,10 +98,8 @@ suite('a call', () => {
     assert.equal(one!.url, '/graphql');
     assert.equal(one!.init.method, 'POST');
     assert.deepEqual(one!.body, {
+      query: addRoom.document,
       variables: { name: 'Harbour' },
-      extensions: {
-        persistedQuery: { version: 1, sha256Hash: 'admin-ui:addRoom' },
-      },
     });
     assert.equal(one!.headers.get('Tenant-Id'), TENANT);
     assert.equal(one!.headers.get('Authorization'), 'Bearer t');
@@ -116,7 +117,7 @@ suite('a call', () => {
     ['null', () => json({ data: { addRoom: null } }), { is: 'answered', value: null }],
     ['BAD_USER_INPUT', () => refusal('BAD_USER_INPUT', 'Bad', 400), { is: 'refused', code: 'BAD_USER_INPUT', message: 'Bad' }],
     ['FORBIDDEN', () => refusal('FORBIDDEN', 'No', 200), { is: 'refused', code: 'FORBIDDEN', message: 'No' }],
-    ['UNAUTHENTICATED', () => refusal('UNAUTHENTICATED', 'Who', 401), { is: 'refused', code: 'UNAUTHENTICATED', message: 'Who' }],
+    ['UNAUTHENTICATED', () => refusal('UNAUTHENTICATED', 'Who', 401), { is: 'not-sent', because: 'ended' }],
     ['INTERNAL_SERVER_ERROR', () => refusal('INTERNAL_SERVER_ERROR', 'x', 500), unknown],
     ['a code nobody knows', () => refusal('PERSISTED_QUERY_NOT_FOUND'), unknown],
     ['data without the operation', () => json({ data: {} }), unknown],
@@ -183,6 +184,84 @@ suite('a call', () => {
     );
     const data = { addRoom: { errors: [] } };
     assert.equal(answerValue(addRoom, data), data.addRoom);
+  });
+});
+
+suite('the sign-in of a call', () => {
+  const worked = () => json({ data: { addRoom: { id: ROOM } } });
+  const variables = { name: 'Harbour', idempotencyKey: 'k' };
+
+  it('is renewed once, and the call sent again as it was', async () => {
+    for (const status of [200, 401]) {
+      const refusals: unknown[] = [];
+      const { client: c, sent } = client(
+        (_, index) => (index === 0 ? refusal('UNAUTHENTICATED', 'Old.', status) : worked()),
+        signedIn('old', ['new'], refusals),
+      );
+      const result = await callOperation(c, addRoom, variables, TENANT);
+      assert.equal(result.is, 'answered');
+      assert.deepEqual(refusals, [{ header: 'Bearer old', message: 'Old.', isLast: false }]);
+      assert.deepEqual(sent.map(({ headers }) => headers.get('Authorization')), ['Bearer old', 'Bearer new']);
+      assert.deepEqual(sent[1]!.body, sent[0]!.body);
+      assert.equal(sent[1]!.headers.get('Tenant-Id'), TENANT);
+    }
+  });
+
+  it('is never tried a third time', async () => {
+    const refusals: { isLast: boolean }[] = [];
+    const { client: c, sent } = client(() => refusal('UNAUTHENTICATED'), signedIn('a', ['b', 'c'], refusals));
+    const result = await callOperation(c, addRoom, variables, TENANT);
+    assert.deepEqual(result, { is: 'not-sent', because: 'not-renewed' });
+    assert.equal(sent.length, 2);
+    assert.deepEqual(refusals.map(({ isLast }) => isLast), [false, true]);
+  });
+
+  it('counts only by the first error, never by the status', async () => {
+    const errors = ['INTERNAL_SERVER_ERROR', 'UNAUTHENTICATED'].map((code) => ({ message: '', extensions: { code } }));
+    for (const answer of [() => json({ errors }, 401), () => json({ data: {} }, 401)]) {
+      const { client: c, sent } = client(answer, signedIn('a', ['b']));
+      assert.deepEqual(await callOperation(c, addRoom, variables, TENANT), { is: 'unknown' });
+      assert.equal(sent.length, 1);
+    }
+  });
+
+  it('sends nothing without one', async () => {
+    for (const because of ['not-renewed', 'ended'] as const) {
+      const none = { is: because };
+      const { client: c, sent } = client(worked, { authorizationFor: async () => none, refused: async () => none });
+      assert.deepEqual(await callOperation(c, addRoom, variables, TENANT), { is: 'not-sent', because });
+      assert.equal(sent.length, 0);
+    }
+  });
+
+  it('is asked for in vain when they have left meanwhile', async () => {
+    let isHere = true;
+    const { client: c, sent } = client(() => {
+      isHere = false;
+      return refusal('UNAUTHENTICATED');
+    }, signedIn('a', ['b']));
+    const result = await callOperation(c, addRoom, variables, TENANT, () => isHere);
+    assert.deepEqual(result, { is: 'not-sent', because: 'left' });
+    assert.equal(sent.length, 1);
+  });
+
+  it('leaves it unknown when the second sending breaks', async () => {
+    const { client: c } = client((_, index) => {
+      if (index === 0) return refusal('UNAUTHENTICATED');
+      throw new TypeError('gone');
+    }, signedIn('a', ['b']));
+    assert.deepEqual(await callOperation(c, addRoom, variables, TENANT), { is: 'unknown' });
+  });
+
+  it('is renewed for the description on a 401', async () => {
+    const d = describe();
+    const { client: c, sent } = client(
+      (_, index) => (index === 0 ? json({ message: 'Old.' }, 401) : json(d)),
+      signedIn('a', ['b']),
+    );
+    const { data } = await c.query({ query: DESCRIPTION_QUERY, variables: { tenant: TENANT } });
+    assert.deepEqual(data?.adminDescription, d);
+    assert.equal(sent[1]!.headers.get('Tenant-Id'), TENANT);
   });
 });
 
@@ -369,11 +448,16 @@ suite('the description', () => {
 
   const unavailable = { is: 'unavailable' };
   const cases: [string, () => Response, unknown][] = [
-    ['401', () => json({ message: 'Expired.' }, 401), { is: 'unauthenticated', message: 'Expired.' }],
-    ['401 with no body', () => new Response(null, { status: 401 }), { is: 'unauthenticated', message: null }],
+    ['401', () => json({ message: 'Expired.' }, 401), { is: 'not-sent', because: 'ended' }],
+    ['401 with no body', () => new Response(null, { status: 401 }), { is: 'not-sent', because: 'ended' }],
     ['403', () => json({ message: 'No.' }, 403), { is: 'refused', message: 'No.' }],
     ['400', () => json({ message: 'Bad ID.' }, 400), { is: 'refused', message: 'Bad ID.' }],
-    ['400 with one tenant', () => json({ message: 'Which?', tenants: [TENANT] }, 400), { is: 'choose-tenant', message: 'Which?', tenants: [TENANT] }],
+    ['400 with one tenant', () => json({ message: 'Which?', tenants: [TENANT] }, 400), { is: 'choose-tenant', message: 'Which?', tenants: [TENANT], tenantNames: {} }],
+    [
+      '400 with names',
+      () => json({ message: 'Which?', tenants: [TENANT], tenantNames: { [TENANT]: 'Main', other: 7 } }, 400),
+      { is: 'choose-tenant', message: 'Which?', tenants: [TENANT], tenantNames: { [TENANT]: 'Main' } },
+    ],
     ['500', () => json({ message: 'Unexpected error.' }, 500), unavailable],
     ['404 without a body', () => new Response(null, { status: 404 }), unavailable],
     ['a page of HTML', () => new Response('<html>'), unavailable],
@@ -410,11 +494,11 @@ suite('settle', () => {
     assert.deepEqual(settle(direct, d, { is: 'unknown' }), { is: 'unknown' });
   });
 
-  it('tells the idempotent ones by their arguments', () => {
-    assert.equal(isDeclaredIdempotent(addRoom), true);
+  it('tells by its arguments whether a mutation takes a key', () => {
+    assert.equal(takesIdempotencyKey({ ...addRoom, arguments: [] }), false);
     assert.equal(
-      isDeclaredIdempotent({ ...addRoom, arguments: [argument('idempotencyKey', 'String')] }),
-      false,
+      takesIdempotencyKey({ ...addRoom, arguments: [argument('idempotencyKey', 'String')] }),
+      true,
     );
     assert.match(freshIdempotencyKey(), /^[0-9a-f]{32}$/);
     assert.notEqual(freshIdempotencyKey(), freshIdempotencyKey());

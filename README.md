@@ -47,11 +47,15 @@ Through Auth0, with [its own library for single-page
 apps](https://github.com/auth0/auth0-spa-js). The app at Auth0 has to be a
 single-page application whose tokens are signed with RS256, and has to allow
 the page's `/admin/` address for coming back from signing in and, with a
-`state` in it, from signing out. The issuer has to be `https`, or `http` on
+`state` in it, from signing out. For a sign-in to outlast its token, Auth0
+also has to give the app refresh tokens. Without one the sign-in ends with
+its token. The issuer has to be `https`, or `http` on
 the same machine, with nothing in its path.
 
-The token is held in memory only. A reload or a new tab gets one of its own
-from Auth0, without asking the person as long as Auth0 still knows them. A
+The token and the refresh token are held in memory only. The page renews
+the token when less than a minute of it is left, and says so when it can't.
+Signing out ends the refresh token. A reload or a new tab gets its own from
+Auth0, without asking the person as long as Auth0 still knows them. A
 service can also let people paste a token (`tokenByHand`).
 
 ## Development
@@ -84,6 +88,13 @@ another folder. `npm run fake` takes `-- --token-by-hand` and `-- --no-app`.
   refusal asks afresh once more.
 - If a list was changed before a sign-in in the middle of a form, its items are
   put back by position, marked to be checked.
+
+- Where a query that lists records to pick from needs a page size, it is
+  asked for 50 at a time. Else the service decides.
+- A mutation given any record's ID counts as on that record: when it is
+  refused, a query gone back to runs again.
+- A label beside an ID in the list to pick from doesn't open its record,
+  since that would lose the list.
 
 ## Not verified
 

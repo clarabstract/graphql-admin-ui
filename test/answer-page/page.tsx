@@ -52,21 +52,20 @@ function sent(operationName: string, args: Record<string, JsonValue>): Record<st
 
 const looksUp = asked.get('labels') !== 'never';
 const client = createServiceClient({
-  authorize: () => {},
+  signIn: {
+    authorizationFor: async () => ({ is: 'given', header: 'Bearer none' }),
+    refused: async () => ({ is: 'ended' }),
+  },
   fetch: async (_url, init) => {
     if (!looksUp) return new Promise<Response>(() => {});
-    const { variables: args, extensions } = JSON.parse(String(init?.body)) as {
-      variables: Record<string, JsonValue>;
-      extensions: { persistedQuery: { sha256Hash: string } };
-    };
-    const { sha256Hash } = extensions.persistedQuery;
-    const called = description.operations.find(({ documentId }) => documentId === sha256Hash)!;
+    const { query, variables: args } = JSON.parse(String(init?.body)) as { query: string; variables: Record<string, JsonValue> };
+    const called = description.operations.find(({ document }) => document === query)!;
     return Response.json({ data: sent(called.name, args) });
   },
 });
 const labels = createLabelReader({ client, description, tenantId: description.tenantId, timeZone: 'America/Vancouver', locale: 'en-CA' });
 const answer = asked.has('structure') ? undefined : answerValue(operation, sent(name, variables));
-const shown = operation.actsOn && typeof variables.id === 'string' ? { query: name, recordId: variables.id } : null;
+const shown = operation.actsOn && typeof variables.id === 'string' ? { query: name, records: [{ id: variables.id, path: operation.actsOn.idPath }] } : null;
 
 function Answer() {
   const [views, setViews] = useState<Readonly<Record<string, ListView>>>({});

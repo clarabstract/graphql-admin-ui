@@ -1,4 +1,6 @@
-/** A small stand-in for Auth0 on its own port: `/authorize` with PKCE, `/oauth/token` and `/v2/logout`. */
+/**
+ * A small stand-in for Auth0 on its own port: `/authorize` with PKCE, `/oauth/token`,
+ * `/oauth/revoke` and `/v2/logout`. */
 import { createHash, randomBytes } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import { listen, type LoggedRequest } from './http.ts';
@@ -24,6 +26,15 @@ export interface IssuerKnobs {
   tokenAnswer: Record<string, unknown>;
   /** Sends back with `error=` this, such as `access_denied`, in place of a code. */
   authorizeError: string | null;
+  /**
+   * Of a renewal. `drop` breaks the connection, `lost` renews and then breaks
+   * it, `hang` never answers, and an object is an answer with that error.
+   */
+  renewal: 'ok' | 'drop' | 'lost' | 'hang' | 'html' | { readonly status: number; readonly error?: string; readonly error_description?: string };
+  /** False: signing in gets no refresh token. */
+  givesRefreshToken: boolean;
+  /** Whom a renewal is for, in place of the one who signed in. */
+  renewsFor: UserName | null;
   /** Seconds an access token lasts. */
   tokenLifetime: number;
 }
@@ -36,6 +47,12 @@ export interface FakeIssuer {
   readonly knobs: IssuerKnobs;
   readonly signer: Signer;
   register(client: IssuerClient): void;
+  /** Whether a renewal with this refresh token would work. */
+  isLive(refreshToken: string): boolean;
+  /** The refresh tokens that work now. */
+  liveRefreshTokens(): readonly string[];
+  /** Ends every refresh token, as an administrator could. */
+  endRefreshTokens(): void;
   /** Forgets every signed-in browser. */
   forgetSessions(): void;
   close(): Promise<void>;
@@ -52,11 +69,57 @@ export async function startFakeIssuer(options: { readonly port?: number; readonl
     idToken: {},
     tokenAnswer: {},
     authorizeError: null,
+    renewal: 'ok',
+    givesRefreshToken: true,
+    renewsFor: null,
     tokenLifetime: 3600,
   };
   const clients: IssuerClient[] = [];
   const sessions = new Map<string, UserName>();
   const codes = new Map<string, { user: UserName; client: IssuerClient; challenge: string; scope: string; nonce: string }>();
+
+  /** By refresh token, used ones included. Those of one sign-in share a `family`. */
+  const refreshTokens = new Map<string, { user: UserName; client: IssuerClient; scope: string; family: { isLive: boolean }; isUsed: boolean }>();
+  const isLive = (token: string) => {
+    const held = refreshTokens.get(token);
+    return held !== undefined && held.family.isLive && !held.isUsed;
+  };
+  function newRefreshToken(user: UserName, client: IssuerClient, scope: string, family = { isLive: true }): string {
+    const token = `refresh-${randomBytes(24).toString('base64url')}`;
+    refreshTokens.set(token, { user, client, scope, family, isUsed: false });
+    return token;
+  }
+  const accessToken = (user: UserName, client: IssuerClient, scope: string) =>
+    signer.sign(
+      { iss: `${server.origin}/`, ...claimsFor(user, scope), aud: client.audience, jti: randomBytes(9).toString('base64url') },
+      knobs.tokenLifetime,
+    );
+
+  async function renew(res: ServerResponse, form: URLSearchParams, cors: Record<string, string>): Promise<void> {
+    const { renewal } = knobs;
+    if (renewal === 'hang') return;
+    if (renewal === 'drop') return void res.socket?.destroy();
+    if (renewal === 'html') {
+      res.writeHead(502, { 'Content-Type': 'text/html', ...cors });
+      return void res.end('<h1>Bad gateway</h1>');
+    }
+    if (typeof renewal === 'object') {
+      const { status, ...answer } = renewal;
+      return json(res, status, answer, cors);
+    }
+    const token = form.get('refresh_token') ?? '';
+    const held = refreshTokens.get(token);
+    if (!held || !isLive(token) || form.get('client_id') !== held.client.clientId) {
+      // One used twice may be stolen: Auth0 then ends all of its sign-in.
+      if (held?.isUsed) held.family.isLive = false;
+      return json(res, 403, { error: 'invalid_grant', error_description: 'Unknown or invalid refresh token.' }, cors);
+    }
+    held.isUsed = true;
+    const next = newRefreshToken(held.user, held.client, held.scope, held.family);
+    if (renewal === 'lost') return void res.socket?.destroy();
+    const access = await accessToken(knobs.renewsFor ?? held.user, held.client, held.scope);
+    json(res, 200, { access_token: access, refresh_token: next, token_type: 'Bearer', expires_in: knobs.tokenLifetime, scope: held.scope }, cors);
+  }
 
   function page(res: ServerResponse, status: number, body: string): void {
     res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -97,7 +160,7 @@ export async function startFakeIssuer(options: { readonly port?: number; readonl
       : !query.get('state') ? 'state'
       : !query.get('nonce') ? 'nonce'
       : query.get('audience') !== client.audience ? 'audience'
-      : ![...client.scopes, 'openid'].every((s) => scopes.includes(s)) || scopes.includes('offline_access') ? 'scope'
+      : ![...client.scopes, 'openid'].every((s) => scopes.includes(s)) ? 'scope'
       : null;
     const error = wrong ? 'invalid_request' : knobs.authorizeError;
     if (error === null) return true;
@@ -120,7 +183,7 @@ export async function startFakeIssuer(options: { readonly port?: number; readonl
     const cookieName = `fake_issuer_${server.port}`;
     const sid = new RegExp(`(?:^|; )${cookieName}=([^;]+)`).exec(req.headers.cookie ?? '')?.[1];
 
-    if (req.method === 'OPTIONS') {
+    if (req.method === 'OPTIONS' && url.pathname !== '/oauth/revoke') {
       res.writeHead(204, { ...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'content-type, auth0-client' });
       res.end();
     } else if (url.pathname === '/authorize' && req.method === 'GET') {
@@ -146,6 +209,7 @@ export async function startFakeIssuer(options: { readonly port?: number; readonl
         return void res.end('<h1>Bad gateway</h1>');
       }
       const form = new URLSearchParams(logged.body);
+      if (form.get('grant_type') === 'refresh_token') return renew(res, form, cors);
       const code = form.get('code') ?? '';
       const held = codes.get(code);
       codes.delete(code);
@@ -158,14 +222,19 @@ export async function startFakeIssuer(options: { readonly port?: number; readonl
         form.get('redirect_uri') === held.client.redirectUri &&
         challenge === held.challenge;
       if (!good) return json(res, 400, { error: 'invalid_grant' }, cors);
-      const access = await signer.sign(
-        { iss: `${server.origin}/`, ...claimsFor(held.user, held.scope), aud: held.client.audience, jti: randomBytes(9).toString('base64url') },
-        knobs.tokenLifetime,
-      );
+      const access = await accessToken(held.user, held.client, held.scope);
+      const refresh = knobs.givesRefreshToken ? { refresh_token: newRefreshToken(held.user, held.client, held.scope) } : {};
       const { sub } = claimsFor(held.user, held.scope) as { sub: string };
       const id = await signer.sign({ iss: `${server.origin}/`, sub, aud: held.client.clientId, nonce: held.nonce, ...knobs.idToken });
-      const answer = { access_token: access, id_token: id, token_type: 'Bearer', expires_in: knobs.tokenLifetime, scope: held.scope };
+      const answer = { ...refresh, access_token: access, id_token: id, token_type: 'Bearer', expires_in: knobs.tokenLifetime, scope: held.scope };
       json(res, 200, { ...answer, ...knobs.tokenAnswer }, cors);
+    } else if (url.pathname === '/oauth/revoke' && req.method === 'POST') {
+      // As Auth0: no CORS headers, and 200 whatever the token is.
+      const form = new URLSearchParams(logged.body);
+      const held = refreshTokens.get(form.get('token') ?? '');
+      if (held && held.client.clientId === form.get('client_id')) held.family.isLive = false;
+      res.writeHead(200, { 'Cache-Control': 'no-store' });
+      res.end();
     } else if (url.pathname === '/v2/logout' && req.method === 'GET') {
       // Auth0 leaves the query out when it compares this address.
       const back = url.searchParams.get('returnTo') ?? '';
@@ -187,6 +256,9 @@ export async function startFakeIssuer(options: { readonly port?: number; readonl
     requests,
     knobs,
     signer,
+    isLive,
+    liveRefreshTokens: () => [...refreshTokens.keys()].filter(isLive),
+    endRefreshTokens: () => refreshTokens.forEach(({ family }) => (family.isLive = false)),
     register: (client) => void clients.push(client),
     forgetSessions: () => sessions.clear(),
     close: () => server.close(),

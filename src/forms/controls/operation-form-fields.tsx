@@ -17,15 +17,17 @@ export interface OperationFormFieldsProps {
   readonly pickerFor?: PickerFor;
   readonly labelFor?: (entity: string, id: string) => ReactNode;
   readonly disabled?: boolean;
+  /** Arguments that the page sets itself, which aren't shown. */
+  readonly without?: readonly string[];
   /** Arguments to fold away below the others. */
   readonly folded?: { readonly title: string; readonly names: readonly string[] } | undefined;
 }
 
 /** The arguments of an operation, nested as its schema has them. */
-export function OperationFormFields({ context, form, onChange, problems, notes = [], labelFor, pickerFor, disabled = false, folded }: OperationFormFieldsProps) {
+export function OperationFormFields({ context, form, onChange, problems, notes = [], labelFor, pickerFor, disabled = false, without = [], folded }: OperationFormFieldsProps) {
   const shared = { context, problems, notes, labelFor, pickerFor, disabled };
   const ofTheForm = problems.filter((problem) => problem.path.length === 0);
-  const places = argumentPlaces(context);
+  const places = argumentPlaces(context).filter(({ name }) => !without.includes(name));
   const isFolded = ({ name }: Place) => folded?.names.includes(name) === true;
   const foldedPlaces = places.filter(isFolded);
   const fieldOf = (place: Place) => (

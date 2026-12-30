@@ -3,12 +3,14 @@ import { test } from 'node:test';
 import { safeReturnAddress } from '../../../src/session/address.ts';
 import { originToSignInAt } from '../../../src/session/sign-in-details.ts';
 import {
+  headerIn,
   ISSUER,
   ORIGIN,
   TENANT,
   Tab,
   World,
   json,
+  refuseToken,
   settle,
   signedInTab,
 } from './fake-browser.ts';
@@ -39,23 +41,27 @@ test('they are back at that address, and the answer is gone first', async () => 
 test('the token is in no storage, view, address or serialised session', async () => {
   const world = new World();
   const tab = await signedInTab(world, AT);
-  const token = world.token();
+  const token = (await headerIn(tab)).replace('Bearer ', '');
+  const [refreshToken = ''] = world.live;
+  assert.ok(token.length > 20 && refreshToken !== '');
   const seen =
     world.stored() +
     JSON.stringify([tab.view, tab.session, tab.addresses, tab.wentTo]);
   assert.ok(!seen.includes(token));
+  assert.ok(!seen.includes(refreshToken));
 });
 
 test('the token is given for this origin only, and only to its own sign-in', async () => {
   const world = new World();
   const tab = await signedInTab(world);
   const { session, sessionId } = tab;
-  const header = `Bearer ${world.token()}`;
-  assert.equal(session.authorizationFor(sessionId, '/graphql'), header);
-  assert.equal(
-    session.authorizationFor(sessionId, `${ORIGIN}/graphql`),
-    header,
+  const given = await session.authorizationFor(sessionId, '/graphql');
+  assert.equal(given.is, 'given');
+  assert.deepEqual(
+    await session.authorizationFor(sessionId, `${ORIGIN}/graphql`),
+    given,
   );
+  const ended = { is: 'ended' };
   for (const url of [
     'https://evil.example/graphql',
     '//evil.example/graphql',
@@ -67,9 +73,13 @@ test('the token is given for this origin only, and only to its own sign-in', asy
     'data:text/plain,x',
     'http://[',
   ]) {
-    assert.equal(session.authorizationFor(sessionId, url), null, url);
+    const other = await session.authorizationFor(sessionId, url);
+    assert.deepEqual(other, ended, url);
   }
-  assert.equal(session.authorizationFor('another', '/graphql'), null);
+  assert.deepEqual(
+    await session.authorizationFor('another', '/graphql'),
+    ended,
+  );
 });
 
 test('an answer nobody asked for is dropped and never described', async () => {
@@ -229,16 +239,14 @@ test('after a failed sign-in it waits to be asked, through reloads', async () =>
   assert.equal(tab.address, AT);
 });
 
-test('a token refused within a minute is not replaced by itself', async () => {
+test('a token refused at once ends the sign-in, through reloads', async () => {
   const world = new World();
-  const tab = await signedInTab(world, AT);
+  const tab = await new Tab(world).open(AT);
+  await tab.throughIssuer();
   await world.pass(59_000);
-  tab.session.serviceRefusedToken({
-    sessionId: tab.sessionId,
-    message: 'Not yours.',
-    handOver: null,
-  });
-  await settle();
+  assert.equal(await refuseToken(tab, 'Not yours.'), 'ended');
+  assert.equal(world.renewals(), 0);
+  assert.equal(world.live.size, 0);
   assert.deepEqual(tab.view, {
     is: 'sign-in',
     why: 'token-refused',
@@ -251,46 +259,68 @@ test('a token refused within a minute is not replaced by itself', async () => {
   assert.equal(tab.view.is === 'sign-in' && tab.view.why, 'token-refused');
 });
 
+test('refused at once after it was accepted, the screen stays', async () => {
+  const world = new World();
+  const tab = await signedInTab(world, AT);
+  assert.equal(await refuseToken(tab), 'ended');
+  const { view } = tab;
+  assert.ok(view.is === 'signed-in' && view.hasEnded);
+  assert.ok(view.sending.aborted && !view.signal.aborted);
+  await tab.open(AT);
+  assert.equal(tab.wentTo, null);
+  assert.equal(tab.view.is === 'sign-in' && tab.view.why, 'ended');
+  tab.session.signIn();
+  await settle();
+  assert.equal(promptOf(tab), 'login');
+});
+
 test('a clock set back or forward does not make a refusal loop', async () => {
   for (const wallMs of [-HOUR, 1000]) {
     const world = new World();
     const tab = await signedInTab(world, AT);
     await world.pass(1000, wallMs);
-    tab.session.serviceRefusedToken({
-      sessionId: tab.sessionId,
-      message: null,
-      handOver: null,
-    });
-    await settle();
-    assert.equal(tab.wentTo, null);
+    assert.equal(await refuseToken(tab), 'ended');
+    assert.equal(world.renewals(), 0);
   }
 });
 
-test('a later refusal signs in again by itself', async () => {
+test('an ended sign-in never goes to the issuer by itself', async () => {
   const world = new World();
+  world.givesRefreshToken = false;
   const tab = await signedInTab(world, AT);
   await world.pass(HOUR);
-  const { view } = tab;
-  tab.session.serviceRefusedToken({
-    sessionId: tab.sessionId,
-    message: 'Expired.',
-    handOver: null,
-  });
-  assert.ok(view.is === 'signed-in' && view.signal.aborted);
+  assert.equal(await headerIn(tab), 'ended', 'it has run out');
   await settle();
-  assert.ok(tab.wentTo);
-  assert.equal(new URL(tab.wentTo).searchParams.get('prompt'), null);
+  assert.equal(tab.wentTo, null);
+  tab.session.signInAgain({ sessionId: tab.sessionId, handOver: null });
+  const { view } = tab;
+  assert.equal(view.is, 'signing-in');
+  await settle();
+  assert.equal(promptOf(tab), null);
+});
+
+test('with nothing on the screen to keep, the sign-in screen shows', async () => {
+  const world = new World();
+  world.givesRefreshToken = false;
+  const tab = await signedInTab(world, AT);
+  tab.session.leaveEnded(tab.sessionId);
+  assert.ok(tab.sessionId, 'not while it holds');
+  await world.pass(HOUR);
+  await headerIn(tab);
+  tab.session.leaveEnded(tab.sessionId);
+  assert.equal(tab.view.is === 'sign-in' && tab.view.why, 'ended');
 });
 
 test('a late refusal of an earlier sign-in ends nothing', async () => {
   const world = new World();
   const tab = await signedInTab(world, AT);
-  tab.session.serviceRefusedToken({
+  await tab.session.serviceRefusedToken({
     sessionId: 'an-earlier-one',
+    header: await headerIn(tab),
     message: null,
-    handOver: null,
+    isLast: false,
   });
-  assert.equal(tab.view.is, 'signed-in');
+  assert.ok(tab.view.is === 'signed-in' && !tab.view.hasEnded);
 });
 
 test('sign-in details that cannot be had can be fetched again', async () => {
@@ -430,7 +460,7 @@ test('text that cannot be a token is sent nowhere', async () => {
   assert.equal(world.requests.length, before);
 });
 
-test('a pasted token that ends midway shows ended', async () => {
+test('a pasted token that is refused midway leaves the screen', async () => {
   const world = new World();
   world.details = { app: null, tokenByHand: true };
   world.routes.set(`${ORIGIN}/admin/description.json`, () => json({}));
@@ -439,7 +469,10 @@ test('a pasted token that ends midway shows ended', async () => {
   await settle();
   const { session, sessionId } = tab;
   session.serviceAccepted({ sessionId, tenantId: TENANT });
-  session.serviceRefusedToken({ sessionId, message: 'x', handOver: null });
+  await world.pass(HOUR);
+  assert.equal(await refuseToken(tab), 'ended');
+  assert.ok(tab.view.is === 'signed-in' && tab.view.hasEnded);
+  session.signInAgain({ sessionId, handOver: null });
   const after = session.getView();
   assert.equal(after.is === 'sign-in' && after.why, 'ended');
 });
@@ -480,8 +513,7 @@ const promptOf = (tab: Tab): string | null =>
 async function refusedTab(world: World): Promise<Tab> {
   const tab = await new Tab(world).open(AT);
   await tab.throughIssuer();
-  const { session, sessionId } = tab;
-  session.serviceRefusedToken({ sessionId, message: 'No.', handOver: null });
+  await refuseToken(tab, 'No.');
   await settle();
   return tab;
 }
@@ -499,11 +531,7 @@ test('after a refusal they are asked afresh, until a token is accepted', async (
   await tab.open(AT);
   assert.equal(promptOf(tab), null);
   await tab.throughIssuer();
-  tab.session.serviceRefusedToken({
-    sessionId: tab.sessionId,
-    message: 'No.',
-    handOver: null,
-  });
+  await refuseToken(tab, 'No.');
   tab.session.signIn();
   await settle();
   assert.equal(promptOf(tab), 'login');

@@ -1,22 +1,29 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
+import type { TenantNames } from '../../service/description.ts';
 import { startAddress } from '../addresses.ts';
 import { StoredText } from '../answer/index.ts';
+import { TenantName } from './tenant-name.tsx';
 
 interface AccountBarProps {
   /** The service's, once it is known. */
   readonly serviceName: string | null;
   readonly tenantId: string | null;
-  /** Every tenant there is to change to, the one it is in included. */
+  /** Every tenant there is, the one it is in included. */
   readonly tenants: readonly string[];
+  readonly names: TenantNames;
+  readonly canChange: boolean;
   readonly onSignOut: () => void;
 }
 
-/** Where the person is and as whom, on every screen. */
-export function AccountBar({ serviceName, tenantId, tenants, onSignOut }: AccountBarProps) {
+/**
+ * Where the person is and as whom, on every screen.
+ * @spec(ui.screens.start.actions.change-tenant)
+ */
+export function AccountBar({ serviceName, tenantId, tenants, names, canChange, onSignOut }: AccountBarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const listId = useId();
-  const others = tenants.filter((tenant) => tenant !== tenantId);
+  const others = canChange ? tenants.filter((tenant) => tenant !== tenantId) : [];
   return (
     // eslint-disable-next-line jsx-a11y-x/no-static-element-interactions -- only hears keys pressed on the controls inside it
     <header
@@ -34,7 +41,7 @@ export function AccountBar({ serviceName, tenantId, tenants, onSignOut }: Accoun
       )}
       {tenantId !== null && (
         <span className="tenant">
-          Tenant <code>{tenantId}</code>
+          Tenant <TenantName tenantId={tenantId} names={names} withId={tenants.length > 1} />
         </span>
       )}
       <span className="account-actions">
@@ -53,9 +60,7 @@ export function AccountBar({ serviceName, tenantId, tenants, onSignOut }: Accoun
             {others.map((tenant) => (
               <li key={tenant}>
                 <Link to={startAddress(tenant)} onClick={() => setIsOpen(false)}>
-                  <code>
-                    <StoredText text={tenant} />
-                  </code>
+                  <TenantName tenantId={tenant} names={names} withId />
                 </Link>
               </li>
             ))}

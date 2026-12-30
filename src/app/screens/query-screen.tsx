@@ -9,6 +9,7 @@ import { toVariables } from '../../forms/to-variables.ts';
 import { ReturnedFields, StoredText, type ListViews } from '../answer/index.ts';
 import { FoldedStructure } from '../parts/folded-structure.tsx';
 import { FormNotices } from '../parts/form-notices.tsx';
+import { notSentText } from '../parts/not-sent-text.ts';
 import { OperationForm } from '../parts/operation-form.tsx';
 import { OperationHeading } from '../parts/operation-heading.tsx';
 import { usePressOnce } from '../parts/use-press-once.ts';
@@ -29,7 +30,7 @@ interface QueryScreenProps {
 }
 
 export function QueryScreen({ visitKey, visit, actions, outdated, listViews, onAct }: QueryScreenProps) {
-  const { context, form, run, opened, gone } = visit;
+  const { context, form, run, notRun, opened, gone } = visit;
   const { operation, description } = context;
   const labels = useMemo(() => actions.newLabels(description), [actions, description]);
   // Only coming back to it runs it again, not a change while it shows.
@@ -79,6 +80,14 @@ export function QueryScreen({ visitKey, visit, actions, outdated, listViews, onA
         </div>
       </OperationForm>
       <section className="comes-back" aria-labelledby="comes-back">
+        <div role="status">{notRun && <p className="outcome is-bad">{notSentText(notRun.because)}</p>}</div>
+        {notRun && !gone && (
+          <div className="buttons">
+            <button type="button" className="button" onClick={() => actions.runNotRun(visitKey)}>
+              Try again
+            </button>
+          </div>
+        )}
         {run && !isOutdated ? (
           <QueryAnswer key={run.id} visitKey={visitKey} run={run} actions={actions} listViews={listViews} onAct={onAct} structure={structure} canRun={!gone} />
         ) : (
@@ -121,10 +130,15 @@ function QueryAnswer({ visitKey, run, actions, listViews, onAct, structure, canR
 
   const failure = error ? callFailure(error) : null;
   const refusal = failure?.is === 'refused' ? failure : null;
-  const { code, message } = refusal ?? {};
+  const isRefused = refusal !== null;
   useEffect(() => {
-    if (code !== undefined && message !== undefined) actions.refused({ code, message });
-  }, [actions, code, message]);
+    if (isRefused) actions.refused();
+  }, [actions, isRefused]);
+
+  const notSent = failure?.is === 'not-sent' ? failure.because : null;
+  useEffect(() => {
+    if (notSent !== null) actions.runNotSent(visitKey, run.id, notSent);
+  }, [actions, notSent, run.id, visitKey]);
 
   const isNotFound = answer === null && returnsRecord(description, operation);
   const isRecordRefused = shown !== null && (isNotFound || refusal !== null);
@@ -137,6 +151,7 @@ function QueryAnswer({ visitKey, run, actions, listViews, onAct, structure, canR
   const isCatchingUp = cursors.length + 1 < pagesWanted && cursor !== null && more.is === 'idle';
   const isLoadingMore = isCatchingUp || more.is === 'loading';
 
+  /** @spec(ui.screens.query.actions.next-page) */
   function askForMore(): void {
     if (!page || cursor === null) return;
     const append = appendPage(operation);
@@ -157,7 +172,7 @@ function QueryAnswer({ visitKey, run, actions, listViews, onAct, structure, canR
       (thrown: unknown) => {
         const failed = callFailure(thrown);
         setMore({ is: 'failed', failure: failed });
-        if (failed.is === 'refused') actions.refused(failed);
+        if (failed.is === 'refused') actions.refused();
       },
     );
   }
@@ -216,6 +231,7 @@ function QueryAnswer({ visitKey, run, actions, listViews, onAct, structure, canR
             {more.is === 'failed' && (
               <p className="outcome is-bad">
                 No more could be loaded.
+                {more.failure.is === 'not-sent' && ` ${notSentText(more.failure.because)}`}
                 {more.failure.is === 'refused' && (
                   <>
                     {' '}

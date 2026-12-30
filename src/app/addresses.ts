@@ -1,4 +1,7 @@
 import { matchPath } from 'react-router';
+import { isActsOnPath, singleRecordIds } from '../forms/control-kind.ts';
+import type { PlacedId } from '../forms/record-id.ts';
+import { readId } from '../service/addresses.ts';
 import type { AdminOperation } from '../service/description.ts';
 
 /** What an address of the page is for, whoever may see it. */
@@ -22,9 +25,26 @@ export function startAddress(tenantId: string | null): string {
   return tenantId === null ? '/admin/' : `/admin/?${new URLSearchParams({ tenant: tenantId })}`;
 }
 
-export function operationAddress({ kind, name }: Pick<AdminOperation, 'kind' | 'name'>, tenantId: string, recordId?: string): string {
-  const query = new URLSearchParams({ tenant: tenantId, ...(recordId === undefined ? {} : { record: recordId }) });
-  return `/admin/${FOLDERS[kind]}/${name}?${query}`;
+export function operationAddress(operation: AdminOperation, tenantId: string, record?: PlacedId): string {
+  const query = new URLSearchParams({ tenant: tenantId });
+  if (record) {
+    query.set('record', record.id);
+    if (!isActsOnPath(operation, record.path)) query.set('place', record.path.join('.'));
+  }
+  return `/admin/${FOLDERS[operation.kind]}/${operation.name}?${query}`;
+}
+
+/**
+ * The record an address of the operation opens it on, or null without one that it can go in.
+ * @spec(ui.screens.query.rules.filling-in)
+ * @spec(ui.screens.mutation.rules.filling-in)
+ */
+export function recordInAddress(operation: AdminOperation, search: string): PlacedId | null {
+  const query = new URLSearchParams(search);
+  const id = readId(query.get('record'));
+  const place = query.get('place');
+  const path = place === null ? operation.actsOn?.idPath : singleRecordIds(operation).find((taken) => taken.path.join('.') === place)?.path;
+  return id === null || path === undefined ? null : { id, path };
 }
 
 /** The same address, in this tenant. */

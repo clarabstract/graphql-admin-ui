@@ -1,7 +1,7 @@
 /** What is on the wire between the page and the issuer, as `SignInDetails` has it, and what Auth0's library leaves behind. */
 import { createHash } from 'node:crypto';
 import type { IssuerKnobs } from '../fake/issuer.ts';
-import { AUDIENCE, CLIENT_ID, READ_SCOPE, WRITE_SCOPE } from '../fake/users.ts';
+import { AUDIENCE, CLIENT_ID, SIGN_IN_SCOPES } from '../fake/users.ts';
 import { at, atIssuer, button, expect, failed, heading, mayStillKnow, refused, refuseNext, signedOut, signIn, signInButton, storageOf, test, tripsToSignIn } from './sign-in-support.ts';
 
 const badAnswers: Record<string, Partial<IssuerKnobs>> = {
@@ -68,7 +68,7 @@ test('contracts.admin-ui-surface: the trip to sign in, and the exchange', async 
       audience: AUDIENCE,
       code_challenge_method: 'S256',
     });
-    expect(scope!.split(' ').sort()).toEqual([READ_SCOPE, WRITE_SCOPE, 'openid'].sort());
+    expect(scope!.split(' ').sort()).toEqual([...SIGN_IN_SCOPES, 'openid'].sort());
     expect(Object.keys(JSON.parse(atob(library!)) as object).sort()).toEqual(['name', 'version']);
     expect(state!.length).toBeGreaterThanOrEqual(22);
     expect(nonce!.length).toBeGreaterThanOrEqual(22);
@@ -137,7 +137,7 @@ test.describe('screens.sign-in.actions.sign-in: they are asked afresh', () => {
   });
 
   test('after the service refused a token the issuer had just given', async ({ page, issuer, service }) => {
-    refuseNext(service, 'shelves');
+    refuseNext(service, 'description.json');
     await page.goto(at('queries/shelves'));
     await atIssuer(page).click();
     await expect(refused(page)).toBeVisible();

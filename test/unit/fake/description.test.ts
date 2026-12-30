@@ -38,6 +38,24 @@ describe('the fake descriptions', () => {
     ]);
   });
 
+  it('name the query that lists each entity, and where each record’s ID goes', () => {
+    const { entities, operations } = service.describe('librarian');
+    assert.deepEqual(entities.map((e) => [e.name, e.listRecords?.operation ?? null]), [
+      ['shelf', 'findShelves'],
+      ['book', 'books'],
+      ['member', 'members'],
+    ]);
+    const idsOf = (name: string) =>
+      operations.find((o) => o.name === name)?.recordIds.map((r) => `${r.entity} ${r.path.join('.')}${r.inList ? ' in list' : ''}`);
+    assert.deepEqual(idsOf('mergeShelves'), ['shelf from', 'shelf to']);
+    assert.deepEqual(idsOf('lendBook'), ['book input.id', 'member input.memberId']);
+    assert.deepEqual(idsOf('updateBook'), ['book id', 'shelf changes.shelfId']);
+    assert.deepEqual(idsOf('importBooks'), ['shelf books.shelfId in list']);
+    assert.deepEqual(idsOf('books'), []);
+    // A bare list, so nothing to page through.
+    assert.equal(service.describe('reader').entities.find((e) => e.name === 'shelf')?.listRecords, null);
+  });
+
   it('are caught when they do not agree', () => {
     const good = service.describe('librarian');
     const broken = {

@@ -1,5 +1,4 @@
 import { PenLine, Repeat, Search, TriangleAlert, type LucideIcon } from 'lucide-react';
-import { isDeclaredIdempotent } from '../../calls/idempotency-key.ts';
 import { isDestructive } from '../../records/id-only.ts';
 import type { AdminOperation } from '../../service/description.ts';
 
@@ -15,7 +14,7 @@ const DESTRUCTIVE: Mark = { word: 'destructive', icon: TriangleAlert, means: 'De
 /** A query changes nothing anyway, so only a mutation is marked. */
 function marksOf(operation: AdminOperation): readonly Mark[] {
   if (operation.kind === 'query') return [];
-  return [...(isDeclaredIdempotent(operation) ? [IDEMPOTENT] : []), ...(isDestructive(operation) ? [DESTRUCTIVE] : [])];
+  return [...(operation.idempotent ? [IDEMPOTENT] : []), ...(isDestructive(operation) ? [DESTRUCTIVE] : [])];
 }
 
 /** Tells a query from a mutation at a glance. Beside words that say it, or a `title` from `kindWords`. */

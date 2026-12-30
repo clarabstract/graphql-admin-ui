@@ -170,7 +170,7 @@ test('ui.screens.mutation.rules.reads-the-record: an answer with another record 
   await signInAs(page, 'librarian', at('queries/books'));
   await expect(answer(page)).toContainText('A Wizard of Earthsea');
   await page.route('**/graphql', async (route) => {
-    if (!route.request().postData()?.includes('"admin-ui:book"')) return route.fallback();
+    if (!route.request().postData()?.includes('query book(')) return route.fallback();
     const response = await route.fetch();
     const body = (await response.text()).replaceAll(IDS.bookFull, IDS.bookLost).replaceAll('A Wizard of Earthsea', 'Someone else’s');
     await route.fulfill({ response, body });

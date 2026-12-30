@@ -164,9 +164,8 @@ test('ui.screens.query.rules.as-it-was-on-return: a refused mutation on no recor
   await signInAs(page, 'librarian', at('queries/books'));
   await expect(items(page)).toHaveCount(10);
   await page.getByRole('link', { name: 'library' }).click();
-  await page.getByRole('main').getByRole('link', { name: 'createBook' }).click();
-  await field(page, 'title').getByRole('textbox').fill('Kindred');
-  await field(page, 'shelfId').getByRole('textbox').fill(IDS.shelfFiction);
+  await page.getByRole('main').getByRole('link', { name: 'importBooks' }).click();
+  service.next('importBooks', { kind: 'error', code: 'BAD_USER_INPUT', message: 'Not today.' });
   await button(page, 'Send').click();
   await expect(page.getByText(NOTHING_CHANGED)).toBeVisible();
   const ran = service.ranCount('books');

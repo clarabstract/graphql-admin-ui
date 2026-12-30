@@ -124,17 +124,20 @@ interface Setup {
   readonly idPath?: readonly [string, ...string[]] | null;
   readonly timeZone?: string;
   readonly types?: readonly AdminType[];
+  /** Beside the book's own. */
+  readonly recordIds?: AdminOperation['recordIds'];
 }
 
 /** The context of an operation that takes these arguments and acts on a book. */
 export function contextOf(args: readonly AdminInputField[], setup: Setup = {}): FormContext {
-  const { kind = 'mutation', idPath = ['id'], timeZone = 'America/Vancouver', types = TYPES } = setup;
+  const { kind = 'mutation', idPath = ['id'], timeZone = 'America/Vancouver', types = TYPES, recordIds = [] } = setup;
   const operation: AdminOperation = {
     name: 'changeBook',
     kind,
     description: null,
     effect: kind === 'query' ? null : 'WRITE',
-    documentId: 'admin-ui:changeBook',
+    idempotent: kind === 'mutation',
+    recordIds: [...(idPath ? [{ entity: 'book', path: idPath, inList: false }] : []), ...recordIds],
     document: '',
     aliases: [],
     arguments: args,
@@ -164,6 +167,7 @@ export function contextOf(args: readonly AdminInputField[], setup: Setup = {}): 
         ],
         lifecycles: [],
         findById: null,
+        listRecords: null,
       },
     ],
   };

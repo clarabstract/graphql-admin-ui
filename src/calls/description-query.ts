@@ -1,6 +1,7 @@
 import type { TypedDocumentNode } from '@apollo/client';
 import { parse } from 'graphql';
-import type { AdminDescription } from '../service/description.ts';
+import type { AdminDescription, TenantNames } from '../service/description.ts';
+import type { NotSent } from './call-result.ts';
 import { isJsonObject, member } from './json.ts';
 
 /**
@@ -16,18 +17,18 @@ export const DESCRIPTION_QUERY = parse(
 >;
 
 export type DescriptionFailure =
-  /** 401. `message` is the service's, or null when it gave none. */
-  | { readonly is: 'unauthenticated'; readonly message: string | null }
-  /** Any other refusal, with the service's message. */
+  /** With the service's message. */
   | { readonly is: 'refused'; readonly message: string }
   | {
       readonly is: 'choose-tenant';
       readonly message: string;
       /** At least one, in the order given. */
       readonly tenants: readonly string[];
+      readonly tenantNames: TenantNames;
     }
   /** It failed, couldn't be reached, or the answer isn't the service's own. */
-  | { readonly is: 'unavailable' };
+  | { readonly is: 'unavailable' }
+  | NotSent;
 
 export class DescriptionError extends Error {
   override readonly name = 'DescriptionError';
@@ -55,12 +56,6 @@ export function readDescriptionAnswer(
     return isDescription(body) ? body : { is: 'unavailable' };
   }
   const message = member(body, 'message');
-  if (status === 401) {
-    return {
-      is: 'unauthenticated',
-      message: typeof message === 'string' ? message : null,
-    };
-  }
   if (typeof message !== 'string' || status < 400 || status > 499) {
     return { is: 'unavailable' };
   }
@@ -68,8 +63,20 @@ export function readDescriptionAnswer(
   return Array.isArray(tenants) &&
     tenants.length > 0 &&
     tenants.every((tenant) => typeof tenant === 'string')
-    ? { is: 'choose-tenant', message, tenants }
+    ? { is: 'choose-tenant', message, tenants, tenantNames: tenantNamesIn(body) }
     : { is: 'refused', message };
+}
+
+/** The names the token gives for tenants, as an `AdminDescription` or an `AdminRefusal` has them. */
+export function tenantNamesIn(body: unknown): TenantNames {
+  const names = member(body, 'tenantNames');
+  return isJsonObject(names)
+    ? Object.fromEntries(
+        Object.entries(names).filter(
+          (one): one is [string, string] => typeof one[1] === 'string',
+        ),
+      )
+    : {};
 }
 
 export function isDescription(body: unknown): body is AdminDescription {

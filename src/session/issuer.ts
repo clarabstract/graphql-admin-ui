@@ -1,5 +1,11 @@
-import { Auth0Client } from '@auth0/auth0-spa-js';
+import {
+  Auth0Client,
+  type Cacheable,
+  type ICache,
+  type WrappedCacheEntry,
+} from '@auth0/auth0-spa-js';
 import { SIGN_IN_RETURN_PATH } from '../service/addresses.ts';
+import type { Tokens } from './refresh-token.ts';
 import { originToSignInAt, type SignInApp } from './sign-in-details.ts';
 
 /** What the session asks of the issuer, so that tests can stand in for it. */
@@ -13,11 +19,11 @@ export interface Issuer {
     how: { readonly afresh: boolean },
     leave: (url: string, state: string) => void,
   ): Promise<void>;
-  /** Trades the code of a sign-in this tab started for an access token. */
+  /** Trades the code of a sign-in this tab started for its tokens. */
   finishSignIn(answer: {
     readonly code: string;
     readonly state: string;
-  }): Promise<string>;
+  }): Promise<Tokens>;
   /** Sends the tab to sign out there. It comes back with `state`. */
   leaveToSignOut(state: string): Promise<void>;
 }
@@ -30,11 +36,15 @@ export type ConnectIssuer = (app: SignInApp) => Issuer;
  * ID token's `iss`, `aud` and `nonce`. It is given nothing the person
  * typed, since it stores what it is given as plain text, and is never
  * asked for a token it doesn't have, since it would open a frame.
+ * Renewing is `refresh-token.ts`'s: with `useRefreshTokens` the library
+ * would start a worker, which the page's policy forbids, and keep the
+ * refresh token where the page can't end it.
  */
 export const connectAuth0: ConnectIssuer = (app) => {
   const origin = originToSignInAt(app.issuer);
   if (origin === null) throw new Error('The page can’t sign in there.');
   const returnAddress = window.location.origin + SIGN_IN_RETURN_PATH;
+  const cache = createTokenCache();
   const client = new Auth0Client({
     domain: origin,
     clientId: app.clientId,
@@ -44,7 +54,7 @@ export const connectAuth0: ConnectIssuer = (app) => {
       scope: app.scopes.join(' '),
       redirect_uri: returnAddress,
     },
-    cacheLocation: 'memory',
+    cache,
     anonymousSessionsCacheMode: 'memory',
     useRefreshTokens: false,
     legacySameSiteCookie: false,
@@ -68,11 +78,18 @@ export const connectAuth0: ConnectIssuer = (app) => {
         if (given?.token_type.toLowerCase() !== 'bearer') {
           throw new Error('The issuer gave no bearer token.');
         }
-        return given.access_token;
+        return {
+          accessToken: given.access_token,
+          refreshToken: cache.refreshToken(),
+          expiresIn: Number.isFinite(given.expires_in)
+            ? given.expires_in
+            : null,
+        };
       } finally {
         // It goes nowhere: the library lets go of its tokens, and of a
         // cookie that says someone is signed in.
         await client.logout({ openUrl: false });
+        cache.clear();
       }
     },
 
@@ -82,3 +99,25 @@ export const connectAuth0: ConnectIssuer = (app) => {
       }),
   };
 };
+
+/** The library's own kind of cache, in memory, but one the page can read. */
+function createTokenCache(): ICache & {
+  refreshToken(): string | null;
+  clear(): void;
+} {
+  const entries = new Map<string, unknown>();
+  return {
+    get: <T = Cacheable>(key: string) => entries.get(key) as T | undefined,
+    set: (key, entry) => void entries.set(key, entry),
+    remove: (key) => void entries.delete(key),
+    allKeys: () => [...entries.keys()],
+    refreshToken() {
+      for (const entry of entries.values()) {
+        const token = (entry as Partial<WrappedCacheEntry>).body?.refresh_token;
+        if (token) return token;
+      }
+      return null;
+    },
+    clear: () => entries.clear(),
+  };
+}

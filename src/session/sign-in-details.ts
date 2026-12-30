@@ -25,18 +25,22 @@ export async function fetchSignInDetails(
   if (details['app'] === null) return { app: null, tokenByHand };
   const app = asObject(details['app']);
   const { issuer, clientId, audience, scopes } = app ?? {};
-  const [read, write]: unknown[] = Array.isArray(scopes) ? scopes : [];
+  const [read, write, admin, offline]: unknown[] = Array.isArray(scopes)
+    ? scopes
+    : [];
   if (
     typeof issuer !== 'string' ||
     typeof clientId !== 'string' ||
     typeof audience !== 'string' ||
     typeof read !== 'string' ||
-    typeof write !== 'string'
+    typeof write !== 'string' ||
+    typeof admin !== 'string' ||
+    offline !== 'offline_access'
   ) {
     throw new Error('The sign-in details are not as expected.');
   }
   return {
-    app: { issuer, clientId, audience, scopes: [read, write] },
+    app: { issuer, clientId, audience, scopes: [read, write, admin, offline] },
     tokenByHand,
   };
 }

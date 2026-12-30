@@ -19,10 +19,12 @@ export function isDestructive(operation: AdminOperation): boolean {
 export function goesStraightToConfirm(
   description: AdminDescription,
   operation: AdminOperation,
+  /** Where the record's ID goes. */
+  path: readonly string[],
 ): boolean {
   return (
     isDestructive(operation) &&
-    everyOtherValue(description, operation, () => false)
+    everyOtherValue(description, operation, path, () => false)
   );
 }
 
@@ -31,9 +33,11 @@ export function needsOnlyTheId(
   description: AdminDescription,
   operation: AdminOperation,
 ): boolean {
+  if (!operation.actsOn) return false;
   return everyOtherValue(
     description,
     operation,
+    operation.actsOn.idPath,
     (field) => parseTypeRef(field.type).nullable || field.default !== undefined,
   );
 }
@@ -56,13 +60,13 @@ export function variablesWithId(
 function everyOtherValue(
   description: AdminDescription,
   operation: AdminOperation,
+  path: readonly string[],
   test: (field: AdminInputField) => boolean,
 ): boolean {
-  if (!operation.actsOn) return false;
   let fields = operation.arguments.filter(
     ({ name }) => name !== IDEMPOTENCY_KEY,
   );
-  for (const step of operation.actsOn.idPath) {
+  for (const step of path) {
     const next = fields.find(({ name }) => name === step);
     if (!next || !fields.every((field) => field === next || test(field))) {
       return false;

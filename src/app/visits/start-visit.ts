@@ -2,7 +2,8 @@ import { fillFromRecord } from '../../forms/fill-from-record.ts';
 import { putBackEntered } from '../../forms/entered-values.ts';
 import { followDescription } from '../../forms/follow-description.ts';
 import type { FormContext, FormProblem, FormState } from '../../forms/form-state.ts';
-import { entryAt, fillId, recordIdIn } from '../../forms/record-id.ts';
+import { isActsOnPath } from '../../forms/control-kind.ts';
+import { entryAt, fillId, recordIdIn, type PlacedId } from '../../forms/record-id.ts';
 import { startForm } from '../../forms/start-form.ts';
 import type { CurrentRecord } from '../../records/read-record.ts';
 import type { RecordInHand } from '../../records/records-in-answer.ts';
@@ -12,8 +13,8 @@ import { named } from './path-text.ts';
 import type { MutationVisit, Visit } from './visit.ts';
 
 export interface StartOptions {
-  /** The ID in the address. */
-  readonly recordId: string | null;
+  /** The record in the address. */
+  readonly openedOn: PlacedId | null;
   readonly startedFrom?: RecordInHand;
   readonly opensConfirm?: boolean;
   readonly handedOver?: { readonly value: HandedOver; readonly outcomeUnknown: boolean } | undefined;
@@ -21,8 +22,8 @@ export interface StartOptions {
 
 /** A visit as it opens. Nothing has been asked of the service for it yet. */
 export function startVisit(context: FormContext, options: StartOptions): Visit {
-  const { recordId, startedFrom = null, opensConfirm = false, handedOver } = options;
-  const empty = withId(context, recordId);
+  const { openedOn, startedFrom = null, opensConfirm = false, handedOver } = options;
+  const empty = openedForm(context, openedOn);
   const back = handedOver ? putBackEntered(context, empty, handedOver.value.entered) : null;
   const form = back?.form ?? empty;
   const visit = {
@@ -30,6 +31,7 @@ export function startVisit(context: FormContext, options: StartOptions): Visit {
     form,
     problems: [],
     refusals: 0,
+    openedOn,
     startedFrom,
     followed: null,
     gone: false,
@@ -43,7 +45,7 @@ export function startVisit(context: FormContext, options: StartOptions): Visit {
           }
         : null,
   };
-  if (context.operation.kind === 'query') return { ...visit, kind: 'query', opened: false, run: null };
+  if (context.operation.kind === 'query') return { ...visit, kind: 'query', opened: false, run: null, notRun: null };
   return {
     ...visit,
     kind: 'mutation',
@@ -59,23 +61,35 @@ export function startVisit(context: FormContext, options: StartOptions): Visit {
   };
 }
 
-function withId(context: FormContext, recordId: string | null): FormState {
+/**
+ * The form before anyone touched it. An ID for another place than the
+ * record's own is what the person chose, which no read of that record may
+ * replace.
+ * @spec(ui.screens.mutation.rules.as-it-was-on-return)
+ */
+export function openedForm(context: FormContext, openedOn: PlacedId | null): FormState {
   const form = startForm(context);
+  return openedOn ? fillId(context, form, openedOn.path, openedOn.id, isActsOnPath(context.operation, openedOn.path) ? 'record' : 'person') : form;
+}
+
+/** That form, with the ID of the record acted on. */
+function formOn({ context, openedOn }: Visit, id: string): FormState {
+  const form = openedForm(context, openedOn);
   const { actsOn } = context.operation;
-  return actsOn && recordId !== null ? fillId(context, form, actsOn.idPath, recordId, 'record') : form;
+  return actsOn ? fillId(context, form, actsOn.idPath, id, 'record') : form;
 }
 
 /** The visit once the read of its record has come to something. */
 export function withRecordRead(visit: MutationVisit, token: string, current: CurrentRecord): MutationVisit {
   const { context, reading, toPutBack } = visit;
-  if (reading?.token !== token || current.is === 'unauthenticated') return visit;
+  if (reading?.token !== token) return visit;
   // The ID was changed meanwhile: should it come back, its record is read then.
   if (!toPutBack && recordIdIn(context, visit.form) !== reading.id) return { ...visit, reading: null };
   const sources = {
     read: current.is === 'read' ? current.record : null,
     startedFrom: current.is === 'not-found' ? null : visit.startedFrom,
   };
-  const filled = fillFromRecord(context, toPutBack ? withId(context, reading.id) : visit.form, sources);
+  const filled = fillFromRecord(context, toPutBack ? formOn(visit, reading.id) : visit.form, sources);
   const back = toPutBack && putBackEntered(context, filled.form, toPutBack);
   return {
     ...withForm(visit, () => back?.form ?? filled.form),
@@ -87,6 +101,7 @@ export function withRecordRead(visit: MutationVisit, token: string, current: Cur
     reading: {
       ...reading,
       is: current.is === 'read' || current.is === 'not-found' ? current.is : 'not-read',
+      notSent: (current.is === 'failed' && current.notSent) || null,
       unknown: filled.unknown,
       outOfDate: filled.outOfDate,
     },

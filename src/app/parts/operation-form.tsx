@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { CallFailure } from '../../calls/call-failure.ts';
+import { useCallback, useRef, type ReactNode } from 'react';
 import { listPageOf } from '../../calls/list-page.ts';
 import { OperationFormFields, type PickerFor } from '../../forms/controls/index.ts';
 import type { FormProblem, FormState } from '../../forms/form-state.ts';
 import { argumentPlaces } from '../../forms/places.ts';
 import type { LabelReader } from '../../records/labels.ts';
 import { sameId } from '../../records/records-in-answer.ts';
-import { listingQuery, RecordName, RecordPicker } from '../record/index.ts';
+import { RecordName, RecordPicker } from '../record/index.ts';
 import type { Visit } from '../visits/visit.ts';
+import { tellHalfTyped, useFocusOnFirstProblem } from './filled-form.ts';
 import { endLastPress, goesOnWithLastPress, stopHeldEnter } from './same-press.ts';
 import { usePressOnce } from './use-press-once.ts';
 
@@ -19,7 +19,7 @@ interface OperationFormProps {
   /** Whose labels show beside the IDs in it. */
   readonly labels: LabelReader;
   /** The service refused a query for the records to pick from. */
-  readonly onRefused: (refusal: Extract<CallFailure, { readonly is: 'refused' }>) => void;
+  readonly onRefused: () => void;
   readonly notes?: readonly FormProblem[];
   readonly disabled: boolean;
   readonly onChange: (change: (form: FormState) => FormState) => void;
@@ -46,10 +46,7 @@ export function OperationForm({ visit, labels, onRefused, notes, disabled, onCha
   );
   const { description } = context;
   const pickerFor = useCallback<PickerFor>(
-    ({ entity, ...rest }) => {
-      const query = listingQuery(description, entity);
-      return query && <RecordPicker entity={entity} query={query} description={description} labels={labels} onRefused={onRefused} {...rest} />;
-    },
+    (asked) => <RecordPicker description={description} labels={labels} onRefused={onRefused} {...asked} />,
     [description, labels, onRefused],
   );
   return (
@@ -69,10 +66,7 @@ export function OperationForm({ visit, labels, onRefused, notes, disabled, onCha
       // a select or a radio that it controls goes back to how it was drawn first.
       onSubmit={(event) => {
         event.preventDefault();
-        // A date or time typed only in part has no value to check: only the browser knows it is there.
-        const halfTyped = [...event.currentTarget.querySelectorAll('input')].find((input) => input.validity.badInput);
-        if (halfTyped) halfTyped.reportValidity();
-        else press();
+        if (!tellHalfTyped(event.currentTarget)) press();
       }}
     >
       {argumentPlaces(context).length === 0 ? (
@@ -93,17 +87,4 @@ export function OperationForm({ visit, labels, onRefused, notes, disabled, onCha
       {children}
     </form>
   );
-}
-
-function useFocusOnFirstProblem(form: { readonly current: HTMLFormElement | null }, refusals: number): void {
-  // What was wrong before the screen opened doesn't take the focus again.
-  const [before] = useState(refusals);
-  useEffect(() => {
-    if (refusals === before) return;
-    const field = form.current?.querySelector('.field-invalid');
-    const control =
-      field?.querySelector<HTMLElement>(':is(input, select, textarea)[aria-invalid="true"], [aria-invalid="true"] input') ??
-      field?.querySelector<HTMLElement>('input, select, textarea, button');
-    control?.focus();
-  }, [form, refusals, before]);
 }

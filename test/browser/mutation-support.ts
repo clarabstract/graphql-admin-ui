@@ -1,5 +1,6 @@
 /** What the tests of forms, submissions and the confirm screen share. */
 import type { Locator, Page } from '@playwright/test';
+import { operationOf } from '../fake/domain/describe.ts';
 import { IDS } from '../fake/domain/store.ts';
 import { expect, signInAs, test as base } from '../fake/playwright.ts';
 import type { FakeService } from '../fake/service.ts';
@@ -48,7 +49,7 @@ export function sent(service: FakeService, operation: string): Record<string, un
   return service.requests
     .filter(({ path }) => path === '/graphql')
     .map(({ body }) => JSON.parse(body))
-    .filter((body) => body.extensions?.persistedQuery?.sha256Hash === `admin-ui:${operation}`)
+    .filter((body) => operationOf(body.query) === operation)
     .map((body) => body.variables ?? {});
 }
 

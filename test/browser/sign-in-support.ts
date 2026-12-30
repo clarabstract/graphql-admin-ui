@@ -42,6 +42,8 @@ export const mayStillKnow = (page: Page) => page.getByText('may still know you i
 export const failed = (page: Page) => page.getByText('Signing in didn’t work.');
 export const ended = (page: Page) => page.getByText('Your sign-in has ended.');
 export const refused = (page: Page) => page.getByText('The service didn’t accept your token.');
+/** On the screen of a sign-in that has ended: what is there stays until they press it. */
+export const signInAgain = (page: Page) => button(page, 'Sign in again');
 export const notSent = (page: Page) => page.getByText('You had to sign in again, so this wasn’t sent.');
 export const mayHaveGoneThrough = (page: Page) => page.getByText('The earlier submission may have gone through.');
 
@@ -62,6 +64,13 @@ export async function signIn(page: Page, address = '/admin/', user: UserName = '
 /** Lets the token get older than the minute in which a refusal means it never was any good. */
 export async function passAMinute(page: Page): Promise<void> {
   await page.clock.fastForward(61_000);
+}
+
+/** The page's next `operation` ends its sign-in: the token is old and refused, and the issuer renews it no more. */
+export async function endSignInAt(page: Page, service: FakeService, issuer: FakeIssuer, operation: string): Promise<void> {
+  await passAMinute(page);
+  issuer.endRefreshTokens();
+  refuseNext(service, operation);
 }
 
 /** The next call the page makes with its token is refused as no longer signed in. */

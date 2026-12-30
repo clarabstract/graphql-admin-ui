@@ -88,7 +88,8 @@ export function documentOf(model: Model, operation: OperationDef): string {
   return `${operation.kind} ${operation.name}${head} { ${operation.name}${call}${select(responseShape(model, operation))} }`;
 }
 
-export const documentId = (operation: string): string => `admin-ui:${operation}`;
+/** The operation a generated document runs, by its name. */
+export const operationOf = (document: unknown): string => /^(?:query|mutation) (\w+)/.exec(String(document))?.[1] ?? '';
 
 export function mayRun(operation: OperationDef, roles: readonly string[], scopes: readonly string[]): boolean {
   const scope = operation.kind === 'query' ? READ_SCOPE : WRITE_SCOPE;
@@ -103,9 +104,36 @@ const inputField = (field: FieldDef): AdminInputField => ({
   refersTo: field.refersTo,
 });
 
+/** Every value it takes that is the ID of a record of a known entity. */
+export function recordIdsOf(model: Model, operation: OperationDef): AdminOperation['recordIds'] {
+  const found: AdminOperation['recordIds'][number][] = [];
+  const actsOnPath = operation.actsOn?.idPath.join('.');
+  const entityOf = (item: SpecItem | null): string | undefined => {
+    if (item?.kind === 'entity') return item.entity;
+    if (item?.kind !== 'property') return undefined;
+    const type = model.entities.find((e) => e.name === item.entity)?.properties.find((p) => p.name === item.property)?.type;
+    return type?.kind === 'link' ? type.entity : undefined;
+  };
+  const walk = (path: [string, ...string[]], field: FieldDef, listAbove: boolean): void => {
+    const ref = parseTypeRef(field.type);
+    const inList = listAbove || ref.kind === 'list';
+    const name = namedType(ref);
+    if (name === 'ID') {
+      const of = path.join('.') === actsOnPath ? operation.actsOn?.entity : entityOf(field.refersTo);
+      if (of !== undefined) found.push({ entity: of, path, inList });
+      return;
+    }
+    const type = typeNamed(model, name);
+    if (type?.kind === 'input') for (const inner of type.fields) walk([...path, inner.name], inner, inList);
+  };
+  for (const argument of operation.args) walk([argument.name], argument, false);
+  return found;
+}
+
 export interface DescribeFor {
   readonly tenantId: string;
   readonly tenants: readonly string[];
+  readonly tenantNames?: Readonly<Record<string, string>>;
   readonly roles: readonly string[];
   readonly scopes: readonly string[];
 }
@@ -171,6 +199,7 @@ export function describe(model: Model, caller: DescribeFor): AdminDescription {
   const entityNames = new Set<string>([
     ...named.map((item) => item.entity),
     ...listed.flatMap((o) => (o.actsOn ? [o.actsOn.entity] : [])),
+    ...listed.flatMap((o) => recordIdsOf(model, o).map((taken) => taken.entity)),
   ]);
   // Labels pull in what they link to; a Set visits what is added while iterating.
   for (const name of entityNames) {
@@ -204,7 +233,7 @@ export function describe(model: Model, caller: DescribeFor): AdminDescription {
           ...l,
           transitions: l.transitions.filter((t) => performed.has(`${e.name}.${l.name}.${t.name}`)),
         }));
-      return { ...e, properties, lifecycles, findById: findById(model, listed, e) };
+      return { ...e, properties, lifecycles, findById: findById(model, listed, e), listRecords: listRecords(model, listed, e) };
     });
 
   return {
@@ -212,12 +241,13 @@ export function describe(model: Model, caller: DescribeFor): AdminDescription {
     description: model.description,
     tenantId: caller.tenantId,
     tenants: caller.tenants,
+    ...(caller.tenantNames ? { tenantNames: caller.tenantNames } : {}),
     operations: listed.map((o): AdminOperation => ({
       name: o.name,
       kind: o.kind,
       description: o.description,
       effect: o.effect,
-      documentId: documentId(o.name),
+      idempotent: o.idempotent,
       document: documentOf(model, o),
       aliases: o.aliases,
       arguments: argumentsOf(o).map(inputField),
@@ -225,6 +255,7 @@ export function describe(model: Model, caller: DescribeFor): AdminDescription {
       returns: o.returns,
       responseShape: responseShape(model, o),
       actsOn: o.actsOn,
+      recordIds: recordIdsOf(model, o),
     })),
     types,
     entities,
@@ -240,12 +271,35 @@ function findById(model: Model, listed: readonly OperationDef[], e: Model['entit
     if (needsMore || !('fields' in shape)) continue;
     const type = typeNamed(model, shape.type);
     if (type?.kind !== 'object' || !type.fields.some((field) => field.name === 'id')) continue;
-    const hasLabel = e.label.parts.every(
-      (part) =>
-        part.kind === 'text' ||
-        type.fields.some((field) => field.refersTo?.kind === 'property' && field.refersTo.property === part.property),
-    );
-    if (hasLabel) return { operation: o.name, idPath: actsOn.idPath };
+    if (hasLabel(type.fields, e)) return { operation: o.name, idPath: actsOn.idPath };
   }
   return null;
+}
+
+const hasLabel = (fields: readonly FieldDef[], e: Model['entities'][number]): boolean =>
+  e.label.parts.every(
+    (part) =>
+      part.kind === 'text' ||
+      fields.some((field) => field.refersTo?.kind === 'property' && field.refersTo.property === part.property),
+  );
+
+function listRecords(model: Model, listed: readonly OperationDef[], e: Model['entities'][number]): AdminEntity['listRecords'] {
+  const able = listed.filter((o) => {
+    if (o.kind !== 'query') return false;
+    const takes = (name: string, type: string) => o.args.some((a) => a.name === name && a.type.replace(/!$/, '') === type);
+    if (!takes('first', 'Int') || !takes('after', 'Cursor')) return false;
+    const page = typeNamed(model, namedType(parseTypeRef(o.returns)));
+    if (parseTypeRef(o.returns).kind === 'list' || page?.kind !== 'object') return false;
+    if (page.fields.find((field) => field.name === 'next')?.type !== 'Cursor') return false;
+    const items = page.fields.find((field) => field.name === 'items');
+    const ref = items && parseTypeRef(items.type);
+    if (ref?.kind !== 'list') return false;
+    const type = typeNamed(model, namedType(ref));
+    if (type?.kind !== 'object' || type.refersTo?.kind !== 'entity' || type.refersTo.entity !== e.name) return false;
+    return type.fields.some((field) => field.name === 'id') && hasLabel(type.fields, e);
+  });
+  const needsNothing = (o: OperationDef) =>
+    !o.args.some((a) => a.name !== 'first' && a.name !== 'after' && a.type.endsWith('!') && a.default === undefined);
+  const chosen = able.find(needsNothing) ?? able[0];
+  return chosen ? { operation: chosen.name } : null;
 }

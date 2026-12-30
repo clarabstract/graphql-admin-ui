@@ -14,7 +14,7 @@ import type { ActOnRecord } from '../record/index.ts';
 import { freshId } from '../visits/fresh-id.ts';
 import { withForm } from '../visits/start-visit.ts';
 import type { Filled, VisitActions } from '../visits/visit-actions.ts';
-import { isLocked, isUnsettled, type MutationVisit } from '../visits/visit.ts';
+import { isLocked, isUnsettled, type MutationVisit, type Reading } from '../visits/visit.ts';
 import { ConfirmScreen } from './confirm-screen.tsx';
 import { EarlierSubmissions, Outcome } from './mutation-outcome.tsx';
 
@@ -178,6 +178,7 @@ function MutationForm({ visitKey, visit, actions, listViews, onAct, onSend }: Mu
           </button>
           {/* Beside Send and never in its place: pressed over and over, Send then sends once. */}
           {state?.is === 'unknown' && state.canTryAgain && (
+            // @spec(ui.screens.mutation.actions.try-again)
             <button type="button" className="button" aria-disabled={gone} onClick={() => !gone && submission?.handle?.tryAgain()}>
               Try again
             </button>
@@ -228,7 +229,7 @@ function RecordNotice({ visit, isReading, onReadAgain }: RecordNoticeProps) {
           <p className="notice notice-warn">
             {reading.is === 'not-found'
               ? 'There is no such record.'
-              : `${reading.is === 'not-read' ? 'The record couldn’t be read just now.' : 'Not all of the record could be read.'} Some values below may be out of date or aren’t known. Each says so.`}
+              : `${whyInDoubt(reading)} Some values below may be out of date or aren’t known. Each says so.`}
           </p>
         )}
       </div>
@@ -241,6 +242,12 @@ function RecordNotice({ visit, isReading, onReadAgain }: RecordNoticeProps) {
       )}
     </>
   );
+}
+
+function whyInDoubt({ is, notSent }: Reading): string {
+  if (is !== 'not-read') return 'Not all of the record could be read.';
+  if (notSent === 'not-renewed') return 'The record couldn’t be read, because your sign-in couldn’t be renewed.';
+  return notSent === 'ended' ? 'The record couldn’t be read, because your sign-in has ended.' : 'The record couldn’t be read just now.';
 }
 
 /** What to know of each value the person has left alone. */

@@ -8,7 +8,7 @@ import { IDS } from '../fake/domain/store.ts';
 import type { FakeIssuer } from '../fake/issuer.ts';
 import {
   answer, at, atIssuer, box, button, ended, expect, expectNothingOfTheService, heading, mayStillKnow, newTab, notSent, passAMinute,
-  refuseNext, signedOut, signIn, signInButton, test, tokensSent, tripsToSignIn,
+  refuseNext, signInAgain, signedOut, signIn, signInButton, test, tokensSent, tripsToSignIn,
 } from './sign-in-support.ts';
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Sign out?' });
@@ -71,6 +71,8 @@ test.describe('everywhere.signed-out-stays-out', () => {
   });
 
   test('also after the browser was closed', async ({ service, channel, headless }) => {
+    // It starts two browsers of its own.
+    test.slow();
     const profile = await mkdtemp(path.join(tmpdir(), 'admin-sign-out-'));
     const open = () => chromium.launchPersistentContext(profile, { ...(channel ? { channel } : {}), headless: headless ?? true, baseURL: service.origin });
     try {
@@ -259,7 +261,10 @@ test.describe('screens.start.actions.sign-out', () => {
   test('the issuer can’t be reached: signed out all the same', async ({ page, issuer }) => {
     await signIn(page);
     await page.route((url) => url.origin === issuer.origin, (route) => route.abort());
+    // Before the tab has left for there, going anywhere else would be cut off.
+    const left = page.waitForEvent('requestfailed', (request) => new URL(request.url()).pathname === '/v2/logout');
     await button(page, 'Sign out').click();
+    await left;
     await expect(signedOut(page).or(page.getByText('This site can’t be reached'))).toBeVisible();
     await page.goto('/admin/');
     await expect(signedOut(page)).toBeVisible();
@@ -318,10 +323,12 @@ test.describe('screens.start.actions.sign-out', () => {
     await expect(heading(other, 'library')).toBeVisible();
     await box(page, 'title').fill('Away with this');
     await passAMinute(page);
+    issuer.endRefreshTokens();
     issuer.forgetSessions();
     service.next('updateBook', { kind: 'drop' });
     refuseNext(service, 'updateBook');
     await button(page, 'Send').click();
+    await signInAgain(page).click();
     await expect(atIssuer(page)).toBeVisible();
     await button(other, 'Sign out').click();
     await expect(dialog(other)).toBeVisible();

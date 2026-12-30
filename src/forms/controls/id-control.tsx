@@ -6,7 +6,7 @@ import { SingleLineInput } from './single-line-input.tsx';
 
 export function IdControl(props: ControlProps) {
   const { shared, place, path, entry, onEntry } = props;
-  const entity = entityOfId(shared.context, place, path);
+  const entity = entityOfId(shared.context, path);
   const id = readId(textIn(entry).trim());
   return (
     <span className="id-control">

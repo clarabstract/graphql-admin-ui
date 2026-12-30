@@ -1,6 +1,7 @@
 import { createHash, randomBytes, webcrypto } from 'node:crypto';
 import type { Browser, KeyStore } from '../../../src/session/browser.ts';
 import type { ConnectIssuer } from '../../../src/session/issuer.ts';
+import type { Tokens } from '../../../src/session/refresh-token.ts';
 import { originToSignInAt } from '../../../src/session/sign-in-details.ts';
 import { createSession, type Session } from '../../../src/session/session.ts';
 
@@ -42,32 +43,76 @@ export class World {
       issuer: ISSUER,
       clientId: 'admin-page',
       audience: 'https://api.example',
-      scopes: ['svc:read', 'svc:write'],
+      scopes: ['svc:read', 'svc:write', 'svc:admin', 'offline_access'],
     },
     tokenByHand: false,
   };
   /** The issuer's library waits for this before the tab leaves. */
   leaving: Promise<void> = Promise.resolve();
   readonly challenges = new Map<string, string>();
+  /** False: the issuer gives no refresh tokens. */
+  givesRefreshToken = true;
+  tokenLifetime = 3600;
+  /** The refresh tokens that work. */
+  readonly live = new Set<string>();
+  /** Those the page asked to end, in order. */
+  readonly ended: string[] = [];
+  /** Answers a renewal in place of the issuer when set. */
+  onRenewal: Answer | null = null;
+  #given = 0;
 
   constructor() {
     this.routes.set(`${ORIGIN}/admin/sign-in.json`, () => json(this.details));
-    this.routes.set(`${ISSUER}oauth/token`, (init) => {
+    this.routes.set(`${ISSUER}oauth/revoke`, (init) => {
+      const token = new URLSearchParams(String(init.body)).get('token') ?? '';
+      this.ended.push(token);
+      this.live.delete(token);
+      return new Response();
+    });
+    this.routes.set(`${ISSUER}oauth/token`, (init, url) => {
       const form = new URLSearchParams(String(init.body));
+      if (form.get('grant_type') === 'refresh_token') {
+        if (this.onRenewal) return this.onRenewal(init, url);
+        return this.live.delete(form.get('refresh_token') ?? '')
+          ? json(this.tokens())
+          : json({ error: 'invalid_grant' }, 403);
+      }
       const code = form.get('code') ?? '';
       const challenge = createHash('sha256')
         .update(form.get('code_verifier') ?? '')
         .digest('base64url');
       if (this.challenges.get(code) !== challenge) return json({}, 400);
       this.challenges.delete(code);
-      return json({
-        access_token: this.token(),
-      });
+      return json(this.tokens());
     });
   }
 
   token(): string {
     return jwt({ iss: ISSUER, sub: this.subject });
+  }
+
+  /** What the issuer answers with. Each access token is another one. */
+  tokens(claims: object = {}): Record<string, unknown> {
+    this.#given += 1;
+    const refreshToken = `refresh-${this.#given}`;
+    if (this.givesRefreshToken) this.live.add(refreshToken);
+    return {
+      access_token: jwt({
+        iss: ISSUER,
+        sub: this.subject,
+        jti: this.#given,
+        ...claims,
+      }),
+      token_type: 'Bearer',
+      expires_in: this.tokenLifetime,
+      ...(this.givesRefreshToken ? { refresh_token: refreshToken } : {}),
+    };
+  }
+
+  renewals(): number {
+    return this.requests.filter(({ init }) =>
+      String(init.body).includes('grant_type=refresh_token'),
+    ).length;
   }
 
   /** What the issuer does with a person it knows. Gives the way back. */
@@ -239,8 +284,16 @@ export class Tab {
             }).toString(),
           });
           if (!response.ok) throw new Error('No token.');
-          const answer = (await response.json()) as { access_token: string };
-          return answer.access_token;
+          const answer = (await response.json()) as {
+            access_token: string;
+            refresh_token?: string;
+            expires_in?: number;
+          };
+          return {
+            accessToken: answer.access_token,
+            refreshToken: answer.refresh_token ?? null,
+            expiresIn: answer.expires_in ?? null,
+          } satisfies Tokens;
         },
         async leaveToSignOut(state) {
           await world.leaving;
@@ -375,4 +428,23 @@ export async function signedInTab(
     tenantId: TENANT,
   });
   return tab;
+}
+
+/** What a call would be sent with now, or why it wouldn't be. */
+export async function headerIn({ session, sessionId }: Tab): Promise<string> {
+  const given = await session.authorizationFor(sessionId, '/graphql');
+  return given.is === 'given' ? given.header : given.is;
+}
+
+/** The service refuses the token the tab has now. */
+export async function refuseToken(
+  tab: Tab,
+  message: string | null = null,
+  isLast = false,
+): Promise<string> {
+  const { session, sessionId } = tab;
+  const header = await headerIn(tab);
+  const refusal = { sessionId, header, message, isLast };
+  const next = await session.serviceRefusedToken(refusal);
+  return next.is === 'given' ? next.header : next.is;
 }

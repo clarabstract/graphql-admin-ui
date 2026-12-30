@@ -15,7 +15,10 @@ export interface RecordNameProps {
   readonly idIsBeside?: boolean;
 }
 
-/** A record's label, once it is there, which opens the record, and its ID. */
+/**
+ * A record's label, once it is there, which opens the record, and its ID.
+ * @spec(ui.everywhere.records-by-label)
+ */
 export function RecordName({ entity, id, labels, holding, idIsBeside = false }: RecordNameProps) {
   const address = useRecordAddress(entity, id);
   return (

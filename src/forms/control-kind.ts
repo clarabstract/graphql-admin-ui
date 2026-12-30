@@ -1,6 +1,6 @@
-import type { SpecItem } from '../service/description.ts';
+import type { AdminOperation, SpecItem } from '../service/description.ts';
 import type { FormContext, FormPath } from './form-state.ts';
-import { typeNamed, type Place } from './places.ts';
+import { argumentPlaces, fieldPlaces, itemPlace, typeNamed, type Place } from './places.ts';
 
 export type ControlKind =
   | 'number'
@@ -39,12 +39,33 @@ export function controlFor(context: FormContext, typeName: string, refersTo: Spe
 }
 
 /** The entity whose record an ID there names, or null when nothing says. */
-export function entityOfId(context: FormContext, place: Place, path: FormPath): string | null {
-  const { actsOn } = context.operation;
-  if (actsOn && samePath(actsOn.idPath, path)) return actsOn.entity;
-  if (place.refersTo?.kind === 'entity') return place.refersTo.entity;
-  const type = propertyOf(context, place.refersTo)?.type;
-  return type?.kind === 'link' ? type.entity : null;
+export function entityOfId(context: FormContext, path: FormPath): string | null {
+  const names = withoutItems(context, path);
+  return context.operation.recordIds.find((taken) => samePath(taken.path, names))?.entity ?? null;
+}
+
+/** The path as `recordIds` has it, with nothing for the item of a list. */
+function withoutItems(context: FormContext, path: FormPath): FormPath {
+  const names: string[] = [];
+  let within = argumentPlaces(context);
+  let list: Place | null = null;
+  for (const step of path) {
+    const place: Place | undefined = list ? itemPlace(list) : within.find(({ name }) => name === step);
+    if (!place) return path;
+    if (!list) names.push(step);
+    list = place.type.kind === 'list' ? place : null;
+    within = fieldPlaces(context, place);
+  }
+  return names;
+}
+
+/** Where the operation takes the ID of one record, not of several. */
+export function singleRecordIds(operation: AdminOperation): AdminOperation['recordIds'] {
+  return operation.recordIds.filter(({ inList }) => !inList);
+}
+
+export function isActsOnPath({ actsOn }: AdminOperation, path: FormPath): boolean {
+  return actsOn !== null && samePath(actsOn.idPath, path);
 }
 
 export function samePath(a: FormPath, b: FormPath): boolean {

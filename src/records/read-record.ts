@@ -2,6 +2,7 @@ import type { ApolloClient } from '@apollo/client';
 import { callOperation } from '../calls/call-operation.ts';
 import type { CallFailure } from '../calls/call-failure.ts';
 import type { Clock } from '../calls/clock.ts';
+import type { NotSentReason } from '../calls/sending-with-sign-in.ts';
 import type { AdminDescription, AdminOperation } from '../service/description.ts';
 import { entityNamed, queryNamed, typeNameOf } from './description-index.ts';
 import { needsOnlyTheId, variablesWithId } from './id-only.ts';
@@ -50,13 +51,16 @@ export type CurrentRecord =
   | { readonly is: 'not-found' }
   /** The description has no query to read it with. */
   | { readonly is: 'no-query' }
-  /** The sign-in is over, and the page has to act on it. */
-  | { readonly is: 'unauthenticated'; readonly message: string }
   /**
    * It failed, took over 10 seconds or gave another record. When it was
    * refused, the description has to be read again.
    */
-  | { readonly is: 'failed'; readonly refused: boolean };
+  | {
+      readonly is: 'failed';
+      readonly refused: boolean;
+      /** Set when it wasn't sent. */
+      readonly notSent?: NotSentReason;
+    };
 
 /** Reads a record as it is now, as the rule reads-the-record says. */
 export async function readCurrentRecord(options: {
@@ -77,10 +81,9 @@ export async function readCurrentRecord(options: {
   ]);
   cancel();
   if (lookup?.is === 'read' || lookup?.is === 'not-found') return lookup;
-  if (lookup?.is !== 'refused') return { is: 'failed', refused: false };
-  return lookup.code === 'UNAUTHENTICATED'
-    ? { is: 'unauthenticated', message: lookup.message }
-    : { is: 'failed', refused: true };
+  return lookup?.is === 'not-sent'
+    ? { is: 'failed', refused: false, notSent: lookup.because }
+    : { is: 'failed', refused: lookup?.is === 'refused' };
 }
 
 /** The query that reads one of the entity's records, or null. */

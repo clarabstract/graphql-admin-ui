@@ -3,15 +3,11 @@ import type { CallFailure } from '../../calls/call-failure.ts';
 import { callOperation } from '../../calls/call-operation.ts';
 import { member } from '../../calls/json.ts';
 import { listPageOf, nextCursor } from '../../calls/list-page.ts';
-import type { FormContext } from '../../forms/form-state.ts';
-import { needsNoTyping } from '../../forms/needs-no-typing.ts';
-import { startForm } from '../../forms/start-form.ts';
-import { toVariables } from '../../forms/to-variables.ts';
+import type { Variables } from '../../forms/form-state.ts';
 import type { LabelReader } from '../../records/labels.ts';
-import { objectType } from '../../records/description-index.ts';
+import { entityNamed, queryNamed } from '../../records/description-index.ts';
 import { recordOf } from '../../records/records-in-answer.ts';
 import type { AdminDescription, AdminOperation, JsonValue } from '../../service/description.ts';
-import { browserTimeZone } from '../answer/value-text.tsx';
 
 export interface ListedRecord {
   readonly id: string;
@@ -26,17 +22,10 @@ export interface RecordPage {
   readonly next: string | null;
 }
 
-/** The first query in the description that lists the entity's records and needs no value, or null. */
+/** The query to pick the entity's records from, or null when the description names none. */
 export function listingQuery(description: AdminDescription, entity: string): AdminOperation | null {
-  return (
-    description.operations.find((operation) => {
-      const type = listedType(description, operation);
-      const refersTo = type === null ? null : objectType(description, type)?.refersTo;
-      if (refersTo?.kind !== 'entity' || refersTo.entity !== entity) return false;
-      const context = contextOf(description, operation);
-      return needsNoTyping(context, startForm(context));
-    }) ?? null
-  );
+  const listRecords = entityNamed(description, entity)?.listRecords;
+  return listRecords ? queryNamed(description, listRecords.operation) : null;
 }
 
 /** One page of what the query lists, with the labels filled in. It never rejects. */
@@ -45,16 +34,16 @@ export async function readRecordPage(options: {
   readonly description: AdminDescription;
   readonly query: AdminOperation;
   readonly labels: LabelReader;
+  /** The same for each page of one list. */
+  readonly variables: Variables;
   /** From the page before. */
   readonly after: string | null;
 }): Promise<RecordPage | CallFailure> {
   const { client, description, query, labels, after } = options;
-  const context = contextOf(description, query);
-  const filled = toVariables(context, startForm(context));
   const type = listedType(description, query);
-  if (!('variables' in filled) || type === null) return { is: 'unknown' };
+  if (type === null) return { is: 'unknown' };
   const page = listPageOf(description, query);
-  const variables = page && after !== null ? { ...filled.variables, [page.after]: after } : filled.variables;
+  const variables = page && after !== null ? { ...options.variables, [page.after]: after } : options.variables;
   const result = await callOperation(client, query, variables, description.tenantId);
   if (result.is !== 'answered') return result;
   const items = page ? member(result.value, page.items) : result.value;
@@ -76,5 +65,3 @@ function listedType(description: AdminDescription, operation: AdminOperation): s
   const list = page && responseShape.kind === 'object' ? responseShape.fields.find(({ name }) => name === page.items)?.shape : responseShape;
   return list?.kind === 'list' && (list.item.kind === 'object' || list.item.kind === 'link') ? list.item.type : null;
 }
-
-const contextOf = (description: AdminDescription, operation: AdminOperation): FormContext => ({ description, operation, timeZone: browserTimeZone() });

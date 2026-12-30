@@ -23,6 +23,7 @@ import {
 } from './hand-over.ts';
 import type { ConnectIssuer } from './issuer.ts';
 import { BROUGHT_BACK_FOR_MS, KEPT } from './kept.ts';
+import { endRefreshToken, renewTokens, type Tokens } from './refresh-token.ts';
 import { fetchSignInDetails, type SignInApp } from './sign-in-details.ts';
 import { createSignOutMark } from './sign-out-mark.ts';
 import { isBearerToken, readPerson, type Person } from './token.ts';
@@ -56,9 +57,23 @@ export type SessionView =
       readonly is: 'signed-in';
       /** Random, and new for each sign-in. */
       readonly sessionId: string;
-      /** Fires when this sign-in ends, however and in whichever tab. */
+      /** Fires when the page has to let go of all it has of this sign-in. */
       readonly signal: AbortSignal;
+      /** Fires when nothing more can be sent, `signal` included. */
+      readonly sending: AbortSignal;
+      /** It is over, and the screen stays until they ask to sign in. */
+      readonly hasEnded: boolean;
+      /** How often it was renewed. */
+      readonly renewals: number;
     };
+
+/** What a call to the service may be sent with. */
+export type Authorization =
+  /** The value of its `Authorization` header. */
+  | { readonly is: 'given'; readonly header: string }
+  /** The sign-in couldn't be renewed just now. The next call tries again. */
+  | { readonly is: 'not-renewed' }
+  | { readonly is: 'ended' };
 
 /**
  * Calls that name a `sessionId` do nothing for a sign-in that has
@@ -75,25 +90,35 @@ export interface Session {
   /** Ask first when `anyUnsettled` says so. */
   signOut(): void;
   /**
-   * The `Authorization` header for a call to this origin. Null for any
-   * other, and once the sign-in has ended.
+   * For a call to this origin, renewing the sign-in first when it needs
+   * it. `ended` for any other origin. Never rejects.
    */
-  authorizationFor(sessionId: string, url: string): string | null;
+  authorizationFor(sessionId: string, url: string): Promise<Authorization>;
   /** The service answered with the description of this tenant. */
   serviceAccepted(accepted: {
     readonly sessionId: string;
     readonly tenantId: string;
   }): void;
   /**
-   * The service answered UNAUTHENTICATED or 401. Release the refused
-   * submission's `trackUnsettled` first, unless an earlier try's
-   * outcome is unknown.
+   * The service answered UNAUTHENTICATED or 401. What it gives is for
+   * sending that call once more.
    */
   serviceRefusedToken(refused: {
     readonly sessionId: string;
+    /** What the call was sent with. */
+    readonly header: string;
+    /** The service's. */
     readonly message: string | null;
+    /** The call has been sent once more already. */
+    readonly isLast: boolean;
+  }): Promise<Authorization>;
+  /** The person asks to, on the screen of a sign-in that has ended. */
+  signInAgain(from: {
+    readonly sessionId: string;
     readonly handOver: HandOver | null;
   }): void;
+  /** There is no screen to keep, so the sign-in screen shows. */
+  leaveEnded(sessionId: string): void;
   /** Once, after `serviceAccepted` for the same tenant. */
   takeHandOver(from: {
     readonly sessionId: string;
@@ -131,13 +156,23 @@ interface Returned {
 
 interface SignedIn {
   readonly sessionId: string;
-  readonly token: string;
   readonly ender: AbortController;
+  readonly sendingEnder: AbortController;
   /** Null for a pasted token. */
-  readonly fromIssuer: { readonly now: number; readonly ticks: number } | null;
+  readonly app: SignInApp | null;
+  /** Null once the sign-in has ended. */
+  held: HeldTokens | null;
+  /** The one renewal under way. */
+  renewing: Promise<Authorization> | null;
+  renewals: number;
   accepted: { readonly person: Person | null; readonly tenantId: string } | null;
 }
 
+interface HeldTokens extends Tokens {
+  readonly gotAt: { readonly now: number; readonly ticks: number };
+}
+
+/** What they entered, for once they are signed in again. */
 interface Held {
   readonly expires: number;
   readonly unsettled: boolean;
@@ -148,9 +183,17 @@ interface Held {
   readonly release: () => void;
 }
 
-type WhyHere = 'failed' | 'token-refused' | 'signed-out' | 'issuer-signed-out';
+type WhyHere =
+  | 'failed'
+  | 'token-refused'
+  | 'ended'
+  | 'signed-out'
+  | 'issuer-signed-out';
 
 const REFUSED_AT_ONCE_MS = 60_000;
+const RENEW_WITH_LESS_THAN_MS = 60_000;
+/** How long signing out waits for the refresh token to be ended. */
+const END_TOKEN_WAIT_MS = 2_000;
 
 /** Call it before anything renders: it first cleans the address. */
 export function createSession(
@@ -269,7 +312,7 @@ export function createSession(
 
   function decideWithoutSignIn(): void {
     const why = readWhyHere();
-    if (why === 'failed') showSignIn({ why });
+    if (why === 'failed' || why === 'ended') showSignIn({ why });
     else if (why === 'token-refused') showSignIn({ why, message: null });
     else if (why !== null || mark.isSignedOut()) {
       showSignedOut(why !== 'issuer-signed-out');
@@ -302,6 +345,7 @@ export function createSession(
     return noticeSignOut() || signal.aborted;
   }
 
+  /** @spec(ui.screens.sign-in.actions.sign-in) */
   async function leaveToSignIn(
     app: SignInApp,
     { isAskedFor }: { readonly isAskedFor: boolean },
@@ -376,15 +420,18 @@ export function createSession(
       ) {
         throw new Error('The issuer gave no code.');
       }
-      const token = await connect(app).finishSignIn({ code, state });
-      if (!isBearerToken(token)) throw new Error('That is no bearer token.');
-      if (isOver(signal)) return;
+      const tokens = await connect(app).finishSignIn({ code, state });
+      const isGood = isBearerToken(tokens.accessToken);
+      if (isOver(signal) || !isGood) {
+        if (tokens.refreshToken !== null) {
+          void endRefreshToken(browser, app, tokens.refreshToken);
+        }
+        if (isGood) return;
+        throw new Error('That is no bearer token.');
+      }
       mark.signedInAfter(trip.signOutId);
       if (trip.settlesSignOut) mark.issuerDoneAfter(trip.signOutId);
-      startSignedIn(token, {
-        now: browser.clock.now(),
-        ticks: browser.clock.ticks(),
-      });
+      startSignedIn(tokens, app);
     } catch {
       if (!isOver(signal)) failSignIn();
     }
@@ -397,18 +444,156 @@ export function createSession(
     showSignIn({ why: 'failed' });
   }
 
-  function startSignedIn(token: string, from: SignedIn['fromIssuer']): void {
+  function startSignedIn(tokens: Tokens, app: SignInApp | null): void {
     browser.tabStore.remove(KEPT.whyHere);
-    const sessionId = randomText(browser);
-    const ender = new AbortController();
-    signedIn = { sessionId, token, ender, fromIssuer: from, accepted: null };
-    show({ is: 'signed-in', sessionId, signal: ender.signal });
+    signedIn = {
+      sessionId: randomText(browser),
+      ender: new AbortController(),
+      sendingEnder: new AbortController(),
+      app,
+      held: heldNow(tokens),
+      renewing: null,
+      renewals: 0,
+      accepted: null,
+    };
+    showSignedIn(signedIn);
   }
 
-  function endSignedIn(): void {
+  function showSignedIn(now: SignedIn): void {
+    show({
+      is: 'signed-in',
+      sessionId: now.sessionId,
+      signal: now.ender.signal,
+      sending: now.sendingEnder.signal,
+      hasEnded: now.held === null,
+      renewals: now.renewals,
+    });
+  }
+
+  /** @spec(ui.everywhere.token-in-memory-only) */
+  function heldNow(tokens: Tokens): HeldTokens {
+    const { clock } = browser;
+    return { ...tokens, gotAt: { now: clock.now(), ticks: clock.ticks() } };
+  }
+
+  /**
+   * Settles when the issuer was asked, or at once with nothing to end.
+   * @spec(ui.everywhere.leaves-nothing-behind)
+   */
+  function letGoOfTokens(now: SignedIn): Promise<void> {
+    const { app, held: tokens } = now;
+    now.held = null;
+    return app && tokens?.refreshToken
+      ? endRefreshToken(browser, app, tokens.refreshToken)
+      : Promise.resolve();
+  }
+
+  /** The screen goes. The promise is that of `letGoOfTokens`. */
+  function endSignedIn(): Promise<void> {
     const ended = signedIn;
+    if (!ended) return Promise.resolve();
     signedIn = null;
-    ended?.ender.abort();
+    const isAsked = letGoOfTokens(ended);
+    ended.sendingEnder.abort();
+    ended.ender.abort();
+    return isAsked;
+  }
+
+  /**
+   * The sign-in ended by itself, so the screen stays if there is one.
+   * @spec(ui.everywhere.sign-in-ends-midway)
+   */
+  function endMidway(now: SignedIn, reason: EndReason): Authorization {
+    const isFirst = now.accepted === null;
+    const isRefusedAtOnce =
+      reason.is === 'refused' && now.app !== null && isJustGot(now.held);
+    const isTokenRefused =
+      isFirst &&
+      reason.is === 'refused' &&
+      (isRefusedAtOnce || now.app === null);
+    if (isRefusedAtOnce) {
+      browser.tabStore.set(KEPT.askAfresh, 'yes');
+      noteWhyHere(isFirst ? 'token-refused' : 'ended');
+    }
+    if (reason.is === 'token-dead') now.held = null;
+    if (isFirst) {
+      void endSignedIn();
+      showSignIn(
+        isTokenRefused
+          ? { why: 'token-refused', message: reason.message }
+          : { why: 'ended' },
+      );
+    } else {
+      void letGoOfTokens(now);
+      now.sendingEnder.abort();
+      showSignedIn(now);
+    }
+    return { is: 'ended' };
+  }
+
+  /**
+   * One at a time: whoever needs it waits for the one under way.
+   * @spec(ui.everywhere.renews-by-itself)
+   */
+  function renew(now: SignedIn): Promise<Authorization> {
+    now.renewing ??= renewOnce(now).finally(() => {
+      now.renewing = null;
+    });
+    return now.renewing;
+  }
+
+  /** @spec(ui.everywhere.renewal-fails) */
+  async function renewOnce(now: SignedIn): Promise<Authorization> {
+    const { app, held: before } = now;
+    if (!app || !before?.refreshToken) return { is: 'ended' };
+    const renewal = await renewTokens(browser, app, before.refreshToken);
+    const next =
+      renewal.is === 'renewed'
+        ? renewal.tokens.refreshToken
+        : renewal.is === 'no-answer'
+          ? renewal.refreshToken
+          : null;
+    if (current(now.sessionId)?.held !== before) {
+      if (next !== null) void endRefreshToken(browser, app, next);
+      return { is: 'ended' };
+    }
+    if (next !== null) now.held = { ...before, refreshToken: next };
+    if (renewal.is === 'no-answer') return { is: 'not-renewed' };
+    if (renewal.is === 'refused') {
+      return endMidway(now, {
+        is: renewal.isTokenDead ? 'token-dead' : 'not-renewable',
+      });
+    }
+    const { accessToken, expiresIn } = renewal.tokens;
+    const person = readPerson(accessToken);
+    const personBefore = readPerson(before.accessToken);
+    if (
+      !person ||
+      person.issuer !== personBefore?.issuer ||
+      person.subject !== personBefore.subject
+    ) {
+      return endMidway(now, { is: 'not-renewable' });
+    }
+    const refreshToken = next ?? before.refreshToken;
+    now.held = heldNow({ accessToken, refreshToken, expiresIn });
+    now.renewals += 1;
+    showSignedIn(now);
+    return given(now.held);
+  }
+
+  /** Below zero when it has run out, null when it isn't known. */
+  function msLeft({ expiresIn, gotAt }: HeldTokens): number | null {
+    return expiresIn === null ? null : expiresIn * 1000 - msSince(gotAt);
+  }
+
+  /** By both clocks: the ticks may stop while the computer sleeps. */
+  function msSince(at: HeldTokens['gotAt']): number {
+    const { clock } = browser;
+    return Math.max(clock.ticks() - at.ticks, clock.now() - at.now);
+  }
+
+  function isJustGot(tokens: HeldTokens | null): boolean {
+    return tokens !== null && msSince(tokens.gotAt) < REFUSED_AT_ONCE_MS;
   }
 
   async function checkPastedToken(token: string): Promise<void> {
@@ -448,21 +633,27 @@ export function createSession(
       if (!isGood) throw new Error('The service did not check the token.');
       pastedToken = null;
       mark.signedInAfter(knownSignOut);
-      startSignedIn(token, null);
+      startSignedIn(
+        { accessToken: token, refreshToken: null, expiresIn: null },
+        null,
+      );
     } catch {
       if (!isOver(signal)) showSignIn({ why: 'token-not-checked' });
     }
   }
 
-  /** Lets go of everything this tab has of the person. */
-  function letGo(): void {
+  /**
+   * Lets go of everything this tab has of the person. The promise is that
+   * of `letGoOfTokens`.
+   */
+  function letGo(): Promise<void> {
     work.abort();
     pastedToken = null;
     returned = null;
     dropHeld();
     dropTrip();
     browser.tabStore.remove(KEPT.whyHere);
-    endSignedIn();
+    return endSignedIn();
   }
 
   function noticeSignOut(): boolean {
@@ -471,17 +662,24 @@ export function createSession(
     return true;
   }
 
+  /** @spec(ui.everywhere.signed-out-stays-out) */
   function hearSignOut(): void {
     knownSignOut = mark.id();
-    letGo();
+    void letGo();
     handOvers.sweep();
     if (details) showSignedOut(true);
     else if (view.is === 'signing-in') show({ is: 'loading' });
   }
 
-  async function leaveToSignOut(app: SignInApp): Promise<void> {
-    startWork();
+  /** @spec(ui.screens.start.actions.sign-out) */
+  async function leaveToSignOut(
+    app: SignInApp,
+    isTokenEnded: Promise<void>,
+  ): Promise<void> {
+    const signal = startWork();
     try {
+      await inTime(isTokenEnded, END_TOKEN_WAIT_MS);
+      if (signal.aborted) return;
       const issuer = connect(app);
       const state = randomText(browser);
       const isTripKept = keepTrip({
@@ -498,6 +696,17 @@ export function createSession(
     } catch {
       // The screen already says that the issuer may still know them.
     }
+  }
+
+  /** Settles with `done`, or after `ms` without it. */
+  function inTime(done: Promise<void>, ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      const cancel = browser.clock.after(ms, resolve);
+      void done.then(() => {
+        cancel();
+        resolve();
+      });
+    });
   }
 
   function keepTrip(trip: Trip): boolean {
@@ -523,6 +732,7 @@ export function createSession(
     return signOutId === knownSignOut &&
       (why === 'failed' ||
         why === 'token-refused' ||
+        why === 'ended' ||
         why === 'signed-out' ||
         why === 'issuer-signed-out')
       ? why
@@ -564,6 +774,20 @@ export function createSession(
   function current(sessionId: string): SignedIn | null {
     if (noticeSignOut()) return null;
     return signedIn?.sessionId === sessionId ? signedIn : null;
+  }
+
+  /** What they entered on the screen that is about to go. */
+  function holdFor(now: SignedIn, handOver: HandOver | null): void {
+    const person = now.accepted?.person;
+    const isUnsettled =
+      handOver?.outcomeUnknown === true || unsettled.anyHere();
+    dropHeld();
+    if (!handOver && !isUnsettled) return;
+    hold(
+      handOver && person ? { ...handOver, person } : null,
+      isUnsettled,
+      browser.clock.now() + BROUGHT_BACK_FOR_MS,
+    );
   }
 
   return {
@@ -608,26 +832,33 @@ export function createSession(
       const { id, kept } = mark.signOut();
       knownSignOut = mark.id();
       browser.channel.post({ signedOut: id });
-      letGo();
+      const isTokenEnded = letGo();
       if (!kept) noteWhyHere('signed-out');
       showSignedOut(true);
-      if (details?.app) void leaveToSignOut(details.app);
+      if (details?.app) void leaveToSignOut(details.app, isTokenEnded);
     },
 
-    authorizationFor(sessionId, url) {
+    async authorizationFor(sessionId, url) {
       const { origin } = browser.location;
       if (!URL.canParse(url, origin) || new URL(url, origin).origin !== origin) {
-        return null;
+        return { is: 'ended' };
       }
       const now = current(sessionId);
-      return now && `Bearer ${now.token}`;
+      if (!now?.held) return { is: 'ended' };
+      if (now.renewing) return now.renewing;
+      const left = msLeft(now.held);
+      if (left === null) return given(now.held);
+      if (now.held.refreshToken !== null) {
+        return left < RENEW_WITH_LESS_THAN_MS ? renew(now) : given(now.held);
+      }
+      return left > 0 ? given(now.held) : endMidway(now, { is: 'run-out' });
     },
 
     serviceAccepted({ sessionId, tenantId }) {
       const now = current(sessionId);
-      if (!now) return;
-      if (now.fromIssuer) browser.tabStore.remove(KEPT.askAfresh);
-      const person = readPerson(now.token);
+      if (!now?.held) return;
+      if (now.app) browser.tabStore.remove(KEPT.askAfresh);
+      const person = readPerson(now.held.accessToken);
       now.accepted = { person, tenantId };
       const content = held?.content;
       if (
@@ -642,35 +873,37 @@ export function createSession(
       }
     },
 
-    serviceRefusedToken({ sessionId, message, handOver }) {
-      const refused = current(sessionId);
-      if (!refused) return;
-      const { accepted, fromIssuer } = refused;
-      // Refused before it was accepted, what is held is still from the
-      // last token that was.
-      if (accepted) {
-        const { person } = accepted;
-        const isUnsettled =
-          handOver?.outcomeUnknown === true || unsettled.anyHere();
-        dropHeld();
-        if (handOver || isUnsettled) {
-          hold(
-            handOver && person && { ...handOver, person },
-            isUnsettled,
-            browser.clock.now() + BROUGHT_BACK_FOR_MS,
-          );
-        }
-      }
-      endSignedIn();
-      if (fromIssuer ? isJustIssued(fromIssuer) : !accepted) {
-        if (fromIssuer) {
-          browser.tabStore.set(KEPT.askAfresh, 'yes');
-          noteWhyHere('token-refused');
-        }
-        showSignIn({ why: 'token-refused', message });
-      } else if (!signInByItself()) {
+    async serviceRefusedToken({ sessionId, header, message, isLast }) {
+      const now = current(sessionId);
+      if (!now?.held) return { is: 'ended' };
+      if (now.renewing) return now.renewing;
+      const { held: tokens } = now;
+      // Renewed since that call was sent.
+      if (headerOf(tokens) !== header) return given(tokens);
+      return isLast || tokens.refreshToken === null || isJustGot(tokens)
+        ? endMidway(now, { is: 'refused', message })
+        : renew(now);
+    },
+
+    signInAgain({ sessionId, handOver }) {
+      const now = current(sessionId);
+      if (!now || now.held || !details) return;
+      holdFor(now, handOver);
+      void endSignedIn();
+      browser.tabStore.remove(KEPT.whyHere);
+      if (details.app && !details.tokenByHand) {
+        void leaveToSignIn(details.app, { isAskedFor: true });
+      } else {
         showSignIn({ why: 'ended' });
       }
+    },
+
+    leaveEnded(sessionId) {
+      const now = current(sessionId);
+      if (!now || now.held) return;
+      holdFor(now, null);
+      void endSignedIn();
+      showSignIn({ why: 'ended' });
     },
 
     takeHandOver({ sessionId, tenantId }) {
@@ -694,15 +927,21 @@ export function createSession(
     anyUnsettled: async () =>
       handOvers.anyUnsettled() || (await unsettled.anyInOpenTabs()),
   };
-
-  /** By both clocks: the ticks may stop while the computer sleeps. */
-  function isJustIssued(at: { now: number; ticks: number }): boolean {
-    return (
-      browser.clock.ticks() - at.ticks < REFUSED_AT_ONCE_MS &&
-      browser.clock.now() - at.now < REFUSED_AT_ONCE_MS
-    );
-  }
 }
+
+type EndReason =
+  | { readonly is: 'refused'; readonly message: string | null }
+  /** The issuer said so of the refresh token, which needs no ending. */
+  | { readonly is: 'token-dead' }
+  | { readonly is: 'not-renewable' }
+  | { readonly is: 'run-out' };
+
+const headerOf = ({ accessToken }: Tokens): string => `Bearer ${accessToken}`;
+
+const given = (tokens: Tokens): Authorization => ({
+  is: 'given',
+  header: headerOf(tokens),
+});
 
 function isSameTenant(one: string, other: string): boolean {
   const id = readId(one);

@@ -1,8 +1,10 @@
 import type { SubmissionState } from '../../calls/call-result.ts';
 import type { OperationVariables } from '../../calls/operation-document.ts';
+import type { NotSentReason } from '../../calls/sending-with-sign-in.ts';
 import type { Submission } from '../../calls/submission.ts';
 import type { EnteredValues } from '../../forms/entered-values.ts';
 import type { FormContext, FormPath, FormProblem, FormState } from '../../forms/form-state.ts';
+import type { PlacedId } from '../../forms/record-id.ts';
 import type { LabelReader } from '../../records/labels.ts';
 import type { ShownQuery } from '../../records/offers.ts';
 import type { RecordInHand } from '../../records/records-in-answer.ts';
@@ -18,6 +20,8 @@ interface OperationVisit {
   readonly problems: readonly FormProblem[];
   /** Goes up with each press that found something wrong. */
   readonly refusals: number;
+  /** The record in the address, and where its ID went. */
+  readonly openedOn: PlacedId | null;
   /** The record it was opened on, as the answer it was picked from had it. */
   readonly startedFrom: RecordInHand | null;
   /** The service described the operation differently since the form was opened. */
@@ -47,6 +51,8 @@ export interface QueryVisit extends OperationVisit {
   /** It had its chance to run by itself. */
   readonly opened: boolean;
   readonly run: Run | null;
+  /** What was asked for after `run` and never sent, so that the answer from before still shows. */
+  readonly notRun: { readonly run: Run; readonly because: NotSentReason } | null;
 }
 
 /** One run of a query. Its answer is in Apollo's cache, by the run's ID. */
@@ -54,7 +60,7 @@ export interface Run {
   readonly id: string;
   readonly context: FormContext;
   readonly variables: OperationVariables;
-  /** Set when it was asked for one record. */
+  /** Set when it was asked for a record. */
   readonly shown: ShownQuery | null;
   readonly labels: LabelReader;
   /** What the pages after the first were asked with. */
@@ -63,6 +69,8 @@ export interface Run {
   readonly pagesWanted: number;
   /** How many changes there had been when it was sent. */
   readonly at: number;
+  /** The run whose answer shows again should this one not be sent. */
+  readonly before: Run | null;
 }
 
 export interface MutationVisit extends OperationVisit {
@@ -91,6 +99,8 @@ export interface Reading {
   readonly id: string;
   /** `not-needed`: it was sent before anyone looked at the form. */
   readonly is: 'reading' | 'read' | 'not-read' | 'not-found' | 'not-needed';
+  /** Why reading it wasn't even asked for. */
+  readonly notSent?: NotSentReason | null;
   readonly unknown: readonly FormPath[];
   readonly outOfDate: readonly FormPath[];
 }

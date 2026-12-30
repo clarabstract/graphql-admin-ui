@@ -26,7 +26,7 @@ const request = (extra: Record<string, string> = {}) =>
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
     code_challenge_method: 'S256',
     audience: 'https://library.example/api',
-    scope: 'openid library:read library:write',
+    scope: 'openid library:read library:write library:admin offline_access',
     ...extra,
   }).toString();
 const authorize = (query: string, cookie = '') =>
@@ -79,6 +79,37 @@ describe('the fake issuer', () => {
     for (const extra of broken) {
       assert.equal(location(await authorize(request(extra))).searchParams.get('error'), 'invalid_request');
     }
+  });
+
+  it('renews with the newest refresh token only, and ends one', async () => {
+    const renew = async (refresh_token: string) => {
+      const response = await fetch(`${issuer.origin}/oauth/token`, {
+        method: 'POST',
+        headers: { origin: service.origin },
+        body: new URLSearchParams({ grant_type: 'refresh_token', client_id: 'library-admin', refresh_token }),
+      });
+      return (await response.json()) as { access_token?: string; refresh_token?: string; error?: string };
+    };
+    const signIn = async () =>
+      (await (await exchange(location(await login()).searchParams.get('code')!)).json()) as { refresh_token: string };
+    const first = await signIn();
+    const second = await renew(first.refresh_token);
+    assert.ok(second.access_token && second.refresh_token && second.refresh_token !== first.refresh_token);
+    // One used twice ends them all.
+    assert.equal((await renew(first.refresh_token)).error, 'invalid_grant');
+    assert.equal((await renew(second.refresh_token)).error, 'invalid_grant');
+
+    const other = await signIn();
+    assert.ok(issuer.isLive(other.refresh_token));
+    const ended = await fetch(`${issuer.origin}/oauth/revoke`, {
+      method: 'POST',
+      body: new URLSearchParams({ client_id: 'library-admin', token: other.refresh_token }),
+    });
+    assert.deepEqual([ended.status, ended.headers.get('access-control-allow-origin')], [200, null]);
+    assert.ok(!issuer.isLive(other.refresh_token));
+    issuer.knobs.renewal = { status: 403, error: 'access_denied', error_description: 'No.' };
+    assert.equal((await renew((await signIn()).refresh_token)).error, 'access_denied');
+    issuer.knobs.renewal = 'ok';
   });
 
   it('has its knobs', async () => {

@@ -11,7 +11,7 @@ import {
   needsOnlyTheId,
   variablesWithId,
 } from '../../../src/records/id-only.ts';
-import { offersFor, stateOf } from '../../../src/records/offers.ts';
+import { offersFor, stateOf, type Offer } from '../../../src/records/offers.ts';
 import {
   isRecord,
   recordsIn,
@@ -19,7 +19,7 @@ import {
 } from '../../../src/records/records-in-answer.ts';
 import { valueText } from '../../../src/records/value-text.ts';
 import { argument, describe, operation, scalar } from '../calls/service-fixture.ts';
-import { fullBook, id, library, remove } from './library-fixture.ts';
+import { book, fullBook, id, library, remove } from './library-fixture.ts';
 
 suite('records in an answer', () => {
   it('are objects of an entity type with an id, and nothing else', () => {
@@ -79,7 +79,7 @@ suite('records in an answer', () => {
 });
 
 suite('states and offers', () => {
-  const names = (all: readonly AdminOperation[]) => all.map(({ name }) => name);
+  const names = (all: readonly Offer[]) => all.map(({ operation, placeName }) => (placeName === null ? operation.name : `${operation.name} as ${placeName}`));
   const offers = (value: Parameters<typeof offersFor>[2], shown: Parameters<typeof offersFor>[3] = null) => {
     const { offered, heldBack } = offersFor(library, 'Book', value, shown);
     return [names(offered), names(heldBack)];
@@ -113,9 +113,47 @@ suite('states and offers', () => {
   });
 
   it('leaves out the query being shown, for that record alone', () => {
-    const shown = { query: 'book', recordId: id(1).toUpperCase() };
+    const shown = { query: 'book', records: [{ id: id(1).toUpperCase(), path: ['id'] }] };
     assert.equal(offers(fullBook(1), shown)[0]!.includes('book'), false);
     assert.equal(offers(fullBook(2), shown)[0]!.includes('book'), true);
+  });
+
+  it('offers an operation once for each place, and names it when there are several', () => {
+    const swap: AdminOperation = {
+      ...remove,
+      name: 'swap',
+      actsOn: { entity: 'book', idPath: ['id'], allowedIn: [{ lifecycle: 'lending', states: ['lent'] }] },
+      recordIds: [
+        { entity: 'book', path: ['id'], inList: false },
+        { entity: 'author', path: ['by'], inList: false },
+        { entity: 'book', path: ['input', 'with'], inList: false },
+        { entity: 'book', path: ['also'], inList: true },
+      ],
+    };
+    const on = (value: Parameters<typeof offersFor>[2], shown: Parameters<typeof offersFor>[3] = null) => {
+      const { offered, heldBack } = offersFor({ ...library, operations: [swap] }, 'Book', value, shown);
+      return [names(offered), names(heldBack)];
+    };
+    assert.deepEqual(on(fullBook(1, { lending: 'LENT' })), [['swap as id', 'swap as input.with'], []]);
+    // The state matters in the place of the record acted on alone.
+    assert.deepEqual(on(fullBook(1)), [['swap'], []]);
+    assert.deepEqual(on({ id: id(1) }), [['swap as input.with'], ['swap as id']]);
+    assert.deepEqual(offersFor({ ...library, operations: [swap] }, 'Author', { id: id(3) }, null).offered.map(({ path }) => path), [['by']]);
+  });
+
+  it('leaves the query being shown out in the place of the record alone', () => {
+    const near: AdminOperation = {
+      ...book,
+      recordIds: [
+        { entity: 'book', path: ['id'], inList: false },
+        { entity: 'book', path: ['near'], inList: false },
+      ],
+    };
+    const { offered } = offersFor({ ...library, operations: [near] }, 'Book', fullBook(1), {
+      query: 'book',
+      records: [{ id: id(1), path: ['near'] }],
+    });
+    assert.deepEqual(offered.map(({ path }) => path), [['id']]);
   });
 
   it('offers nothing on what is no record', () => {
@@ -157,12 +195,12 @@ suite('operations that take the ID', () => {
 
   it('go straight to confirming when they destroy and take nothing else', () => {
     assert.equal(isDestructive(nested), true);
-    assert.equal(goesStraightToConfirm(input([idField]), nested), true);
-    assert.equal(goesStraightToConfirm(input([idField]), { ...nested, effect: 'WRITE' }), false);
-    assert.equal(goesStraightToConfirm(input([idField, argument('why', 'String')]), nested), false);
-    assert.equal(goesStraightToConfirm(input([idField]), { ...nested, actsOn: null }), false);
+    assert.equal(goesStraightToConfirm(input([idField]), nested, ['input', 'id']), true);
+    assert.equal(goesStraightToConfirm(input([idField]), { ...nested, effect: 'WRITE' }, ['input', 'id']), false);
+    assert.equal(goesStraightToConfirm(input([idField, argument('why', 'String')]), nested, ['input', 'id']), false);
+    assert.equal(goesStraightToConfirm(input([idField]), { ...nested, actsOn: null }, ['input', 'id']), true);
     assert.equal(
-      goesStraightToConfirm(library, { ...remove, arguments: [...remove.arguments, argument('force', 'Boolean')] }),
+      goesStraightToConfirm(library, { ...remove, arguments: [...remove.arguments, argument('force', 'Boolean')] }, ['id']),
       false,
     );
   });

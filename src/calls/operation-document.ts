@@ -18,9 +18,9 @@ const documents = new WeakMap<AdminOperation, Map<string, OperationDocument>>();
  * The operation's document for Apollo, the same object each time it is
  * asked for.
  *
- * Its root field has a directive of the page's own, naming the document's
- * ID and the tenant. The text is never sent, so the service never sees it.
- * The link reads the call from it, so `useQuery`, `refetch` and `fetchMore`
+ * Its root field has a directive of the page's own, holding the text to send
+ * and naming the tenant. What Apollo makes of the document is never sent, so
+ * the service never sees the directive. The link reads the call from it, so `useQuery`, `refetch` and `fetchMore`
  * need no context, and it is part of the cache's key, so one tenant's
  * answers are never shown in another.
  */
@@ -68,7 +68,7 @@ function withCall(
                           kind: Kind.DIRECTIVE,
                           name: { kind: Kind.NAME, value: DIRECTIVE },
                           arguments: [
-                            argument('document', operation.documentId),
+                            argument('text', operation.document),
                             argument('tenant', tenantId),
                           ],
                         },
@@ -85,7 +85,8 @@ export interface DocumentCall {
   readonly kind: 'query' | 'mutation';
   /** The operation's name, which its value is under in `data`. */
   readonly name: string;
-  readonly documentId: string;
+  /** The operation's `document`, unchanged. */
+  readonly text: string;
   readonly tenantId: string;
 }
 
@@ -103,13 +104,13 @@ export function callOf(document: DocumentNode): DocumentCall | null {
           ?.value;
         return value?.kind === Kind.STRING ? value.value : null;
       };
-      const documentId = given('document');
+      const text = given('text');
       const tenantId = given('tenant');
-      if (documentId === null || tenantId === null) continue;
+      if (text === null || tenantId === null) continue;
       return {
         kind: definition.operation === 'mutation' ? 'mutation' : 'query',
         name: field.name.value,
-        documentId,
+        text,
         tenantId,
       };
     }

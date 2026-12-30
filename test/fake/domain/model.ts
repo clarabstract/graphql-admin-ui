@@ -54,7 +54,7 @@ export interface OperationDef {
 }
 
 /** An entity with all its properties and lifecycles; a description lists only what it needs. */
-export type EntityDef = Omit<AdminEntity, 'findById'>;
+export type EntityDef = Omit<AdminEntity, 'findById' | 'listRecords'>;
 
 export interface Model {
   readonly name: string;
@@ -115,6 +115,8 @@ const types: TypeDef[] = [
     'One copy of a book.',
   ),
   object('BookPage', [f('items', '[Book!]!'), f('next', 'Cursor')]),
+  object('ShelfPage', [f('items', '[Shelf!]!'), f('next', 'Cursor')]),
+  object('MemberPage', [f('items', '[Member!]!'), f('next', 'Cursor')]),
   object('ShelfReport', [f('shelf', 'Shelf!', entity('shelf'), { link: true }), f('count', 'Int!'), f('books', '[Book!]!')]),
   {
     kind: 'enum',
@@ -187,6 +189,7 @@ const types: TypeDef[] = [
   object('ReturnBookPayload', [f('book', 'Book'), errors('ReturnBookError', ['NotFound', 'BookUnavailable'])]),
   object('MarkLostPayload', [f('book', 'Book'), errors('MarkLostError', ['NotFound'])]),
   object('DeleteBookPayload', [f('deletedId', 'ID'), errors('DeleteBookError', ['NotFound', 'BookUnavailable'])]),
+  object('MergeShelvesPayload', [f('movedCount', 'Int'), errors('MergeShelvesError', ['NotFound'])]),
   object('WithdrawShelfPayload', [f('movedCount', 'Int'), errors('WithdrawShelfError', ['NotFound', 'ShelfNotEmpty'])]),
 ];
 
@@ -305,6 +308,23 @@ const operations: OperationDef[] = [
     returns: 'BookPage!',
   }),
   query({ name: 'shelves', description: 'Every shelf.', roles: everyone, returns: '[Shelf!]!' }),
+  query({
+    name: 'findShelves',
+    description: 'The shelves, a page at a time.',
+    args: [
+      f('first', 'Int', null, { default: 10 }),
+      f('after', 'Cursor'),
+      f('nameContains', 'String', null, { description: 'Part of the name.' }),
+    ],
+    returns: 'ShelfPage!',
+  }),
+  // Lists nothing without a value.
+  query({
+    name: 'members',
+    description: 'The members with this in their name.',
+    args: [f('nameContains', 'String!', null, { description: 'Part of the name.' }), f('first', 'Int', null, { default: 10 }), f('after', 'Cursor')],
+    returns: 'MemberPage!',
+  }),
   query({ name: 'searchBooks', description: 'Books that fit a filter.', args: [f('filter', 'BookFilter!')], returns: '[Book!]!' }),
   query({ name: 'shelfReport', description: 'Each shelf with its books.', args: [f('minBooks', 'Int!', null, { default: 0 })], returns: '[ShelfReport!]!' }),
   mutation({ name: 'createBook', description: 'Adds a book.', idempotent: false, args: [f('input', 'NewBook!')], returns: 'CreateBookPayload!' }),
@@ -344,6 +364,14 @@ const operations: OperationDef[] = [
     actsOn: on('shelf'),
   }),
   mutation({ name: 'renameShelf', description: 'Renames a shelf.', args: [id, f('name', 'String!', prop('shelf', 'name'))], returns: 'Shelf', actsOn: on('shelf') }),
+  // Takes two records of one entity, so it acts on neither.
+  mutation({
+    name: 'mergeShelves',
+    description: 'Moves every book of one shelf to another, and removes the first.',
+    effect: 'DESTRUCTIVE',
+    args: [f('from', 'ID!', entity('shelf')), f('to', 'ID!', entity('shelf'))],
+    returns: 'MergeShelvesPayload!',
+  }),
   // The one that takes a list of input objects.
   mutation({ name: 'importBooks', description: 'Adds several books at once, or none.', args: [f('books', '[NewBook!]!')], returns: 'ImportBooksPayload!' }),
 ];

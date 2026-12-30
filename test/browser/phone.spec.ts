@@ -53,7 +53,7 @@ test('on a phone: a record’s operations and the records to pick from open by t
   await expectFits(page);
   await page.getByRole('menuitem', { name: 'updateBook' }).tap();
   await expect(heading(page, 'updateBook')).toBeVisible();
-  await page.getByRole('combobox', { name: 'Pick shelf for shelfId' }).tap();
+  await page.getByRole('button', { name: 'Pick shelf for shelfId' }).tap();
   await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(4);
   await expectFits(page);
   await page.getByRole('option', { name: 'D4 · Empty shelf' }).tap();

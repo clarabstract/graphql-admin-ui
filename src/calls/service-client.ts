@@ -7,6 +7,7 @@ import {
 } from '../service/addresses.ts';
 import type { JsonValue } from '../service/description.ts';
 import { type CallFailure, ServiceCallError } from './call-failure.ts';
+import type { NotSent } from './call-result.ts';
 import {
   DescriptionError,
   isDescription,
@@ -14,13 +15,17 @@ import {
 } from './description-query.ts';
 import { member } from './json.ts';
 import { callOf, type DocumentCall } from './operation-document.ts';
-
-/** Adds the bearer token to `headers`, for a call to `url`. */
-export type Authorize = (url: string, headers: Headers) => void | Promise<void>;
+import {
+  firstError,
+  firstErrorCode,
+  NotSentError,
+  sendWithSignIn,
+  type CallSignIn,
+} from './sending-with-sign-in.ts';
 
 export interface ServiceClientOptions {
   readonly fetch: typeof fetch;
-  readonly authorize: Authorize;
+  readonly signIn: CallSignIn;
 }
 
 /**
@@ -35,7 +40,13 @@ export function createServiceClient(
       const call = callOf(operation.query);
       return call
         ? once(call.kind === 'query', (signal) =>
-            runOperation(options, call, operation.variables, signal),
+            runOperation(
+              options,
+              call,
+              operation.variables,
+              signal,
+              maySendIn(operation.getContext()),
+            ),
           )
         : once(true, (signal) =>
             readDescription(options, operation.variables, signal),
@@ -71,30 +82,15 @@ function once(
   });
 }
 
-async function send(
-  { fetch, authorize }: ServiceClientOptions,
-  url: string,
-  headers: Headers,
-  init: RequestInit,
-): Promise<{ status: number; body: unknown }> {
-  headers.set('Accept', 'application/json');
-  await authorize(url, headers);
-  const response = await fetch(url, {
-    ...init,
-    headers,
-    cache: 'no-store',
-    credentials: 'omit',
-    redirect: 'error',
-    referrerPolicy: 'no-referrer',
-  });
-  const text = await response.text();
-  let body: unknown = null;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    // Not JSON, so not the service's own answer.
-  }
-  return { status: response.status, body };
+/** What `callOperation` put in the operation's context. */
+function maySendIn({ maySend }: Record<string, unknown>): () => boolean {
+  return typeof maySend === 'function' ? () => maySend() === true : () => true;
+}
+
+function notSentOr<T>(error: unknown, otherwise: T): NotSent | T {
+  return error instanceof NotSentError
+    ? { is: 'not-sent', because: error.because }
+    : otherwise;
 }
 
 async function runOperation(
@@ -102,29 +98,28 @@ async function runOperation(
   call: DocumentCall,
   variables: Record<string, unknown>,
   signal: AbortSignal | null,
+  maySend: () => boolean,
 ): Promise<ApolloLink.Result> {
   let body: unknown;
   try {
-    ({ body } = await send(
-      options,
-      GRAPHQL_PATH,
-      new Headers({
+    ({ body } = await sendWithSignIn(options.fetch, options.signIn, {
+      url: GRAPHQL_PATH,
+      headers: new Headers({
         'Content-Type': 'application/json',
         [TENANT_HEADER]: call.tenantId,
       }),
-      {
+      init: {
         method: 'POST',
-        body: JSON.stringify({
-          variables,
-          extensions: {
-            persistedQuery: { version: 1, sha256Hash: call.documentId },
-          },
-        }),
+        body: JSON.stringify({ query: call.text, variables }),
         signal,
       },
-    ));
-  } catch {
-    throw new ServiceCallError({ is: 'unknown' });
+      maySend,
+      isTokenRefused: (answer) =>
+        firstErrorCode(answer.body) === 'UNAUTHENTICATED',
+      messageIn: (refusal) => member(firstError(refusal), 'message'),
+    }));
+  } catch (error) {
+    throw new ServiceCallError(notSentOr(error, { is: 'unknown' }));
   }
   const answer = readAnswer(body, call.name);
   if (answer.is !== 'answered') throw new ServiceCallError(answer);
@@ -136,13 +131,11 @@ function readAnswer(
   body: unknown,
   name: string,
 ): { readonly is: 'answered'; readonly value: JsonValue } | CallFailure {
-  const errors = member(body, 'errors');
-  if (Array.isArray(errors) && errors.length > 0) {
-    const code = member(member(errors[0], 'extensions'), 'code');
-    const message = member(errors[0], 'message');
-    return code === 'BAD_USER_INPUT' ||
-      code === 'FORBIDDEN' ||
-      code === 'UNAUTHENTICATED'
+  const error = firstError(body);
+  if (error !== undefined) {
+    const code = firstErrorCode(body);
+    const message = member(error, 'message');
+    return code === 'BAD_USER_INPUT' || code === 'FORBIDDEN'
       ? {
           is: 'refused',
           code,
@@ -165,13 +158,21 @@ async function readDescription(
   }
   let answer;
   try {
-    const { status, body } = await send(options, DESCRIPTION_PATH, headers, {
-      method: 'GET',
-      signal,
-    });
+    const { status, body } = await sendWithSignIn(
+      options.fetch,
+      options.signIn,
+      {
+        url: DESCRIPTION_PATH,
+        headers,
+        init: { method: 'GET', signal },
+        maySend: () => true,
+        isTokenRefused: (refusal) => refusal.status === 401,
+        messageIn: (refusal) => member(refusal, 'message'),
+      },
+    );
     answer = readDescriptionAnswer(status, body);
-  } catch {
-    throw new DescriptionError({ is: 'unavailable' });
+  } catch (error) {
+    throw new DescriptionError(notSentOr(error, { is: 'unavailable' }));
   }
   if (!isDescription(answer)) throw new DescriptionError(answer);
   return { data: { adminDescription: answer } };

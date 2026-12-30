@@ -15,13 +15,15 @@ import {
 
 /**
  * Runs an operation once, past the cache. It never rejects, and never gives
- * up waiting: whoever calls it decides how long an answer matters.
+ * up waiting: whoever calls it decides how long an answer matters. When
+ * it could only be sent later, `maySend` is asked first.
  */
 export async function callOperation(
   client: ApolloClient,
   operation: AdminOperation,
   variables: OperationVariables,
   tenantId: string,
+  maySend: () => boolean = () => true,
 ): Promise<CallResult> {
   try {
     const document = operationDocument(operation, tenantId);
@@ -30,11 +32,13 @@ export async function callOperation(
         ? await client.mutate({
             mutation: document,
             variables,
+            context: { maySend },
             fetchPolicy: 'no-cache',
           })
         : await client.query({
             query: document,
             variables,
+            context: { maySend },
             fetchPolicy: 'no-cache',
           });
     const value = answerValue(operation, data);

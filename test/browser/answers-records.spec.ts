@@ -7,14 +7,14 @@ import { openOffers } from './record-menu.ts';
 /** The requests for one operation: the variables of each. */
 const asked = (service: FakeService, operation: string) =>
   service.requests
-    .filter((r) => r.path === '/graphql' && r.body.includes(`"admin-ui:${operation}"`))
+    .filter((r) => r.path === '/graphql' && r.body.includes(`query ${operation}(`))
     .map((r) => (JSON.parse(r.body) as { variables: Record<string, unknown> }).variables);
 const shelfLinks = (page: Page) => answer(page).locator('.record-link').filter({ hasText: IDS.shelfFiction });
 
 /** Changes what `/graphql` answers for one operation. */
 async function answering(page: Page, operation: string, change: (data: Record<string, unknown>) => unknown): Promise<void> {
   await page.route('**/graphql', async (route) => {
-    if (!route.request().postData()!.includes(`"admin-ui:${operation}"`)) return route.fallback();
+    if (!route.request().postData()!.includes(`query ${operation}(`)) return route.fallback();
     const response = await route.fetch();
     const body = (await response.json()) as { data: Record<string, unknown> };
     await route.fulfill({ response, json: { data: change(body.data) } });
@@ -62,7 +62,7 @@ for (const [why, change] of [
 ] as const) {
   test(`ui.everywhere.records-by-label: the ID stays, without a word, for ${why}`, async ({ page }) => {
     await answering(page, 'shelf', change);
-    const done = page.waitForResponse((r) => r.url().endsWith('/graphql') && r.request().postData()!.includes('"admin-ui:shelf"'));
+    const done = page.waitForResponse((r) => r.url().endsWith('/graphql') && r.request().postData()!.includes('query shelf('));
     await signInAs(page, 'librarian', at('queries/book', `&record=${IDS.bookFull}`));
     await done;
     await expect(shelfLinks(page)).toContainText(IDS.shelfFiction);
@@ -75,7 +75,7 @@ for (const [why, change] of [
 
 test('ui.everywhere.records-by-label: the ID stays when the query fails', async ({ page }) => {
   await page.route('**/graphql', async (route) => {
-    if (!route.request().postData()!.includes('"admin-ui:shelf"')) return route.fallback();
+    if (!route.request().postData()!.includes('query shelf(')) return route.fallback();
     await route.fulfill({ json: { errors: [{ message: 'no', extensions: { code: 'INTERNAL_SERVER_ERROR' } }] } });
   });
   await signInAs(page, 'librarian', at('queries/book', `&record=${IDS.bookFull}`));
@@ -109,7 +109,10 @@ test('ui.everywhere.offers-on-records: by entity and state, in the schema’s or
   await offered('book', IDS.bookLent, ['book', 'updateBook', 'chargeFine', 'returnBook', 'markLost', 'deleteBook']);
   await offered('book', bookId(5), ['book', 'updateBook', 'chargeFine', 'deleteBook']);
   // A record only linked to.
-  await offered('shelf', IDS.shelfFiction, ['shelf', 'withdrawShelf', 'renameShelf']);
+  await offered('shelf', IDS.shelfFiction, [
+    'shelf', 'searchBooks', 'createBook', 'updateBook', 'withdrawShelf as id', 'withdrawShelf as moveBooksTo', 'renameShelf',
+    'mergeShelves as from', 'mergeShelves as to',
+  ]);
   await expect(answer(page).getByText('State unknown')).toHaveCount(0);
 });
 

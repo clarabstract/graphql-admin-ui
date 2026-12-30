@@ -167,10 +167,17 @@ describe('the control for a type', () => {
     assert.equal(controlFor(context, 'ShelfMark', ofBook('blurb')), 'text');
   });
   it('knows whose record an ID names', () => {
-    const [id, author, other] = argumentPlaces(context);
-    assert.equal(entityOfId(context, id!, ['id']), 'book');
-    assert.equal(entityOfId(context, author!, ['author']), 'author');
-    assert.equal(entityOfId(context, other!, ['other']), null);
+    const named = contextOf([input('id', 'ID!'), input('author', 'ID'), input('many', '[ID!]!'), input('other', 'ID', { refersTo: ofBook('author') })], {
+      recordIds: [
+        { entity: 'author', path: ['author'], inList: false },
+        { entity: 'shelf', path: ['many'], inList: true },
+      ],
+    });
+    assert.equal(entityOfId(named, ['id']), 'book');
+    assert.equal(entityOfId(named, ['author']), 'author');
+    assert.equal(entityOfId(named, ['many', 'n0']), 'shelf');
+    // Only what the description says counts.
+    assert.equal(entityOfId(named, ['other']), null);
   });
 });
 

@@ -45,6 +45,7 @@ export function entity(
     properties: [],
     lifecycles: [],
     findById: null,
+    listRecords: null,
     ...given,
   };
 }
